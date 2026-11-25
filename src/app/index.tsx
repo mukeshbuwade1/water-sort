@@ -1,98 +1,129 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
+import { HomeTopBar } from '@/components/home/home-top-bar';
+import { GameText } from '@/components/ui/game-text';
+import { PillButton } from '@/components/ui/pill-button';
+import { RoundIconButton } from '@/components/ui/round-icon-button';
+import { ScreenBackground } from '@/components/ui/screen-background';
+import { type ComingSoonFeature } from '@/constants/coming-soon';
+import { DEMO_PLAYER } from '@/constants/demo';
+import { Layout, Spacing, Typography } from '@/constants/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+/** Largest width of the PLAY button on Home. */
+const PLAY_MAX_WIDTH = 300;
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The last opened feature stays set while the panel fades out, so its text does not change.
+  const [feature, setFeature] = useState<ComingSoonFeature>('play');
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+
+  const gutter = width < Layout.compactBreakpoint ? Layout.gutterCompact : Layout.gutter;
+  const isWide = width >= Layout.wideBreakpoint;
+  // iOS NativeTabs reports the tab bar in insets.bottom; Android and web already sit above it.
+  const bottomInset = Platform.OS === 'ios' ? insets.bottom : 0;
+  const columnPadding = {
+    paddingTop: insets.top + Spacing.two,
+    paddingLeft: insets.left + gutter,
+    paddingRight: insets.right + gutter,
+    paddingBottom: bottomInset + Spacing.three,
+  };
+
+  function openPanel(next: ComingSoonFeature) {
+    setFeature(next);
+    setIsPanelOpen(true);
+  }
+
+  function closePanel() {
+    setIsPanelOpen(false);
+  }
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <ScreenBackground>
+      <View style={[styles.column, columnPadding]}>
+        <HomeTopBar
+          coins={DEMO_PLAYER.coins}
+          lives={DEMO_PLAYER.lives}
+          nextLifeInSeconds={DEMO_PLAYER.nextLifeInSeconds}
+          onOpen={openPanel}
+        />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        <View style={styles.offerRow}>
+          <RoundIconButton
+            size="lg"
+            icon="advertisements-off"
+            badge="NO ADS"
+            accessibilityLabel="No ads"
+            onPress={() => openPanel('noAds')}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
+          <RoundIconButton
+            size="lg"
+            icon="piggy-bank"
+            badge="PIGGY"
+            accessibilityLabel="Piggy bank"
+            onPress={() => openPanel('piggy')}
           />
-        </ThemedView>
+        </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <View style={styles.titleArea}>
+          <View accessible accessibilityRole="header" accessibilityLabel="Water Sort Puzzle Game">
+            <GameText variant="title" style={isWide ? styles.titleWide : styles.centered}>
+              WATER SORT
+            </GameText>
+            <GameText variant="heading" style={styles.centered}>
+              PUZZLE GAME
+            </GameText>
+          </View>
+        </View>
+
+        <View style={styles.playSlot}>
+          <PillButton
+            size="lg"
+            icon="play"
+            label="PLAY"
+            accessibilityLabel="Play"
+            onPress={() => openPanel('play')}
+          />
+        </View>
+      </View>
+
+      <ComingSoonPanel feature={feature} visible={isPanelOpen} onClose={closePanel} />
+    </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  column: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
+    width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
     gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  offerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  titleArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  title: {
+  centered: {
     textAlign: 'center',
   },
-  code: {
-    textTransform: 'uppercase',
+  titleWide: {
+    ...Typography.titleWide,
+    textAlign: 'center',
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  playSlot: {
+    width: '100%',
+    maxWidth: PLAY_MAX_WIDTH,
+    alignSelf: 'center',
   },
 });

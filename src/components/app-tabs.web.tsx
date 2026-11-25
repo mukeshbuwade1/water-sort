@@ -6,14 +6,13 @@ import {
   type TabTriggerSlotProps,
   type TabListProps,
 } from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
-
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { GameText } from '@/components/ui/game-text';
+import { GameColors, Layout, Radius, Spacing } from '@/constants/theme';
+import { usePressScale } from '@/hooks/use-press-scale';
 
 export default function AppTabs() {
   return (
@@ -22,10 +21,7 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+            <TabButton accessibilityLabel="Home">Home</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -33,86 +29,76 @@ export default function AppTabs() {
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+// TabTrigger clones its props onto this button but never passes a ref, so the ref type is omitted.
+type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { accessibilityLabel: string };
+
+export function TabButton({ children, isFocused, accessibilityLabel, ...props }: TabButtonProps) {
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale();
+
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+    <Pressable
+      {...props}
+      accessibilityRole="tab"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected: isFocused }}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={styles.tabButton}>
+      <Animated.View
+        style={[styles.tabFace, isFocused ? styles.tabFaceFocused : null, animatedStyle]}>
+        <GameText variant="label" style={isFocused ? styles.labelFocused : styles.label}>
           {children}
-        </ThemedText>
-      </ThemedView>
+        </GameText>
+      </Animated.View>
     </Pressable>
   );
 }
 
 export function CustomTabList({ children, ...props }: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const insets = useSafeAreaInsets();
+  const insetStyle = {
+    paddingLeft: insets.left + Spacing.three,
+    paddingRight: insets.right + Spacing.three,
+    paddingBottom: insets.bottom + Spacing.one,
+  };
 
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
-
-        {children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
+    <View {...props} style={[styles.tabList, insetStyle]}>
+      {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   tabSlot: {
-    height: '100%',
+    flex: 1,
   },
-  tabListContainer: {
-    position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
+  tabList: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    flexDirection: 'row',
+    paddingTop: Spacing.one,
+    borderTopWidth: 2,
+    borderTopColor: GameColors.gold,
+    backgroundColor: GameColors.backgroundTop,
   },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
+  tabButton: {
+    minWidth: Layout.minTouchTarget,
+    minHeight: Layout.minTouchTarget,
+    justifyContent: 'center',
   },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
+  tabFace: {
     paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radius.pill,
   },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
+  tabFaceFocused: {
+    backgroundColor: GameColors.violetBottom,
+  },
+  label: {
+    color: GameColors.panelCard,
+  },
+  labelFocused: {
+    color: GameColors.white,
   },
 });
