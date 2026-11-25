@@ -156,10 +156,7 @@ module.exports = defineConfig([
       'react-native/no-color-literals': 'error',
       'react-native/no-single-element-style-arrays': 'error',
       // Components that render their children inside a <Text>
-      'react-native/no-raw-text': [
-        'error',
-        { skip: ['GameText', 'NativeTabs.Trigger.Label', 'TabButton'] },
-      ],
+      'react-native/no-raw-text': ['error', { skip: ['GameText'] }],
     },
   },
 

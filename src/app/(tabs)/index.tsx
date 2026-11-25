@@ -1,6 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
@@ -11,27 +11,19 @@ import { ScreenBackground } from '@/components/ui/screen-background';
 import { type ComingSoonFeature } from '@/constants/coming-soon';
 import { DEMO_PLAYER } from '@/constants/demo';
 import { Layout, Spacing, Typography } from '@/constants/theme';
+import { useScreenPadding } from '@/hooks/use-screen-padding';
 
 /** Largest width of the PLAY button on Home. */
 const PLAY_MAX_WIDTH = 300;
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const columnPadding = useScreenPadding({ bottomInset: false });
   // The last opened feature stays set while the panel fades out, so its text does not change.
-  const [feature, setFeature] = useState<ComingSoonFeature>('play');
+  const [feature, setFeature] = useState<ComingSoonFeature>('profile');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
 
-  const gutter = width < Layout.compactBreakpoint ? Layout.gutterCompact : Layout.gutter;
   const isWide = width >= Layout.wideBreakpoint;
-  // iOS NativeTabs reports the tab bar in insets.bottom; Android and web already sit above it.
-  const bottomInset = Platform.OS === 'ios' ? insets.bottom : 0;
-  const columnPadding = {
-    paddingTop: insets.top + Spacing.two,
-    paddingLeft: insets.left + gutter,
-    paddingRight: insets.right + gutter,
-    paddingBottom: bottomInset + Spacing.three,
-  };
 
   function openPanel(next: ComingSoonFeature) {
     setFeature(next);
@@ -86,7 +78,7 @@ export default function HomeScreen() {
             icon="play"
             label="PLAY"
             accessibilityLabel="Play"
-            onPress={() => openPanel('play')}
+            onPress={() => router.navigate('/play/1')}
           />
         </View>
       </View>

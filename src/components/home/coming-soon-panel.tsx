@@ -12,7 +12,7 @@ type ComingSoonPanelProps = {
   onClose: () => void;
 };
 
-/** "Coming soon" GamePanel for a Home feature that is not built yet. */
+/** "Coming soon" GamePanel for a feature that is not built yet. */
 export function ComingSoonPanel({ feature, visible, onClose }: ComingSoonPanelProps) {
   const { title, message } = COMING_SOON[feature];
 
