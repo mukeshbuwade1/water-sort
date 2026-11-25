@@ -9,6 +9,7 @@ export const GameColors = {
   violetTop: '#8B5CF6',
   violetBottom: '#6025D0',
   violetEdge: '#3D1690',
+  violetLight: '#B79CF2',
   gold: '#F7C64B',
   goldEdge: '#C2861A',
   greenTop: '#7BD94F',

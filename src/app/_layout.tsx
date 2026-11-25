@@ -1,13 +1,15 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
 import { useFonts } from 'expo-font';
-import { DarkTheme, ThemeProvider, type Theme } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import AppTabs from '@/components/app-tabs';
 import { GameColors } from '@/constants/theme';
+
+/** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
+export const unstable_settings = { anchor: '(tabs)' };
 
 SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
@@ -22,6 +24,9 @@ const NAVIGATION_THEME: Theme = {
     card: GameColors.backgroundTop,
   },
 };
+
+/** No screen shows a native header; each game screen draws its own top row. */
+const SCREEN_OPTIONS = { headerShown: false };
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ LilitaOne_400Regular, ...MaterialCommunityIcons.font });
@@ -45,7 +50,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={NAVIGATION_THEME}>
       <StatusBar style="light" />
-      <AppTabs />
+      <Stack screenOptions={SCREEN_OPTIONS} />
     </ThemeProvider>
   );
 }
