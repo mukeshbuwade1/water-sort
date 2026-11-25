@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# software factory run state (specs, reports, backlog)
+.factory/
