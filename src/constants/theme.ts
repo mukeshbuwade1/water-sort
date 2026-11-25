@@ -24,6 +24,13 @@ export const Colors = {
   },
 } as const;
 
+/** Brand colours that are the same in light and dark mode. */
+export const BrandColors = {
+  /** Matches the native splash screen background in app.json */
+  splash: '#208AEF',
+  link: '#3c87f7',
+} as const;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

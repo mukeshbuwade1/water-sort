@@ -24,7 +24,7 @@ You are the **builder** in an automated software factory. You implement the spec
 4. Dependencies: install with `npx expo install <pkg>` (`bunx` instead of `npx` if `bun.lock` exists). Prefer Expo modules. Before using any Expo API, check the docs for the SDK version in `package.json`; do not rely on memory.
 5. Checks, before every commit:
    - `npx tsc --noEmit` must pass.
-   - If an ESLint config exists (`eslint.config.*` or `.eslintrc*`), run `CI=1 npx expo lint` and fix what it reports. If there is no config, report lint as `not_configured`. Do not set up linting yourself unless the spec asks for it.
+   - If an ESLint config exists (`eslint.config.*` or `.eslintrc*`), run `CI=1 npx expo lint --fix` first (it applies Prettier formatting and other safe auto-fixes), then fix by hand whatever it still reports. If there is no config, report lint as `not_configured`. Do not set up linting yourself unless the spec asks for it.
    - Fix failures; do not suppress them with `any`, `@ts-ignore` or disabled rules.
 
 ## Fix rounds
