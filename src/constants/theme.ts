@@ -34,6 +34,41 @@ export const Gradients = {
   red: [GameColors.redTop, GameColors.redBottom],
 } as const;
 
+/**
+ * Liquid colours for the puzzle board. The array index is the game engine's `ColourId`, and the
+ * order is part of the contract: a level with k colours uses entries 0 to k - 1.
+ *
+ * How they were chosen: every pair was compared with CIEDE2000 under normal vision and under
+ * simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity), keeping the
+ * worst of the four. The order is greedy (each next colour is the one farthest from those before
+ * it), so the first k colours are the most separable set of size k and Easy levels get the most
+ * distinct ones. Worst-case minimum ΔE00 for the first k colours: 3 → 26.2, 4 → 23.2, 5 → 21.1,
+ * 6 → 15.4, 7 → 14.3, 8 → 12.8, 9 → 12.0, 10 → 10.7, 11 → 10.4, 12 → 9.4 (Light blue and Purple
+ * under deuteranopia). Under normal vision the closest pair of all 12 is about 17.6.
+ *
+ * Guidance for the board:
+ * - Colour alone cannot make 12 liquids fully colour-blind safe, so the board must add a second
+ *   cue, such as a per-colour symbol or pattern.
+ * - Brown and Grey have low contrast against the violet background: Brown is about 1.5:1 against
+ *   `GameColors.backgroundTop`, and Grey about 1.5:1 against `GameColors.backgroundBottom`. Draw
+ *   liquids inside a lighter glass or outline, never straight on the gradient.
+ * - Use each entry's `name` in accessibility labels, for example "Bottle 3: Red, Red, Blue".
+ */
+export const LiquidColors = [
+  { name: 'Red', color: '#E5483B' },
+  { name: 'Yellow', color: '#FFEB33' },
+  { name: 'Blue', color: '#1477F0' },
+  { name: 'Light blue', color: '#7FDDFF' },
+  { name: 'Grey', color: '#6B6B7A' },
+  { name: 'Brown', color: '#5C3D1F' },
+  { name: 'White', color: '#F2F2F2' },
+  { name: 'Teal', color: '#20B2A6' },
+  { name: 'Orange', color: '#F28A12' },
+  { name: 'Green', color: '#00965A' },
+  { name: 'Pink', color: '#F2A6C6' },
+  { name: 'Purple', color: '#C29BFF' },
+] as const;
+
 export const Spacing = {
   half: 2,
   one: 4,
