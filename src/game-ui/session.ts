@@ -1,7 +1,12 @@
 /**
- * The game session: board, selection, move history and status, driven by a pure reducer. It holds
- * no React, React Native or animation code, so every rule is unit-tested in Node.
+ * The game session: board, selection, move history, status and helper counts, driven by a pure
+ * reducer. It holds no React, React Native or animation code, so every rule is unit-tested in Node.
  */
+import {
+  FREE_UNDOS_PER_ATTEMPT,
+  MAX_ADDED_BOTTLES_PER_ATTEMPT,
+  UNDO_COST_COINS,
+} from '@/constants/economy';
 import {
   type Bottles,
   type ColourId,
@@ -39,7 +44,10 @@ export type SessionEvent =
       pour: PourRecord;
       completesTarget: boolean;
       status: SessionStatus;
-    };
+    }
+  | { id: number; kind: 'undo'; pour: PourRecord }
+  | { id: number; kind: 'addBottle'; bottle: number }
+  | { id: number; kind: 'reset' };
 
 export type SessionState = {
   capacity: number;
@@ -50,10 +58,22 @@ export type SessionState = {
   activePour: ActivePour | null;
   lastEvent: SessionEvent | null;
   nextEventId: number;
+  /** The level's starting layout (the same reference as `level.bottles`), restored by a reset. */
+  startBottles: Bottles;
+  /** Undos in this attempt, free and paid. */
+  undosUsed: number;
+  /** Bottles added in this attempt. */
+  bottlesAdded: number;
+  /** Starts at 1 and goes up by 1 on every reset. */
+  attempt: number;
 };
 
 export type SessionAction =
-  { type: 'tap'; index: number; animate: boolean } | { type: 'pourFinished'; id: number };
+  | { type: 'tap'; index: number; animate: boolean }
+  | { type: 'pourFinished'; id: number }
+  | { type: 'undo' }
+  | { type: 'addBottle' }
+  | { type: 'reset' };
 
 export function getSessionStatus(bottles: Bottles, capacity: number): SessionStatus {
   if (isSolved(bottles, capacity)) {
@@ -72,7 +92,44 @@ export function createSessionState(level: Level): SessionState {
     activePour: null,
     lastEvent: null,
     nextEventId: 1,
+    startBottles: level.bottles,
+    undosUsed: 0,
+    bottlesAdded: 0,
+    attempt: 1,
   };
+}
+
+/** Free undos left in this attempt. */
+export function getFreeUndosLeft(undosUsed: number): number {
+  return Math.max(0, FREE_UNDOS_PER_ATTEMPT - undosUsed);
+}
+
+/** Coins the next undo costs: nothing while free undos are left. */
+export function getUndoCost(undosUsed: number): number {
+  return getFreeUndosLeft(undosUsed) > 0 ? 0 : UNDO_COST_COINS;
+}
+
+/** There is a pour to take back, the level is not won and no pour is animating. */
+export function canUndo(state: SessionState): boolean {
+  return state.history.length > 0 && state.status !== 'won' && state.activePour === null;
+}
+
+export function canAddBottle(state: SessionState): boolean {
+  return state.bottlesAdded < MAX_ADDED_BOTTLES_PER_ATTEMPT && state.status !== 'won';
+}
+
+export function canReset(state: SessionState): boolean {
+  return state.status !== 'won';
+}
+
+/** A reset would throw away a pour (even one since undone) or an added bottle. */
+export function needsResetConfirmation(state: SessionState): boolean {
+  return state.history.length > 0 || state.undosUsed > 0 || state.bottlesAdded > 0;
+}
+
+/** Helpers used in this attempt: every undo, free or paid, and every added bottle. */
+export function getHelperUses(state: SessionState): number {
+  return state.undosUsed + state.bottlesAdded;
 }
 
 /** Applies `changes` and records `event`, whose id must be `state.nextEventId`. */
@@ -159,14 +216,120 @@ function reducePourFinished(state: SessionState, id: number): SessionState {
   );
 }
 
+/** True when `record` can be taken back: its top `moved` units in `to` are `colour`, and they fit. */
+function matchesBoard(bottles: Bottles, capacity: number, record: PourRecord): boolean {
+  const { from, to, colour, moved } = record;
+  if (!isBottleIndex(bottles, from) || !isBottleIndex(bottles, to) || from === to) {
+    return false;
+  }
+  const target = bottles[to];
+  if (!Number.isInteger(moved) || moved < 1 || moved > target.length) {
+    return false;
+  }
+  if (bottles[from].length + moved > capacity) {
+    return false;
+  }
+  return target.slice(target.length - moved).every((unit) => unit === colour);
+}
+
+/**
+ * The board with `record` taken back: `moved` units of `colour` leave the top of `to` and return
+ * to `from`. Only those two bottles are new arrays. Null when the record no longer fits the board.
+ */
+function revertPour(bottles: Bottles, capacity: number, record: PourRecord): Bottles | null {
+  if (!matchesBoard(bottles, capacity, record)) {
+    return null;
+  }
+  const { from, to, colour, moved } = record;
+  const next = [...bottles];
+  next[to] = bottles[to].slice(0, bottles[to].length - moved);
+  next[from] = [...bottles[from], ...new Array<ColourId>(moved).fill(colour)];
+  return next;
+}
+
+/** Takes back the last pour. Added bottles stay on the board. */
+function reduceUndo(state: SessionState): SessionState {
+  if (!canUndo(state)) {
+    return state;
+  }
+  const record = state.history[state.history.length - 1];
+  const bottles = revertPour(state.bottles, state.capacity, record);
+  if (bottles === null) {
+    return state;
+  }
+  return emit(
+    state,
+    {
+      bottles,
+      history: state.history.slice(0, -1),
+      selected: null,
+      undosUsed: state.undosUsed + 1,
+      status: getSessionStatus(bottles, state.capacity),
+    },
+    { id: state.nextEventId, kind: 'undo', pour: record },
+  );
+}
+
+/**
+ * Appends one empty bottle. The selection, history and any animating pour are kept, so a lifted
+ * bottle can pour straight into the new one.
+ */
+function reduceAddBottle(state: SessionState): SessionState {
+  if (!canAddBottle(state)) {
+    return state;
+  }
+  const bottles = [...state.bottles, []];
+  return emit(
+    state,
+    {
+      bottles,
+      bottlesAdded: state.bottlesAdded + 1,
+      status: getSessionStatus(bottles, state.capacity),
+    },
+    { id: state.nextEventId, kind: 'addBottle', bottle: state.bottles.length },
+  );
+}
+
+/**
+ * Restores the starting layout and opens a new attempt, even mid-pour or with nothing changed. The
+ * cancelled pour's later `pourFinished` is ignored, because no pour is active any more.
+ */
+function reduceReset(state: SessionState): SessionState {
+  if (!canReset(state)) {
+    return state;
+  }
+  return emit(
+    state,
+    {
+      bottles: state.startBottles,
+      history: [],
+      selected: null,
+      activePour: null,
+      undosUsed: 0,
+      bottlesAdded: 0,
+      status: getSessionStatus(state.startBottles, state.capacity),
+      attempt: state.attempt + 1,
+    },
+    { id: state.nextEventId, kind: 'reset' },
+  );
+}
+
 /**
  * The session reducer. Pure: it never changes its input, and an ignored action returns the same
  * state object. Taps are ignored after a win and while a pour animates; the status is recomputed
- * only after a pour, so a stuck board still accepts taps.
+ * after a pour, an undo, an added bottle and a reset, so a stuck board still accepts taps.
  */
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
-  if (action.type === 'tap') {
-    return reduceTap(state, action.index, action.animate);
+  switch (action.type) {
+    case 'tap':
+      return reduceTap(state, action.index, action.animate);
+    case 'pourFinished':
+      return reducePourFinished(state, action.id);
+    case 'undo':
+      return reduceUndo(state);
+    case 'addBottle':
+      return reduceAddBottle(state);
+    case 'reset':
+      return reduceReset(state);
   }
-  return reducePourFinished(state, action.id);
 }

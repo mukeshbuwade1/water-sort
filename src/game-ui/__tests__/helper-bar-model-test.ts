@@ -1,0 +1,81 @@
+import {
+  addBottleAccessibilityLabel,
+  addBottleBadge,
+  type HelperBadge,
+  notEnoughCoinsMessage,
+  payForHelper,
+  RESET_ACCESSIBILITY_LABEL,
+  RESET_BADGE,
+  undoAccessibilityLabel,
+  undoBadge,
+} from '@/game-ui/helper-bar-model';
+
+describe('undo badge and label (Table H)', () => {
+  it.each<[number, HelperBadge, string]>([
+    [0, { text: '3 FREE', isPrice: false }, 'Undo, 3 free left'],
+    [1, { text: '2 FREE', isPrice: false }, 'Undo, 2 free left'],
+    [2, { text: '1 FREE', isPrice: false }, 'Undo, 1 free left'],
+    [3, { text: '10', isPrice: true }, 'Undo, 10 coins'],
+    [8, { text: '10', isPrice: true }, 'Undo, 10 coins'],
+  ])('after %i undos', (undosUsed, badge, label) => {
+    expect(undoBadge(undosUsed)).toEqual(badge);
+    expect(undoAccessibilityLabel(undosUsed)).toBe(label);
+  });
+});
+
+describe('reset badge and label (Table H)', () => {
+  it('is always free', () => {
+    expect(RESET_BADGE).toEqual({ text: 'FREE', isPrice: false });
+    expect(RESET_ACCESSIBILITY_LABEL).toBe('Reset, free');
+  });
+});
+
+describe('add bottle badge and label (Table H)', () => {
+  it.each<[number, HelperBadge, string]>([
+    [0, { text: '100', isPrice: true }, 'Add Bottle, 100 coins'],
+    [1, { text: 'USED', isPrice: false }, 'Add Bottle, used'],
+    [2, { text: 'USED', isPrice: false }, 'Add Bottle, used'],
+  ])('after %i added', (bottlesAdded, badge, label) => {
+    expect(addBottleBadge(bottlesAdded)).toEqual(badge);
+    expect(addBottleAccessibilityLabel(bottlesAdded)).toBe(label);
+  });
+});
+
+describe('notEnoughCoinsMessage (Table H)', () => {
+  it.each<['undo' | 'addBottle', number, string]>([
+    ['undo', 4, 'Undo costs 10 coins. You have 4. Reset is always free.'],
+    ['addBottle', 40, 'Add Bottle costs 100 coins. You have 40. Reset is always free.'],
+    ['addBottle', 0, 'Add Bottle costs 100 coins. You have 0. Reset is always free.'],
+    ['addBottle', 99, 'Add Bottle costs 100 coins. You have 99. Reset is always free.'],
+  ])('%s with %i coins', (helper, coins, expected) => {
+    expect(notEnoughCoinsMessage(helper, coins)).toBe(expected);
+  });
+
+  it('groups the balance in thousands', () => {
+    expect(notEnoughCoinsMessage('undo', 1234)).toBe(
+      'Undo costs 10 coins. You have 1,234. Reset is always free.',
+    );
+  });
+});
+
+describe('payForHelper', () => {
+  it('applies a free helper without spending', () => {
+    const spend = jest.fn((_amount: number) => true);
+    expect(payForHelper(0, spend)).toBe(true);
+    expect(spend).not.toHaveBeenCalled();
+  });
+
+  it('spends the cost once and applies when the spend succeeds', () => {
+    const spend = jest.fn((_amount: number) => true);
+    expect(payForHelper(10, spend)).toBe(true);
+    expect(spend).toHaveBeenCalledTimes(1);
+    expect(spend).toHaveBeenCalledWith(10);
+  });
+
+  it('reports a failed spend', () => {
+    const spend = jest.fn((_amount: number) => false);
+    expect(payForHelper(100, spend)).toBe(false);
+    expect(spend).toHaveBeenCalledTimes(1);
+    expect(spend).toHaveBeenCalledWith(100);
+  });
+});

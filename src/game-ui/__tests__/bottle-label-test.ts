@@ -91,4 +91,20 @@ describe('feedbackAnnouncement (Table A)', () => {
   ])('announces a pour (complete %s, %s)', (completesTarget, status, expected) => {
     expect(feedbackAnnouncement(pourEvent(completesTarget, status))).toBe(expected);
   });
+
+  it('announces an undo with the colour and the bottle it returned to', () => {
+    expect(feedbackAnnouncement({ id: 6, kind: 'undo', pour })).toBe(
+      'Undid pour. Yellow is back in bottle 1.',
+    );
+  });
+
+  it('announces an added bottle', () => {
+    expect(feedbackAnnouncement({ id: 7, kind: 'addBottle', bottle: 5 })).toBe(
+      'Added empty bottle 6.',
+    );
+  });
+
+  it('announces a reset', () => {
+    expect(feedbackAnnouncement({ id: 8, kind: 'reset' })).toBe('Level restarted.');
+  });
 });

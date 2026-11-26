@@ -7,11 +7,13 @@ import { type SessionEvent } from '@/game-ui/session';
 
 /**
  * The haptic for a session event. Putting a bottle down is silent. A completed bottle's success
- * haptic plays when its pour settles, or at once when the pour was not animated.
+ * haptic plays when its pour settles, or at once when the pour was not animated. An undo and an
+ * added bottle get the light pour tap, and a reset the selection tick.
  */
 function hapticFor(event: SessionEvent): HapticKind | null {
   switch (event.kind) {
     case 'select':
+    case 'reset':
       return 'select';
     case 'deselect':
       return null;
@@ -21,6 +23,9 @@ function hapticFor(event: SessionEvent): HapticKind | null {
       return !event.animated && event.completesTarget ? 'complete' : 'pour';
     case 'settled':
       return event.completesTarget ? 'complete' : null;
+    case 'undo':
+    case 'addBottle':
+      return 'pour';
   }
 }
 

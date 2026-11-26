@@ -1,24 +1,33 @@
 import { useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 
+import { AddBottleSlot } from '@/components/game/add-bottle-slot';
 import { BottleButton, type BottlePour } from '@/components/game/bottle-button';
-import { isBottleComplete, type Level } from '@/game';
-import { computeBoardLayout } from '@/game-ui/board-layout';
+import { isBottleComplete } from '@/game';
+import { type BoardLayout, computeBoardLayout } from '@/game-ui/board-layout';
 import { getBottleGeometry } from '@/game-ui/bottle-geometry';
 import { bottleAccessibilityHint, bottleAccessibilityLabel } from '@/game-ui/bottle-label';
-import { POUR_DURATION_MS } from '@/game-ui/constants';
 import { getPourPose, type PourPose } from '@/game-ui/pour-pose';
 import { type ActivePour, type SessionEvent } from '@/game-ui/session';
-import { useBoardFeedback } from '@/game-ui/use-board-feedback';
-import { useGameSession } from '@/game-ui/use-game-session';
-import { usePlayerSettings } from '@/hooks/use-player';
+import { type GameSession } from '@/game-ui/use-game-session';
+
+/** The dashed Add Bottle cell after the last bottle. */
+type AddBottleSlotCell = {
+  disabled: boolean;
+  accessibilityLabel: string;
+  onPress: () => void;
+};
 
 type GameBoardProps = {
-  level: Level;
+  session: GameSession;
+  reduceMotion: boolean;
+  /** Shown while a bottle can still be added this attempt; null hides it. */
+  addBottleSlot: AddBottleSlotCell | null;
 };
 
 type BoardSize = { width: number; height: number };
+
+type CellFrame = { x: number; y: number; width: number; height: number };
 
 const UNMEASURED: BoardSize = { width: 0, height: 0 };
 
@@ -37,6 +46,11 @@ function celebrateTokenFor(event: SessionEvent | null, index: number): number | 
   }
   const isCompletion = event.kind === 'settled' || (event.kind === 'pour' && !event.animated);
   return isCompletion && event.completesTarget && event.pour.to === index ? event.id : null;
+}
+
+/** The touch cell at `slot`: a cell wide and a bottle tall. */
+function frameFor(slot: { x: number; y: number }, layout: BoardLayout): CellFrame {
+  return { x: slot.x, y: slot.y, width: layout.cellWidth, height: layout.bottleHeight };
 }
 
 /** Bottle `index`'s part in the active pour, or null when it has none. */
@@ -58,14 +72,11 @@ function pourFor(
 /**
  * The playable board. It measures the space it is given and lays the bottles out in centred rows
  * that always fit, without scrolling or clipping, so the pour flight and sparkles may leave a
- * cell. It runs the session, plays haptics and announcements for each event, and turns the session
- * state into each bottle's props. With Reduce Motion on, pours apply instantly and never lock input.
+ * cell. It turns the session state into each bottle's props. The Add Bottle slot, while shown,
+ * counts as one more cell after the last bottle, so the bottle bought there takes its place and no
+ * other bottle moves. Cells are keyed by attempt, so a reset remounts every bottle at rest.
  */
-export function GameBoard({ level }: GameBoardProps) {
-  const reduceMotion = useReducedMotion();
-  const session = useGameSession(level, { pourDurationMs: reduceMotion ? 0 : POUR_DURATION_MS });
-  const { vibration } = usePlayerSettings();
-  useBoardFeedback(session.lastEvent, { vibration });
+export function GameBoard({ session, reduceMotion, addBottleSlot }: GameBoardProps) {
   const [size, setSize] = useState<BoardSize>(UNMEASURED);
 
   function handleLayout(event: LayoutChangeEvent) {
@@ -75,17 +86,20 @@ export function GameBoard({ level }: GameBoardProps) {
     );
   }
 
-  const { bottles, capacity, selected, status, activePour, lastEvent } = session;
+  const { bottles, capacity, selected, status, activePour, lastEvent, attempt } = session;
   const isMeasured = size.width > 0 && size.height > 0;
-  const layout = computeBoardLayout(bottles.length, size);
+  const layout = computeBoardLayout(bottles.length + (addBottleSlot ? 1 : 0), size);
   const geometry = getBottleGeometry(layout.bottleWidth, capacity);
   const pose =
     activePour !== null && layout.slots.length > 0
       ? getPourPose({ from: activePour.from, to: activePour.to, layout, boardWidth: size.width })
       : null;
   const cells = isMeasured
-    ? layout.slots.map((slot, index) => ({ slot, index, key: `bottle-${index}` }))
+    ? layout.slots
+        .slice(0, bottles.length)
+        .map((slot, index) => ({ slot, index, key: `bottle-${attempt}-${index}` }))
     : [];
+  const slotCell = isMeasured && addBottleSlot ? layout.slots[bottles.length] : undefined;
 
   return (
     <View style={styles.board} onLayout={handleLayout}>
@@ -96,12 +110,7 @@ export function GameBoard({ level }: GameBoardProps) {
             key={key}
             index={index}
             bottle={bottle}
-            frame={{
-              x: slot.x,
-              y: slot.y,
-              width: layout.cellWidth,
-              height: layout.bottleHeight,
-            }}
+            frame={frameFor(slot, layout)}
             geometry={geometry}
             isSelected={selected === index}
             pour={pourFor(activePour, index, pose)}
@@ -116,6 +125,16 @@ export function GameBoard({ level }: GameBoardProps) {
           />
         );
       })}
+      {addBottleSlot !== null && slotCell !== undefined ? (
+        <AddBottleSlot
+          key={`add-bottle-${attempt}`}
+          frame={frameFor(slotCell, layout)}
+          geometry={geometry}
+          disabled={addBottleSlot.disabled}
+          accessibilityLabel={addBottleSlot.accessibilityLabel}
+          onPress={addBottleSlot.onPress}
+        />
+      ) : null}
     </View>
   );
 }

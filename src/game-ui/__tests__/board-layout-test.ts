@@ -65,6 +65,13 @@ describe('computeBoardLayout sizing (Table S)', () => {
     },
   );
 
+  it('fits 14 bottles plus the Add Bottle slot on a 320pt phone (AC-21)', () => {
+    const layout = computeBoardLayout(15, { width: 296, height: 354 });
+    expect(layout.rows).toEqual([5, 5, 5]);
+    expect(layout.bottleWidth).toBe(34);
+    expect(layout.cellWidth).toBeGreaterThanOrEqual(44);
+  });
+
   it('gives zero sizes and no slots for empty or too-small areas', () => {
     const cases = [
       computeBoardLayout(0, { width: 296, height: 428 }),
