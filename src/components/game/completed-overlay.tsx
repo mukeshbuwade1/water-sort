@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { type PressableInstance, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { ResultButtons, ResultColumn, ResultTitle } from '@/components/game/result-overlay-parts';
+import { ResultButtons, ResultCard, ResultTitle } from '@/components/game/result-overlay-parts';
 import { CoinIcon } from '@/components/ui/coin-icon';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
@@ -50,8 +50,8 @@ const REWARD_RISE = 16;
 const REWARD_DELAY_MS = 300;
 
 /**
- * COMPLETED!: the title, 1 to 3 stars, a decorative coin pile with the reward, and CONTINUE. The
- * reward is already paid when this shows. Focus moves to CONTINUE once it is visible, and CONTINUE
+ * COMPLETED!: the title, 1 to 3 stars, a decorative coin pile with the reward, and CONTINUE, on a
+ * result card. The reward is already paid when this shows; a replay pays none, so it shows no pile. Focus moves to CONTINUE once it is visible, and CONTINUE
  * acts at most once while the overlay shows.
  */
 export function CompletedOverlay({
@@ -73,18 +73,20 @@ export function CompletedOverlay({
   });
 
   return (
-    <ResultColumn>
+    <ResultCard reduceMotion={reduceMotion}>
       <ResultTitle text="COMPLETED!" tone="gold" reduceMotion={reduceMotion} />
       <StarRow stars={stars} reduceMotion={reduceMotion} />
-      <Animated.View style={[styles.reward, rewardEntrance]}>
-        <CoinPile />
-        <GameText
-          variant="heading"
-          accessibilityLabel={rewardAccessibilityLabel(coins)}
-          style={styles.rewardText}>
-          +{groupThousands(coins)}
-        </GameText>
-      </Animated.View>
+      {coins > 0 ? (
+        <Animated.View style={[styles.reward, rewardEntrance]}>
+          <CoinPile />
+          <GameText
+            variant="heading"
+            accessibilityLabel={rewardAccessibilityLabel(coins)}
+            style={styles.rewardText}>
+            +{groupThousands(coins)}
+          </GameText>
+        </Animated.View>
+      ) : null}
       <ResultButtons reduceMotion={reduceMotion}>
         <PillButton
           ref={continueRef}
@@ -95,7 +97,7 @@ export function CompletedOverlay({
           onPress={() => actOnce(onContinue)}
         />
       </ResultButtons>
-    </ResultColumn>
+    </ResultCard>
   );
 }
 

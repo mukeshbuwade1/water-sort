@@ -54,6 +54,17 @@ export function getLevelReward(level: { tier: Tier; isBonus: boolean }): number 
 }
 
 /**
+ * Coins a win pays: the level's reward the first time it is beaten, and nothing on a replay, so
+ * easy levels cannot be farmed.
+ */
+export function getWinCoins(
+  level: { tier: Tier; isBonus: boolean },
+  wasCompletedBefore: boolean,
+): number {
+  return wasCompletedBefore ? 0 : getLevelReward(level);
+}
+
+/**
  * An option is disabled when the helper cannot apply or the player cannot pay for it. Only an
  * option that could otherwise apply says it is short of coins.
  */
@@ -108,9 +119,10 @@ export function stuckAddBottleOption(input: {
   );
 }
 
-/** "Level complete! 3 of 3 stars. You earned 10 coins." */
+/** "Level complete! 3 of 3 stars. You earned 10 coins.", without the coins on a replay. */
 export function completedAnnouncement(stars: StarRating, coins: number): string {
-  return `Level complete! ${starsAccessibilityLabel(stars)}. ${rewardAccessibilityLabel(coins)}.`;
+  const result = `Level complete! ${starsAccessibilityLabel(stars)}.`;
+  return coins > 0 ? `${result} ${rewardAccessibilityLabel(coins)}.` : result;
 }
 
 /** "Time's up! Level failed. You lost 1 heart." for a timeout, without "Time's up!" otherwise. */

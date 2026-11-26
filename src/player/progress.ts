@@ -10,6 +10,14 @@ export function isStarRating(value: unknown): value is StarRating {
   return value === 1 || value === 2 || value === 3;
 }
 
+/** True once `level` has been completed at least once: it has a best-stars record. */
+export function hasCompletedLevel(
+  progress: Pick<LevelProgress, 'bestStars'>,
+  level: number,
+): boolean {
+  return Object.hasOwn(progress.bestStars, String(level));
+}
+
 /** Levels 1 to `currentLevel` are playable. */
 export function isLevelUnlocked(level: number, currentLevel: number): boolean {
   return Number.isInteger(level) && level >= 1 && level <= currentLevel;

@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { type PressableInstance, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { ResultButtons, ResultColumn, ResultTitle } from '@/components/game/result-overlay-parts';
+import { ResultButtons, ResultCard, ResultTitle } from '@/components/game/result-overlay-parts';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
@@ -51,7 +51,7 @@ export function FailedOverlay({
   useResultFocus(tryAgainRef, reduceMotion, onShown);
 
   return (
-    <ResultColumn>
+    <ResultCard reduceMotion={reduceMotion}>
       <ResultTitle text="FAILED!" tone="red" reduceMotion={reduceMotion} />
       <GameText variant="heading" style={styles.centered}>
         {REASON_TEXT[reason]}
@@ -73,7 +73,7 @@ export function FailedOverlay({
           onPress={() => actOnce(onTryAgain)}
         />
       </ResultButtons>
-    </ResultColumn>
+    </ResultCard>
   );
 }
 

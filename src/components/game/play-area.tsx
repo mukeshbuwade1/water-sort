@@ -61,7 +61,6 @@ export function PlayArea({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
     isPanelOpen: isSettingsOpen || helpers.openPanel !== null || outcome.isLayerOpen,
-    attempt: session.attempt,
     onExpire: () => outcome.fail('timeout'),
   });
   const { slot } = helpers;

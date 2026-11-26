@@ -1,10 +1,11 @@
 import { type PropsWithChildren } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PANEL_FRAME_BORDER } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
-import { GameColors, Layout, Motion, Spacing } from '@/constants/theme';
+import { GameColors, Layout, Motion, Radius, Shadows, Spacing } from '@/constants/theme';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { RESULT_BUTTONS_DELAY_MS } from '@/game-ui/use-result-focus';
 
@@ -13,19 +14,27 @@ const TITLE_POP_FROM = 0.6;
 const TITLE_MIN_FONT_SCALE = 0.5;
 
 /**
- * The centred column of a result overlay (COMPLETED!, FAILED!): as wide as a panel, padded clear of
- * the safe areas at the top and bottom.
+ * The card of a result overlay (COMPLETED!, FAILED!): the gold-rimmed violet frame the game panels
+ * use, as wide as a panel and no taller than the space between the safe areas. It pops in like a
+ * panel, and appears at once under Reduce Motion.
  */
-export function ResultColumn({ children }: PropsWithChildren) {
-  const { width } = useWindowDimensions();
+export function ResultCard({
+  reduceMotion,
+  children,
+}: PropsWithChildren<{ reduceMotion: boolean }>) {
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const entrance = useEntrance({
+    reduceMotion,
+    popFrom: Motion.panelFromScale,
+    durationMs: Motion.panelFadeMs,
+  });
   const sizeStyle = {
     width: Math.min(width - 2 * Spacing.three, Layout.panelMaxWidth),
-    paddingTop: insets.top,
-    paddingBottom: insets.bottom,
+    maxHeight: height - insets.top - insets.bottom,
   };
 
-  return <View style={[styles.column, sizeStyle]}>{children}</View>;
+  return <Animated.View style={[styles.card, sizeStyle, entrance]}>{children}</Animated.View>;
 }
 
 type ResultTitleProps = {
@@ -73,9 +82,16 @@ export function ResultButtons({
 }
 
 const styles = StyleSheet.create({
-  column: {
+  card: {
     alignItems: 'center',
-    gap: Spacing.four,
+    gap: Spacing.three,
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.xl,
+    borderWidth: PANEL_FRAME_BORDER,
+    borderColor: GameColors.gold,
+    backgroundColor: GameColors.panel,
+    boxShadow: Shadows.panel,
   },
   titleBox: {
     alignSelf: 'stretch',

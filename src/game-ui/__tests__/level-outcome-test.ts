@@ -6,6 +6,7 @@ import {
   failedAnnouncement,
   getLevelReward,
   getStarRating,
+  getWinCoins,
   rewardAccessibilityLabel,
   starsAccessibilityLabel,
   stuckAddBottleOption,
@@ -46,6 +47,14 @@ describe('getLevelReward (Table R)', () => {
     [101, 40],
   ])('level %i pays %i', (level, reward) => {
     expect(getLevelReward(getLevelConfig(level))).toBe(reward);
+  });
+});
+
+describe('getWinCoins', () => {
+  it.each([1, 10, 20, 51, 60, 101])('level %i pays its reward on the first clear only', (level) => {
+    const config = getLevelConfig(level);
+    expect(getWinCoins(config, false)).toBe(getLevelReward(config));
+    expect(getWinCoins(config, true)).toBe(0);
   });
 });
 
@@ -142,6 +151,7 @@ describe('level outcome strings (Table A)', () => {
   it.each<[string, string]>([
     [completedAnnouncement(3, 10), 'Level complete! 3 of 3 stars. You earned 10 coins.'],
     [completedAnnouncement(1, 1234), 'Level complete! 1 of 3 stars. You earned 1,234 coins.'],
+    [completedAnnouncement(2, 0), 'Level complete! 2 of 3 stars.'],
     [failedAnnouncement('timeout'), "Time's up! Level failed. You lost 1 heart."],
     [failedAnnouncement('gaveUp'), 'Level failed. You lost 1 heart.'],
     [starsAccessibilityLabel(2), '2 of 3 stars'],

@@ -10,15 +10,17 @@ import {
   completedAnnouncement,
   failedAnnouncement,
   type FailReason,
-  getLevelReward,
   getStarRating,
+  getWinCoins,
   stuckAddBottleOption,
   stuckUndoOption,
 } from '@/game-ui/level-outcome';
 import { type SessionStatus } from '@/game-ui/session';
 import { type GameHelpers } from '@/game-ui/use-game-helpers';
 import { type GameSession } from '@/game-ui/use-game-session';
+import { useMountValue } from '@/hooks/use-mount-value';
 import { addCoins, completeLevel, loseLife } from '@/player/actions';
+import { hasCompletedLevel } from '@/player/progress';
 import { getPlayerSnapshot } from '@/player/store';
 import { type StarRating } from '@/player/types';
 
@@ -200,10 +202,13 @@ export function useLevelOutcome({
     setIsStuckDismissed(false);
   }
 
+  // Read once on mount: the win itself records the level, which must not turn it into a replay.
+  const wasCompletedBefore = useMountValue(() =>
+    hasCompletedLevel(getPlayerSnapshot(), level.level),
+  );
+  const winCoins = getWinCoins(level, wasCompletedBefore);
   const won: WinResult | null =
-    isWon && failure === null
-      ? { stars: getStarRating(helperUses), coins: getLevelReward(level) }
-      : null;
+    isWon && failure === null ? { stars: getStarRating(helperUses), coins: winCoins } : null;
   const content = pickContent({
     showOutOfHearts,
     isFailed: failure !== null,
@@ -217,9 +222,11 @@ export function useLevelOutcome({
       return;
     }
     decidedRef.current = 'won';
-    addCoins(getLevelReward(level));
+    if (winCoins > 0) {
+      addCoins(winCoins);
+    }
     completeLevel(level.level, getStarRating(helperUses));
-  }, [helperUses, isWon, level]);
+  }, [helperUses, isWon, level, winCoins]);
 
   const isWinSettled = isWon && isPourDone;
   useEffect(() => {

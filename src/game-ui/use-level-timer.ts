@@ -24,35 +24,20 @@ type LevelTimerInput = {
   isDecided: boolean;
   /** A panel or the outcome layer is open or showing. */
   isPanelOpen: boolean;
-  /** The session's attempt; a change (a Reset) restarts the countdown at the full limit. */
-  attempt: number;
   /** Called once when the countdown reaches 0 while running. */
   onExpire: () => void;
 };
 
-/** The countdown for one attempt, plus what it has already done. */
-type AttemptTimer = {
-  attempt: number;
+/** The countdown, plus what it has already done. */
+type RunTimer = {
   timer: LevelTimerState;
   hasAnnouncedUrgent: boolean;
   hasExpired: boolean;
 };
 
-/** `current` when it belongs to `attempt`, else a fresh, paused countdown at the full limit. */
-function timerForAttempt(
-  current: AttemptTimer | null,
-  attempt: number,
-  limit: number,
-): AttemptTimer {
-  if (current !== null && current.attempt === attempt) {
-    return current;
-  }
-  return {
-    attempt,
-    timer: createLevelTimer(limit),
-    hasAnnouncedUrgent: false,
-    hasExpired: false,
-  };
+/** A fresh, paused countdown at the full limit. */
+function createRunTimer(limit: number): RunTimer {
+  return { timer: createLevelTimer(limit), hasAnnouncedUrgent: false, hasExpired: false };
 }
 
 /**
@@ -84,27 +69,21 @@ function useResumeGrace(isHeld: boolean): boolean {
 
 /**
  * The Hard and Pro level countdown. It ticks every `TIMER_TICK_MS` only while `shouldTimerRun`
- * holds, keeps the model in a ref and re-renders only when the whole-second value changes. A new
- * attempt shows the full limit at once (state adjusted during render, not in an effect), and its
- * model starts fresh, with the urgent announcement re-armed. Returns null for an untimed level.
+ * holds, keeps the model in a ref and re-renders only when the whole-second value changes. One
+ * countdown covers the whole time the play area is mounted: Reset does not restart it, so a reset
+ * cannot dodge a timeout. TRY AGAIN remounts the play area, which starts a fresh countdown. Returns
+ * null for an untimed level.
  */
 export function useLevelTimer({
   limitSeconds,
   isDecided,
   isPanelOpen,
-  attempt,
   onExpire,
 }: LevelTimerInput): TimerDisplay | null {
-  const fullSeconds = limitSeconds ?? 0;
   const isAppActive = useIsAppActive();
   const isInGrace = useResumeGrace(!isAppActive || isPanelOpen);
-  const [shownAttempt, setShownAttempt] = useState(attempt);
-  const [seconds, setSeconds] = useState(fullSeconds);
-  if (attempt !== shownAttempt) {
-    setShownAttempt(attempt);
-    setSeconds(fullSeconds);
-  }
-  const attemptTimerRef = useRef<AttemptTimer | null>(null);
+  const [seconds, setSeconds] = useState(limitSeconds ?? 0);
+  const runTimerRef = useRef<RunTimer | null>(null);
 
   const isRunning =
     limitSeconds !== null &&
@@ -115,11 +94,9 @@ export function useLevelTimer({
       msSincePauseEnded: isInGrace ? 0 : null,
     });
 
-  // An effect event always sees the latest committed attempt, so a tick still queued from the
-  // previous attempt (between a Reset's commit and the interval's cleanup) is dropped.
-  const tick = useEffectEvent((tickAttempt: number) => {
-    const current = attemptTimerRef.current;
-    if (tickAttempt !== attempt || current === null || current.attempt !== tickAttempt) {
+  const tick = useEffectEvent(() => {
+    const current = runTimerRef.current;
+    if (current === null) {
       return;
     }
     const before = getRemainingSeconds(current.timer);
@@ -128,7 +105,7 @@ export function useLevelTimer({
     const turnsUrgent =
       !current.hasAnnouncedUrgent && before > TIMER_URGENT_SECONDS && isTimerUrgent(after);
     const expires = !current.hasExpired && isTimerExpired(timer);
-    attemptTimerRef.current = {
+    runTimerRef.current = {
       ...current,
       timer,
       hasAnnouncedUrgent: current.hasAnnouncedUrgent || turnsUrgent,
@@ -149,17 +126,17 @@ export function useLevelTimer({
     if (!isRunning || limitSeconds === null) {
       return undefined;
     }
-    const started = timerForAttempt(attemptTimerRef.current, attempt, limitSeconds);
-    attemptTimerRef.current = { ...started, timer: resumeTimer(started.timer, Date.now()) };
-    const interval = setInterval(() => tick(attempt), TIMER_TICK_MS);
+    const started = runTimerRef.current ?? createRunTimer(limitSeconds);
+    runTimerRef.current = { ...started, timer: resumeTimer(started.timer, Date.now()) };
+    const interval = setInterval(() => tick(), TIMER_TICK_MS);
     return () => {
       clearInterval(interval);
-      const current = attemptTimerRef.current;
+      const current = runTimerRef.current;
       if (current !== null) {
-        attemptTimerRef.current = { ...current, timer: pauseTimer(current.timer, Date.now()) };
+        runTimerRef.current = { ...current, timer: pauseTimer(current.timer, Date.now()) };
       }
     };
-  }, [isRunning, attempt, limitSeconds]);
+  }, [isRunning, limitSeconds]);
 
   if (limitSeconds === null) {
     return null;

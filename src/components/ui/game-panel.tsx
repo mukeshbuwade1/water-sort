@@ -21,7 +21,9 @@ type GamePanelProps = PropsWithChildren<{
   onClose: () => void;
 }>;
 
-const FRAME_BORDER = 4;
+/** The gold border of a panel frame; result cards use it too. */
+export const PANEL_FRAME_BORDER = 4;
+const FRAME_BORDER = PANEL_FRAME_BORDER;
 const RIBBON_HEIGHT = 48;
 /**
  * How far the close button sticks out past the frame's top-right corner. The frame sits inside a
