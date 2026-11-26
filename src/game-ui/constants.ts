@@ -54,3 +54,24 @@ export const INVALID_FLASH_MS = 400;
 
 /** Length of the sparkle burst on a completed bottle. */
 export const SPARKLE_MS = 700;
+
+/** How often the level countdown ticks while it runs. */
+export const TIMER_TICK_MS = 250;
+
+/**
+ * Most time one countdown tick may count. A suspended JS thread or a clock jump then costs the
+ * player at most this much.
+ */
+export const TIMER_MAX_STEP_MS = 1000;
+
+/** From this many seconds left, the countdown turns urgent and is announced once. */
+export const TIMER_URGENT_SECONDS = 10;
+
+/** After a panel closes or the app returns to the foreground, the countdown waits this long. */
+export const TIMER_RESUME_GRACE_MS = 400;
+
+/** Pause between the winning pour landing and COMPLETED! showing, so the sparkles play out. */
+export const WIN_REVEAL_DELAY_MS = SPARKLE_MS;
+
+/** Pause after Home gains focus before a requested OUT OF HEARTS panel opens. */
+export const HOME_PANEL_DELAY_MS = 400;
