@@ -66,6 +66,15 @@ function plural(count: number, unit: string): string {
 }
 
 /**
+ * A duration in words for screen readers, clamped like the countdown: 65 gives
+ * "1 minute 5 seconds" and 1 gives "0 minutes 1 second".
+ */
+export function formatDurationWords(seconds: number): string {
+  const parts = splitCountdown(seconds);
+  return `${plural(parts.minutes, 'minute')} ${plural(parts.seconds, 'second')}`;
+}
+
+/**
  * Screen-reader wording for the lives counter: "Lives: 3. Full" or
  * "Lives: 2. Next life in 12 minutes 34 seconds". `nextLifeInSeconds` is null when lives are full.
  */
@@ -74,6 +83,5 @@ export function livesAccessibilityLabel(lives: number, nextLifeInSeconds: number
   if (nextLifeInSeconds === null) {
     return `Lives: ${count}. Full`;
   }
-  const parts = splitCountdown(nextLifeInSeconds);
-  return `Lives: ${count}. Next life in ${plural(parts.minutes, 'minute')} ${plural(parts.seconds, 'second')}`;
+  return `Lives: ${count}. Next life in ${formatDurationWords(nextLifeInSeconds)}`;
 }

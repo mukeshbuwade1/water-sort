@@ -1,3 +1,4 @@
+import { REFILL_LIVES_COST_COINS } from '@/constants/economy';
 import { addToBalance, spendFromBalance, transferPiggy } from '@/player/coins';
 import { normalizeDisplayName } from '@/player/display-name';
 import { getLivesStatus, giveLife, MAX_LIVES, takeLife } from '@/player/lives';
@@ -87,6 +88,20 @@ export function refillLives(): boolean {
       ? current
       : { ...current, lives: MAX_LIVES, livesUpdatedAt: now },
   );
+}
+
+/**
+ * Buys a full set of hearts for `REFILL_LIVES_COST_COINS`. False, spending nothing, when hearts are
+ * already full or the player cannot afford it. The only code that spends coins on hearts.
+ */
+export function buyLivesRefill(): boolean {
+  if (getLivesStatus(getPlayerSnapshot(), Date.now()).nextLifeInMs === null) {
+    return false;
+  }
+  if (!spendCoins(REFILL_LIVES_COST_COINS)) {
+    return false;
+  }
+  return refillLives();
 }
 
 /** Flips one setting and returns its new value (the current value before hydration). */

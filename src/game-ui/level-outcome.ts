@@ -1,0 +1,147 @@
+/**
+ * How a level ends: stars, the coin reward, the NO MOVES LEFT options and the screen-reader text
+ * for each result. Pure: no React or React Native, so every rule and string is unit-tested. Every
+ * number comes from the economy module.
+ */
+import {
+  ADD_BOTTLE_COST_COINS,
+  BONUS_LEVEL_EXTRA_COINS,
+  LEVEL_REWARD_COINS,
+  THREE_STAR_MAX_HELPER_USES,
+  TWO_STAR_MAX_HELPER_USES,
+} from '@/constants/economy';
+import { type Tier } from '@/game';
+import {
+  addBottleAccessibilityLabel,
+  addBottleBadge,
+  type HelperBadge,
+  undoAccessibilityLabel,
+  undoBadge,
+} from '@/game-ui/helper-bar-model';
+import { getUndoCost } from '@/game-ui/session';
+import { type StarRating } from '@/player/types';
+import { groupThousands } from '@/utils/format';
+import { MAX_LEVEL } from '@/utils/level';
+
+/** Why a level failed: the player gave up, or the countdown ran out. */
+export type FailReason = 'gaveUp' | 'timeout';
+
+/** One NO MOVES LEFT option, ready to render. */
+export type StuckOption = {
+  badge: HelperBadge;
+  accessibilityLabel: string;
+  disabled: boolean;
+  cost: number;
+};
+
+/** Stars a level can earn. */
+const MAX_STARS = 3;
+
+const NOT_ENOUGH_COINS = ', not enough coins';
+
+/** 3 stars with no helpers, 2 with a few, 1 with more (Table S). */
+export function getStarRating(helperUses: number): StarRating {
+  if (helperUses <= THREE_STAR_MAX_HELPER_USES) {
+    return 3;
+  }
+  return helperUses <= TWO_STAR_MAX_HELPER_USES ? 2 : 1;
+}
+
+/** Coins for solving a level: its tier's reward, plus the bonus extra on a bonus level (Table R). */
+export function getLevelReward(level: { tier: Tier; isBonus: boolean }): number {
+  const reward = LEVEL_REWARD_COINS[level.tier];
+  return level.isBonus ? reward + BONUS_LEVEL_EXTRA_COINS : reward;
+}
+
+/**
+ * Coins a win pays: the level's reward the first time it is beaten, and nothing on a replay, so
+ * easy levels cannot be farmed.
+ */
+export function getWinCoins(
+  level: { tier: Tier; isBonus: boolean },
+  wasCompletedBefore: boolean,
+): number {
+  return wasCompletedBefore ? 0 : getLevelReward(level);
+}
+
+/**
+ * An option is disabled when the helper cannot apply or the player cannot pay for it. Only an
+ * option that could otherwise apply says it is short of coins.
+ */
+function stuckOption(
+  base: { badge: HelperBadge; accessibilityLabel: string; cost: number },
+  canApply: boolean,
+  coins: number,
+): StuckOption {
+  const isShort = coins < base.cost;
+  return {
+    badge: base.badge,
+    accessibilityLabel:
+      canApply && isShort
+        ? `${base.accessibilityLabel}${NOT_ENOUGH_COINS}`
+        : base.accessibilityLabel,
+    disabled: !canApply || isShort,
+    cost: base.cost,
+  };
+}
+
+/** The Undo option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). */
+export function stuckUndoOption(input: {
+  canUndo: boolean;
+  undosUsed: number;
+  coins: number;
+}): StuckOption {
+  return stuckOption(
+    {
+      badge: undoBadge(input.undosUsed),
+      accessibilityLabel: undoAccessibilityLabel(input.undosUsed),
+      cost: getUndoCost(input.undosUsed),
+    },
+    input.canUndo,
+    input.coins,
+  );
+}
+
+/** The Add Bottle option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). */
+export function stuckAddBottleOption(input: {
+  canAddBottle: boolean;
+  bottlesAdded: number;
+  coins: number;
+}): StuckOption {
+  return stuckOption(
+    {
+      badge: addBottleBadge(input.bottlesAdded),
+      accessibilityLabel: addBottleAccessibilityLabel(input.bottlesAdded),
+      cost: ADD_BOTTLE_COST_COINS,
+    },
+    input.canAddBottle,
+    input.coins,
+  );
+}
+
+/** "Level complete! 3 of 3 stars. You earned 10 coins.", without the coins on a replay. */
+export function completedAnnouncement(stars: StarRating, coins: number): string {
+  const result = `Level complete! ${starsAccessibilityLabel(stars)}.`;
+  return coins > 0 ? `${result} ${rewardAccessibilityLabel(coins)}.` : result;
+}
+
+/** "Time's up! Level failed. You lost 1 heart." for a timeout, without "Time's up!" otherwise. */
+export function failedAnnouncement(reason: FailReason): string {
+  const failed = 'Level failed. You lost 1 heart.';
+  return reason === 'timeout' ? `Time's up! ${failed}` : failed;
+}
+
+/** "2 of 3 stars" */
+export function starsAccessibilityLabel(stars: StarRating): string {
+  return `${stars} of ${MAX_STARS} stars`;
+}
+
+/** "You earned 25 coins" */
+export function rewardAccessibilityLabel(coins: number): string {
+  return `You earned ${groupThousands(coins)} coins`;
+}
+
+/** "Continue to level 8", or "Continue" on the last level, which goes Home. */
+export function continueAccessibilityLabel(level: number): string {
+  return level >= MAX_LEVEL ? 'Continue' : `Continue to level ${level + 1}`;
+}

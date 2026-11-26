@@ -171,4 +171,8 @@ export const Motion = {
   pressInMs: 80,
   panelFromScale: 0.85,
   panelFadeMs: 180,
+  /** Gap between the entrances of neighbouring result stars. */
+  overlayStepMs: 150,
+  /** Rise-and-fade entrance of result overlay elements. */
+  overlayRiseMs: 250,
 } as const;

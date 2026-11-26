@@ -21,7 +21,9 @@ type GamePanelProps = PropsWithChildren<{
   onClose: () => void;
 }>;
 
-const FRAME_BORDER = 4;
+/** The gold border of a panel frame; result cards use it too. */
+export const PANEL_FRAME_BORDER = 4;
+const FRAME_BORDER = PANEL_FRAME_BORDER;
 const RIBBON_HEIGHT = 48;
 /**
  * How far the close button sticks out past the frame's top-right corner. The frame sits inside a
@@ -44,21 +46,22 @@ export function GamePanel({ visible, title, onClose, children }: GamePanelProps)
       visible={visible}
       onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <PanelFrame title={title} onClose={onClose}>
+        <GamePanelFrame title={title} onClose={onClose}>
           {children}
-        </PanelFrame>
+        </GamePanelFrame>
       </View>
     </Modal>
   );
 }
 
-type PanelFrameProps = PropsWithChildren<{ title: string; onClose: () => void }>;
+type GamePanelFrameProps = PropsWithChildren<{ title: string; onClose: () => void }>;
 
 /**
- * Mounted only while the modal shows (Modal does not render hidden children), so the pop-in
- * animation replays on every open.
+ * The panel itself, without its Modal and backdrop, for a host that brings its own (the game
+ * screen's outcome layer). It pops in on mount; inside GamePanel it is mounted only while the
+ * modal shows (Modal does not render hidden children), so the pop-in replays on every open.
  */
-function PanelFrame({ title, onClose, children }: PanelFrameProps) {
+export function GamePanelFrame({ title, onClose, children }: GamePanelFrameProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = useSharedValue<number>(Motion.panelFromScale);

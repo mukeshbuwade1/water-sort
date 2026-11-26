@@ -6,6 +6,9 @@ import { LiquidColors } from '@/constants/theme';
 import { type Bottle, type ColourId, isBottleComplete } from '@/game';
 import { type SessionEvent, type SessionStatus } from '@/game-ui/session';
 
+/** Announced when a level starts over: a Reset, or a retry after a failure. */
+export const LEVEL_RESTARTED_ANNOUNCEMENT = 'Level restarted.';
+
 function colourName(colour: ColourId): string {
   return LiquidColors[colour].name;
 }
@@ -64,7 +67,7 @@ export function feedbackAnnouncement(event: SessionEvent): string | null {
     case 'addBottle':
       return `Added empty bottle ${event.bottle + 1}.`;
     case 'reset':
-      return 'Level restarted.';
+      return LEVEL_RESTARTED_ANNOUNCEMENT;
     case 'select':
     case 'deselect':
     case 'settled':

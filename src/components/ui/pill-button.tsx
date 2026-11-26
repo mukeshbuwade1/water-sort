@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet } from 'react-native';
+import { type Ref } from 'react';
+import { Pressable, type PressableInstance, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { GameText } from '@/components/ui/game-text';
@@ -18,6 +19,8 @@ type PillButtonProps = {
   /** Height: `md` 52, `lg` 72. */
   size?: 'md' | 'lg';
   disabled?: boolean;
+  /** The pressable, so a screen can move focus to the button. */
+  ref?: Ref<PressableInstance>;
 };
 
 /** Height of the darker 3D lip under the gradient face. */
@@ -33,6 +36,7 @@ export function PillButton({
   icon,
   size = 'md',
   disabled = false,
+  ref,
 }: PillButtonProps) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const isLarge = size === 'lg';
@@ -44,6 +48,7 @@ export function PillButton({
 
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}

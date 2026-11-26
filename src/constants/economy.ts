@@ -2,6 +2,7 @@
  * The game economy: every coin price, free-use count and per-attempt limit lives here, so the
  * session rules, labels and spending all read the same numbers. Constants only.
  */
+import type { Tier } from '@/game';
 
 /** Undos in each attempt that cost nothing. */
 export const FREE_UNDOS_PER_ATTEMPT = 3;
@@ -14,3 +15,26 @@ export const ADD_BOTTLE_COST_COINS = 100;
 
 /** Most bottles a player can add in one attempt. */
 export const MAX_ADDED_BOTTLES_PER_ATTEMPT = 1;
+
+/** Coins paid for solving a level, by the tier its badge shows. */
+export const LEVEL_REWARD_COINS: Readonly<Record<Tier, number>> = {
+  easy: 10,
+  medium: 15,
+  hard: 25,
+  pro: 40,
+};
+
+/** Extra coins on top of the tier reward for solving a bonus level. */
+export const BONUS_LEVEL_EXTRA_COINS = 10;
+
+/** Price of filling every heart at once. */
+export const REFILL_LIVES_COST_COINS = 150;
+
+/** Hearts needed to start or retry a level. Starting never spends one; only a failure does. */
+export const LIVES_NEEDED_TO_PLAY = 1;
+
+/** Most helper uses (undos plus added bottles) in an attempt that still earn 3 stars. */
+export const THREE_STAR_MAX_HELPER_USES = 0;
+
+/** Most helper uses in an attempt that still earn 2 stars; more earn 1. */
+export const TWO_STAR_MAX_HELPER_USES = 2;

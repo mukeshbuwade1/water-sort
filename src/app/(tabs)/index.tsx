@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { OutOfHeartsPanel } from '@/components/hearts/out-of-hearts-panel';
 import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
 import { SettingsPanel } from '@/components/settings/settings-panel';
@@ -11,11 +12,18 @@ import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { type ComingSoonFeature } from '@/constants/coming-soon';
 import { Layout, Spacing, Typography } from '@/constants/theme';
+import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
+import { hasLifeToPlay } from '@/game-ui/hearts-model';
+import { takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
 import { useCurrentLevel } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
+import { getPlayerSnapshot } from '@/player/store';
 
 /** Largest width of the PLAY button on Home. */
 const PLAY_MAX_WIDTH = 300;
+
+/** Home's panels; at most one is open. */
+type HomePanel = 'comingSoon' | 'settings' | 'hearts';
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
@@ -23,24 +31,58 @@ export default function HomeScreen() {
   const currentLevel = useCurrentLevel();
   // The last opened feature stays set while the panel fades out, so its text does not change.
   const [feature, setFeature] = useState<ComingSoonFeature>('profile');
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [openPanel, setOpenPanel] = useState<HomePanel | null>(null);
+
+  // A level the player had no hearts for asks for OUT OF HEARTS; it opens shortly after Home gains
+  // focus, unless Home loses focus first or another panel is already open.
+  useFocusEffect(
+    useCallback(() => {
+      if (!takeOutOfHeartsRequest()) {
+        return undefined;
+      }
+      const timeout = setTimeout(() => {
+        setOpenPanel((current) => current ?? 'hearts');
+      }, HOME_PANEL_DELAY_MS);
+      return () => clearTimeout(timeout);
+    }, []),
+  );
 
   const isWide = width >= Layout.wideBreakpoint;
 
-  function openPanel(next: ComingSoonFeature) {
+  function openComingSoon(next: ComingSoonFeature) {
     setFeature(next);
-    setIsPanelOpen(true);
+    setOpenPanel('comingSoon');
   }
 
   function closePanel() {
-    setIsPanelOpen(false);
+    setOpenPanel(null);
+  }
+
+  function openLevel() {
+    router.navigate({
+      pathname: '/play/[level]',
+      params: { level: String(currentLevel) },
+    });
+  }
+
+  /** Starting a level needs a heart (but does not spend one); without one, OUT OF HEARTS opens. */
+  function play() {
+    if (hasLifeToPlay(getPlayerSnapshot(), Date.now())) {
+      openLevel();
+    } else {
+      setOpenPanel('hearts');
+    }
+  }
+
+  function playAfterHearts() {
+    closePanel();
+    openLevel();
   }
 
   return (
     <ScreenBackground>
       <View style={[styles.column, columnPadding]}>
-        <HomeTopBar onOpen={openPanel} onSettings={() => setIsSettingsOpen(true)} />
+        <HomeTopBar onOpen={openComingSoon} onSettings={() => setOpenPanel('settings')} />
 
         <View style={styles.offerRow}>
           <RoundIconButton
@@ -48,14 +90,14 @@ export default function HomeScreen() {
             icon="advertisements-off"
             badge="NO ADS"
             accessibilityLabel="No ads"
-            onPress={() => openPanel('noAds')}
+            onPress={() => openComingSoon('noAds')}
           />
           <RoundIconButton
             size="lg"
             icon="piggy-bank"
             badge="PIGGY"
             accessibilityLabel="Piggy bank"
-            onPress={() => openPanel('piggy')}
+            onPress={() => openComingSoon('piggy')}
           />
         </View>
 
@@ -76,18 +118,22 @@ export default function HomeScreen() {
             icon="play"
             label="PLAY"
             accessibilityLabel={`Play level ${currentLevel}`}
-            onPress={() =>
-              router.navigate({
-                pathname: '/play/[level]',
-                params: { level: String(currentLevel) },
-              })
-            }
+            onPress={play}
           />
         </View>
       </View>
 
-      <ComingSoonPanel feature={feature} visible={isPanelOpen} onClose={closePanel} />
-      <SettingsPanel visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <ComingSoonPanel
+        feature={feature}
+        visible={openPanel === 'comingSoon'}
+        onClose={closePanel}
+      />
+      <SettingsPanel visible={openPanel === 'settings'} onClose={closePanel} />
+      <OutOfHeartsPanel
+        visible={openPanel === 'hearts'}
+        onClose={closePanel}
+        onContinue={playAfterHearts}
+      />
     </ScreenBackground>
   );
 }

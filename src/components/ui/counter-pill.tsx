@@ -16,6 +16,14 @@ const COUNTDOWN_WIDTH_EM = 2.9;
 /** Same cap as GameText's default `maxFontSizeMultiplier`. */
 const MAX_FONT_SCALE = 1.2;
 
+/**
+ * Width that fits the widest "MM:SS" countdown at `fontSize`, so a ticking value never shifts its
+ * neighbours. It follows the font scale up to GameText's cap.
+ */
+export function countdownTextWidth(fontSize: number, fontScale: number): number {
+  return fontSize * COUNTDOWN_WIDTH_EM * Math.min(fontScale, MAX_FONT_SCALE);
+}
+
 type CounterPillProps = {
   /** Read by screen readers for the icon and value together. */
   accessibilityLabel: string;
@@ -41,8 +49,7 @@ export function CounterPill({
 }: CounterPillProps) {
   const { width, fontScale } = useWindowDimensions();
   const variant = width < Layout.compactBreakpoint ? 'label' : 'body';
-  const countdownWidth =
-    Typography[variant].fontSize * COUNTDOWN_WIDTH_EM * Math.min(fontScale, MAX_FONT_SCALE);
+  const countdownWidth = countdownTextWidth(Typography[variant].fontSize, fontScale);
 
   return (
     <View style={styles.root}>
