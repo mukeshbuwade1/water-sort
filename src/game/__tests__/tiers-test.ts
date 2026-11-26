@@ -12,7 +12,7 @@ const TABLE_T: ConfigRow[] = [
   [11, 'easy', false, 5, null],
   [15, 'easy', false, 5, null],
   [16, 'medium', false, 6, null],
-  [20, 'hard', true, 9, 225],
+  [20, 'hard', true, 7, 175],
   [27, 'medium', false, 6, null],
   [28, 'medium', false, 7, null],
   [39, 'medium', false, 7, null],
@@ -20,13 +20,13 @@ const TABLE_T: ConfigRow[] = [
   [41, 'medium', false, 8, null],
   [50, 'hard', true, 9, 225],
   [51, 'hard', false, 9, 225],
-  [60, 'pro', true, 11, 198],
+  [60, 'pro', true, 10, 180],
   [75, 'hard', false, 9, 225],
   [76, 'hard', false, 10, 250],
   [99, 'hard', false, 10, 250],
   [100, 'pro', true, 11, 198],
   [101, 'pro', false, 11, 198],
-  [150, 'pro', true, 11, 198],
+  [150, 'pro', true, 12, 216],
   [151, 'pro', false, 12, 216],
   [1000, 'pro', true, 12, 216],
 ];
@@ -78,7 +78,7 @@ const BOUNDARIES: ConfigRow[][] = [
     [101, 'pro', false, 11, 198],
   ],
   [
-    [150, 'pro', true, 11, 198],
+    [150, 'pro', true, 12, 216],
     [151, 'pro', false, 12, 216],
   ],
 ];
@@ -122,6 +122,22 @@ describe('non-bonus levels', () => {
           timeLimitSeconds: perColour === null ? null : perColour * colours,
         });
       }
+    }
+  });
+});
+
+const TIMER_RATE: Record<Tier, number | null> = { easy: null, medium: null, hard: 25, pro: 18 };
+
+describe('bonus levels', () => {
+  it('have one colour more than their range (capped at 12) and the promoted timer rate', () => {
+    for (let level = 10; level <= 400; level += 10) {
+      const range = RANGES.find((r) => level >= r.first && level <= r.last);
+      const bonus = getLevelConfig(level);
+      const rate = TIMER_RATE[bonus.tier];
+      expect(range).toBeDefined();
+      expect(bonus.isBonus).toBe(true);
+      expect(bonus.colours).toBe(Math.min((range?.colours ?? 0) + 1, 12));
+      expect(bonus.timeLimitSeconds).toBe(rate === null ? null : rate * bonus.colours);
     }
   });
 });

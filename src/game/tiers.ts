@@ -28,13 +28,8 @@ const TIER_STEPS: readonly TierStep[] = [
 /** Tiers from easiest to hardest; a bonus level moves one step along. */
 const TIER_ORDER: readonly Tier[] = ['easy', 'medium', 'hard', 'pro'];
 
-/** The colour count a bonus level takes when it is promoted into a tier. */
-const TIER_MIN_COLOURS: Readonly<Record<Tier, number>> = {
-  easy: 3,
-  medium: 6,
-  hard: 9,
-  pro: 11,
-};
+/** Extra colours a bonus level has over the non-bonus levels around it. */
+const BONUS_EXTRA_COLOURS = 1;
 
 /** Timer seconds per colour, or null for an untimed tier. */
 const SECONDS_PER_COLOUR: Readonly<Record<Tier, number | null>> = {
@@ -55,8 +50,9 @@ function promote(tier: Tier): Tier {
 
 /**
  * The tier, bonus flag, colour count and time limit for a level number. Every
- * `BONUS_LEVEL_INTERVAL`th level is a bonus level, promoted one tier with that tier's minimum
- * colour count; a Pro bonus level stays Pro and keeps its colour count.
+ * `BONUS_LEVEL_INTERVAL`th level is a bonus level: it is promoted one tier (a Pro bonus level
+ * stays Pro), takes that tier's timer rate, and has one colour more than its base step, capped at
+ * `MAX_COLOURS`. One extra colour keeps bonus levels special without a steep jump.
  *
  * @throws RangeError when `level` is not a safe integer of at least 1.
  */
@@ -67,7 +63,9 @@ export function getLevelConfig(level: number): LevelConfig {
   const base = baseStep(level);
   const isBonus = level % BONUS_LEVEL_INTERVAL === 0;
   const tier = isBonus ? promote(base.tier) : base.tier;
-  const colours = tier === base.tier ? base.colours : TIER_MIN_COLOURS[tier];
+  const colours = isBonus
+    ? Math.min(base.colours + BONUS_EXTRA_COLOURS, MAX_COLOURS)
+    : base.colours;
   const perColour = SECONDS_PER_COLOUR[tier];
   return {
     tier,
