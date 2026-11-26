@@ -1,0 +1,45 @@
+import { useSyncExternalStore } from 'react';
+
+import { getIsPlayerReady, getPlayerSnapshot, subscribePlayer } from '@/player/store';
+import { type PlayerData, type PlayerSettings } from '@/player/types';
+
+/**
+ * Reads one slice of the player document and re-renders only when that slice changes. The selector
+ * must return a stored value (a primitive or an object already in the document), never a new
+ * object or array, or the component would re-render on every store change.
+ */
+export function usePlayer<T>(selector: (data: PlayerData) => T): T {
+  const getSnapshot = () => selector(getPlayerSnapshot());
+  return useSyncExternalStore(subscribePlayer, getSnapshot, getSnapshot);
+}
+
+function selectCoins(data: PlayerData): number {
+  return data.coins;
+}
+
+function selectCurrentLevel(data: PlayerData): number {
+  return data.currentLevel;
+}
+
+function selectSettings(data: PlayerData): Readonly<PlayerSettings> {
+  return data.settings;
+}
+
+export function useCoins(): number {
+  return usePlayer(selectCoins);
+}
+
+/** The highest unlocked level. */
+export function useCurrentLevel(): number {
+  return usePlayer(selectCurrentLevel);
+}
+
+/** The stored settings object; it is replaced only when a setting changes. */
+export function usePlayerSettings(): Readonly<PlayerSettings> {
+  return usePlayer(selectSettings);
+}
+
+/** True once the stored player document has loaded (or failed to and fallen back to defaults). */
+export function useIsPlayerReady(): boolean {
+  return useSyncExternalStore(subscribePlayer, getIsPlayerReady, getIsPlayerReady);
+}

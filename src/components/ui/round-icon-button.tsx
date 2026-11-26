@@ -20,6 +20,8 @@ type RoundIconButtonProps = {
   variant?: 'violet' | 'red';
   /** Short caption on a pill that overlaps the bottom of the disc. */
   badge?: string;
+  /** When set, the button is announced as a switch in this on/off state. */
+  checked?: boolean;
 };
 
 const EDGE_WIDTH = 2;
@@ -43,13 +45,17 @@ export function RoundIconButton({
   size = 'sm',
   variant = 'violet',
   badge,
+  checked,
 }: RoundIconButtonProps) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const isLarge = size === 'lg';
+  const isSwitch = checked !== undefined;
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={isSwitch ? 'switch' : 'button'}
+      accessibilityState={isSwitch ? { checked } : undefined}
+      aria-checked={checked}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       onPressIn={onPressIn}

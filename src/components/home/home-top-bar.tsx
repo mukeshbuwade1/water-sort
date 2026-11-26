@@ -1,20 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 
-import { CoinCounter } from '@/components/ui/coin-counter';
-import { LivesCounter } from '@/components/ui/lives-counter';
+import { PlayerCoinCounter } from '@/components/player/player-coin-counter';
+import { PlayerLivesCounter } from '@/components/player/player-lives-counter';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { type ComingSoonFeature } from '@/constants/coming-soon';
 import { Spacing } from '@/constants/theme';
 
 type HomeTopBarProps = {
-  coins: number;
-  lives: number;
-  nextLifeInSeconds: number | null;
   onOpen: (feature: ComingSoonFeature) => void;
+  onSettings: () => void;
 };
 
 /** Home's top row: profile, lives, coins with the shop button, and settings. */
-export function HomeTopBar({ coins, lives, nextLifeInSeconds, onOpen }: HomeTopBarProps) {
+export function HomeTopBar({ onOpen, onSettings }: HomeTopBarProps) {
   return (
     <View style={styles.row}>
       <RoundIconButton
@@ -23,14 +21,9 @@ export function HomeTopBar({ coins, lives, nextLifeInSeconds, onOpen }: HomeTopB
         accessibilityLabel="Profile"
         onPress={() => onOpen('profile')}
       />
-      <LivesCounter lives={lives} nextLifeInSeconds={nextLifeInSeconds} />
-      <CoinCounter amount={coins} onAddPress={() => onOpen('coins')} />
-      <RoundIconButton
-        size="sm"
-        icon="cog"
-        accessibilityLabel="Settings"
-        onPress={() => onOpen('settings')}
-      />
+      <PlayerLivesCounter />
+      <PlayerCoinCounter onAddPress={() => onOpen('coins')} />
+      <RoundIconButton size="sm" icon="cog" accessibilityLabel="Settings" onPress={onSettings} />
     </View>
   );
 }

@@ -4,13 +4,14 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
+import { SettingsPanel } from '@/components/settings/settings-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { type ComingSoonFeature } from '@/constants/coming-soon';
-import { DEMO_PLAYER } from '@/constants/demo';
 import { Layout, Spacing, Typography } from '@/constants/theme';
+import { useCurrentLevel } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
 
 /** Largest width of the PLAY button on Home. */
@@ -19,9 +20,11 @@ const PLAY_MAX_WIDTH = 300;
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const columnPadding = useScreenPadding({ bottomInset: false });
+  const currentLevel = useCurrentLevel();
   // The last opened feature stays set while the panel fades out, so its text does not change.
   const [feature, setFeature] = useState<ComingSoonFeature>('profile');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const isWide = width >= Layout.wideBreakpoint;
 
@@ -37,12 +40,7 @@ export default function HomeScreen() {
   return (
     <ScreenBackground>
       <View style={[styles.column, columnPadding]}>
-        <HomeTopBar
-          coins={DEMO_PLAYER.coins}
-          lives={DEMO_PLAYER.lives}
-          nextLifeInSeconds={DEMO_PLAYER.nextLifeInSeconds}
-          onOpen={openPanel}
-        />
+        <HomeTopBar onOpen={openPanel} onSettings={() => setIsSettingsOpen(true)} />
 
         <View style={styles.offerRow}>
           <RoundIconButton
@@ -77,13 +75,19 @@ export default function HomeScreen() {
             size="lg"
             icon="play"
             label="PLAY"
-            accessibilityLabel="Play"
-            onPress={() => router.navigate('/play/1')}
+            accessibilityLabel={`Play level ${currentLevel}`}
+            onPress={() =>
+              router.navigate({
+                pathname: '/play/[level]',
+                params: { level: String(currentLevel) },
+              })
+            }
           />
         </View>
       </View>
 
       <ComingSoonPanel feature={feature} visible={isPanelOpen} onClose={closePanel} />
+      <SettingsPanel visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </ScreenBackground>
   );
 }

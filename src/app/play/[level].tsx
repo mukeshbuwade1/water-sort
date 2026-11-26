@@ -2,13 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { PlayTopBar } from '@/components/play/play-top-bar';
+import { SettingsPanel } from '@/components/settings/settings-panel';
 import { EmptyStateCard } from '@/components/ui/empty-state-card';
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { DEMO_PLAYER } from '@/constants/demo';
 import { Layout, Spacing } from '@/constants/theme';
+import { useCurrentLevel } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
+import { isLevelUnlocked } from '@/player/progress';
 import { parseLevelParam } from '@/utils/level';
 
 /** Goes back to the Home tab, removing this screen from history instead of stacking a new Home. */
@@ -18,16 +19,21 @@ function goHome() {
 
 export default function PlayScreen() {
   const params = useLocalSearchParams<'/play/[level]'>();
+  const currentLevel = useCurrentLevel();
   const level = parseLevelParam(params.level);
 
-  if (level === null) {
-    return <InvalidLevelRedirect />;
+  if (level === null || !isLevelUnlocked(level, currentLevel)) {
+    return <RedirectHome />;
   }
   return <LevelScreen level={level} />;
 }
 
-/** A malformed or out-of-range level paints only the background, then silently returns Home. */
-function InvalidLevelRedirect() {
+/**
+ * A malformed, out-of-range or locked level paints only the background, then silently returns
+ * Home. The Stack mounts only after the player document has loaded, so a cold deep link is checked
+ * against the stored progress too.
+ */
+function RedirectHome() {
   useFocusEffect(
     useCallback(() => {
       goHome();
@@ -44,12 +50,7 @@ function LevelScreen({ level }: { level: number }) {
   return (
     <ScreenBackground>
       <View style={[styles.column, padding]}>
-        <PlayTopBar
-          level={level}
-          coins={DEMO_PLAYER.coins}
-          onHome={goHome}
-          onSettings={() => setIsSettingsOpen(true)}
-        />
+        <PlayTopBar level={level} onHome={goHome} onSettings={() => setIsSettingsOpen(true)} />
         <View style={styles.body}>
           <EmptyStateCard
             icon="test-tube"
@@ -59,11 +60,7 @@ function LevelScreen({ level }: { level: number }) {
         </View>
       </View>
 
-      <ComingSoonPanel
-        feature="settings"
-        visible={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      <SettingsPanel visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </ScreenBackground>
   );
 }
