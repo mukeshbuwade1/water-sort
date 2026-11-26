@@ -5,6 +5,8 @@ import { Pressable, StyleSheet } from 'react-native';
 import { CoinIcon } from '@/components/ui/coin-icon';
 import { COUNTER_ICON_SIZE, CounterPill, TRAILING_OVERLAP } from '@/components/ui/counter-pill';
 import { GameColors, Gradients, Layout, Shadows } from '@/constants/theme';
+import { coinValueWidthEm } from '@/game-ui/coin-count';
+import { useCoinCount } from '@/hooks/use-coin-count';
 import { formatCoins, groupThousands } from '@/utils/format';
 
 type CoinCounterProps = {
@@ -16,8 +18,19 @@ type CoinCounterProps = {
 const PLUS_DISC_SIZE = 30;
 const PLUS_DISC_INSET = (Layout.minTouchTarget - PLUS_DISC_SIZE) / 2;
 
-/** Gold coin and cream pill with the player's coins, plus an optional "get more" button. */
+/**
+ * Gold coin and cream pill with the player's coins, plus an optional "get more" button. A new
+ * `amount` counts up or down from the shown value with a short pulse of the coin and pill; the value
+ * reserves the wider of its start and end widths, so the pill holds steady while it counts. Screen
+ * readers always hear the target amount.
+ */
 export function CoinCounter({ amount, onAddPress }: CoinCounterProps) {
+  const { shown, countFrom, pulseStyle } = useCoinCount(amount);
+  const valueMinWidthEm = Math.max(
+    coinValueWidthEm(formatCoins(countFrom)),
+    coinValueWidthEm(formatCoins(amount)),
+  );
+
   const plus = onAddPress ? (
     <Pressable
       accessibilityRole="button"
@@ -34,7 +47,9 @@ export function CoinCounter({ amount, onAddPress }: CoinCounterProps) {
     <CounterPill
       accessibilityLabel={`Coins: ${groupThousands(amount)}`}
       icon={<CoinIcon size={COUNTER_ICON_SIZE} />}
-      value={formatCoins(amount)}
+      value={formatCoins(shown)}
+      valueMinWidthEm={valueMinWidthEm}
+      groupStyle={pulseStyle}
       trailing={plus}
     />
   );

@@ -2,24 +2,22 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type RefObject, useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { buyRefillAndAnnounce, RefillOffer } from '@/components/hearts/refill-offer';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
-import { LIVES_NEEDED_TO_PLAY, REFILL_LIVES_COST_COINS } from '@/constants/economy';
+import { LIVES_NEEDED_TO_PLAY } from '@/constants/economy';
 import { GameColors } from '@/constants/theme';
 import {
   getRefillState,
   HEARTS_READY_ANNOUNCEMENT,
   heartsReadyAccessibilityLabel,
   nextHeartAccessibilityLabel,
-  REFILL_DONE_ANNOUNCEMENT,
-  refillAccessibilityLabel,
   type RefillState,
 } from '@/game-ui/hearts-model';
 import { useActOnce } from '@/hooks/use-act-once';
 import { useLivesStatus } from '@/hooks/use-lives-status';
 import { useCoins } from '@/hooks/use-player';
-import { buyLivesRefill } from '@/player/actions';
-import { formatCountdown, groupThousands } from '@/utils/format';
+import { formatCountdown } from '@/utils/format';
 
 /** The title of the panel this content fills, on Home and on the game screen. */
 export const OUT_OF_HEARTS_TITLE = 'OUT OF HEARTS';
@@ -77,11 +75,10 @@ export function OutOfHeartsContent({ continueLabel, onContinue }: OutOfHeartsCon
   function refill() {
     actOnce(() => {
       refilledRef.current = true;
-      if (!buyLivesRefill()) {
+      if (!buyRefillAndAnnounce()) {
         refilledRef.current = false;
         return false;
       }
-      AccessibilityInfo.announceForAccessibility(REFILL_DONE_ANNOUNCEMENT);
       onContinue();
       return true;
     });
@@ -144,19 +141,7 @@ function NoHearts({ seconds, coins, refillState, onRefill }: NoHeartsProps) {
           {formatCountdown(seconds)}
         </GameText>
       </View>
-      <PillButton
-        size="md"
-        icon="heart-plus"
-        label={`REFILL ${groupThousands(REFILL_LIVES_COST_COINS)}`}
-        accessibilityLabel={refillAccessibilityLabel(refillState)}
-        disabled={refillState !== 'affordable'}
-        onPress={onRefill}
-      />
-      {refillState === 'short' ? (
-        <GameText tone="dark" style={styles.centered}>
-          You have {groupThousands(coins)} coins.
-        </GameText>
-      ) : null}
+      <RefillOffer refillState={refillState} coins={coins} onRefill={onRefill} />
     </>
   );
 }
