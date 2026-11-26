@@ -2,11 +2,13 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LevelBoard } from '@/components/game/level-board';
+import { TierBadge } from '@/components/game/tier-badge';
 import { PlayTopBar } from '@/components/play/play-top-bar';
 import { SettingsPanel } from '@/components/settings/settings-panel';
-import { EmptyStateCard } from '@/components/ui/empty-state-card';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Spacing } from '@/constants/theme';
+import { getLevelConfig } from '@/game';
 import { useCurrentLevel } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
 import { isLevelUnlocked } from '@/player/progress';
@@ -46,18 +48,16 @@ function RedirectHome() {
 function LevelScreen({ level }: { level: number }) {
   const padding = useScreenPadding({ bottomInset: true });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { tier, isBonus } = getLevelConfig(level);
 
   return (
     <ScreenBackground>
       <View style={[styles.column, padding]}>
-        <PlayTopBar level={level} onHome={goHome} onSettings={() => setIsSettingsOpen(true)} />
-        <View style={styles.body}>
-          <EmptyStateCard
-            icon="test-tube"
-            title="COMING SOON"
-            message="The puzzle board arrives in a later update."
-          />
+        <View style={styles.header}>
+          <PlayTopBar level={level} onHome={goHome} onSettings={() => setIsSettingsOpen(true)} />
+          <TierBadge tier={tier} isBonus={isBonus} />
         </View>
+        <LevelBoard key={level} level={level} />
       </View>
 
       <SettingsPanel visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
@@ -73,8 +73,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: Spacing.three,
   },
-  body: {
-    flex: 1,
-    justifyContent: 'center',
+  header: {
+    gap: Spacing.two,
   },
 });
