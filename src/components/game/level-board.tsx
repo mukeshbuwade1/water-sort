@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { GameBoard } from '@/components/game/game-board';
+import { PlayArea } from '@/components/game/play-area';
 import { EmptyStateCard } from '@/components/ui/empty-state-card';
 import { useGeneratedLevel } from '@/game-ui/use-generated-level';
 
@@ -30,7 +30,7 @@ export function LevelBoard({ level }: LevelBoardProps) {
       </View>
     );
   }
-  return <GameBoard level={generated.level} />;
+  return <PlayArea level={generated.level} />;
 }
 
 const styles = StyleSheet.create({

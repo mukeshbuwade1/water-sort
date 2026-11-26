@@ -1,11 +1,19 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ComponentProps, type ReactNode } from 'react';
+import { type AccessibilityState, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { GameText } from '@/components/ui/game-text';
-import { GameColors, Gradients, Layout, Radius, Shadows, Spacing } from '@/constants/theme';
+import {
+  GameColors,
+  Gradients,
+  Layout,
+  Opacity,
+  Radius,
+  Shadows,
+  Spacing,
+} from '@/constants/theme';
 import { usePressScale } from '@/hooks/use-press-scale';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -20,8 +28,12 @@ type RoundIconButtonProps = {
   variant?: 'violet' | 'red';
   /** Short caption on a pill that overlaps the bottom of the disc. */
   badge?: string;
+  /** Decorative glyph drawn before the badge text, such as a coin before a price. */
+  badgeIcon?: ReactNode;
   /** When set, the button is announced as a switch in this on/off state. */
   checked?: boolean;
+  /** Dims the disc and badge, ignores presses and is announced as disabled. */
+  disabled?: boolean;
 };
 
 const EDGE_WIDTH = 2;
@@ -37,6 +49,24 @@ function discDiameter(outer: number) {
   return outer - 2 * (EDGE_WIDTH + RING_WIDTH);
 }
 
+/** The switch's checked state and the disabled flag, or undefined when neither is set. */
+function accessibilityStateFor(
+  checked: boolean | undefined,
+  disabled: boolean | undefined,
+): AccessibilityState | undefined {
+  if (checked === undefined && disabled === undefined) {
+    return undefined;
+  }
+  const state: AccessibilityState = {};
+  if (checked !== undefined) {
+    state.checked = checked;
+  }
+  if (disabled !== undefined) {
+    state.disabled = disabled;
+  }
+  return state;
+}
+
 /** Gold-ringed round game button with a white icon on a violet or red disc. */
 export function RoundIconButton({
   icon,
@@ -45,7 +75,9 @@ export function RoundIconButton({
   size = 'sm',
   variant = 'violet',
   badge,
+  badgeIcon,
   checked,
+  disabled,
 }: RoundIconButtonProps) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const isLarge = size === 'lg';
@@ -54,14 +86,17 @@ export function RoundIconButton({
   return (
     <Pressable
       accessibilityRole={isSwitch ? 'switch' : 'button'}
-      accessibilityState={isSwitch ? { checked } : undefined}
+      accessibilityState={accessibilityStateFor(checked, disabled)}
       aria-checked={checked}
+      aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       style={styles.pressable}>
-      <Animated.View style={[styles.content, animatedStyle]}>
+      <Animated.View
+        style={[styles.content, disabled === true ? styles.disabled : null, animatedStyle]}>
         <View style={[styles.ring, isLarge ? styles.ringLg : styles.ringSm]}>
           <LinearGradient
             colors={variant === 'red' ? Gradients.red : Gradients.violet}
@@ -70,7 +105,8 @@ export function RoundIconButton({
           </LinearGradient>
         </View>
         {badge ? (
-          <View style={styles.badge}>
+          <View style={[styles.badge, badgeIcon ? styles.badgeWithIcon : null]}>
+            {badgeIcon}
             <GameText variant="label" numberOfLines={1}>
               {badge}
             </GameText>
@@ -90,6 +126,9 @@ const styles = StyleSheet.create({
   },
   content: {
     alignItems: 'center',
+  },
+  disabled: {
+    opacity: Opacity.disabled,
   },
   ring: {
     padding: RING_WIDTH,
@@ -130,5 +169,10 @@ const styles = StyleSheet.create({
     borderColor: GameColors.gold,
     backgroundColor: GameColors.ink,
     boxShadow: Shadows.raised,
+  },
+  badgeWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
 });

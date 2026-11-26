@@ -3,7 +3,12 @@ import { useEffect, useReducer } from 'react';
 import { type Bottles, type Level } from '@/game';
 import {
   type ActivePour,
+  canAddBottle,
+  canReset,
+  canUndo,
   createSessionState,
+  getHelperUses,
+  needsResetConfirmation,
   type PourRecord,
   type SessionEvent,
   sessionReducer,
@@ -21,7 +26,23 @@ export type GameSession = {
   /** True while a pour animates or after a win: bottle taps are ignored. */
   isInputLocked: boolean;
   lastEvent: SessionEvent | null;
+  /** Starts at 1 and goes up by 1 on every reset. */
+  attempt: number;
+  /** Undos in this attempt, free and paid. */
+  undosUsed: number;
+  /** Bottles added in this attempt. */
+  bottlesAdded: number;
+  /** Undos plus added bottles in this attempt; a reset sets it back to 0. */
+  helperUses: number;
+  canUndo: boolean;
+  canAddBottle: boolean;
+  canReset: boolean;
+  needsResetConfirmation: boolean;
   tapBottle: (index: number) => void;
+  /** Dispatch only: paying for a helper is the caller's job. */
+  undo: () => void;
+  addBottle: () => void;
+  reset: () => void;
 };
 
 type GameSessionOptions = {
@@ -63,6 +84,17 @@ export function useGameSession(level: Level, options: GameSessionOptions): GameS
     activePour: state.activePour,
     isInputLocked: state.activePour !== null || state.status === 'won',
     lastEvent: state.lastEvent,
+    attempt: state.attempt,
+    undosUsed: state.undosUsed,
+    bottlesAdded: state.bottlesAdded,
+    helperUses: getHelperUses(state),
+    canUndo: canUndo(state),
+    canAddBottle: canAddBottle(state),
+    canReset: canReset(state),
+    needsResetConfirmation: needsResetConfirmation(state),
     tapBottle,
+    undo: () => dispatch({ type: 'undo' }),
+    addBottle: () => dispatch({ type: 'addBottle' }),
+    reset: () => dispatch({ type: 'reset' }),
   };
 }

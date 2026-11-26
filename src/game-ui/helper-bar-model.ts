@@ -1,0 +1,78 @@
+/**
+ * What the helper bar shows and says: badges, screen-reader labels and the "need coins" message,
+ * plus the rule for paying for a helper. Pure: no React or React Native, so every string and price
+ * is unit-tested. Every number comes from the economy module.
+ */
+import {
+  ADD_BOTTLE_COST_COINS,
+  MAX_ADDED_BOTTLES_PER_ATTEMPT,
+  UNDO_COST_COINS,
+} from '@/constants/economy';
+import { getFreeUndosLeft } from '@/game-ui/session';
+import { groupThousands } from '@/utils/format';
+
+/** A helper button's caption. A price badge shows the coin glyph before the text. */
+export type HelperBadge = { text: string; isPrice: boolean };
+
+/** The helpers that can cost coins. */
+export type PaidHelper = 'undo' | 'addBottle';
+
+const HELPER_NAMES: Record<PaidHelper, string> = { undo: 'Undo', addBottle: 'Add Bottle' };
+const HELPER_PRICES: Record<PaidHelper, number> = {
+  undo: UNDO_COST_COINS,
+  addBottle: ADD_BOTTLE_COST_COINS,
+};
+
+function priceBadge(price: number): HelperBadge {
+  return { text: groupThousands(price), isPrice: true };
+}
+
+/** "<n> FREE" while free undos are left, then the undo price. */
+export function undoBadge(undosUsed: number): HelperBadge {
+  const freeLeft = getFreeUndosLeft(undosUsed);
+  return freeLeft > 0 ? { text: `${freeLeft} FREE`, isPrice: false } : priceBadge(UNDO_COST_COINS);
+}
+
+/** "Undo, <n> free left" while free undos are left, then "Undo, <price> coins". */
+export function undoAccessibilityLabel(undosUsed: number): string {
+  const freeLeft = getFreeUndosLeft(undosUsed);
+  return freeLeft > 0
+    ? `Undo, ${freeLeft} free left`
+    : `Undo, ${groupThousands(UNDO_COST_COINS)} coins`;
+}
+
+export const RESET_BADGE: HelperBadge = { text: 'FREE', isPrice: false };
+
+export const RESET_ACCESSIBILITY_LABEL = 'Reset, free';
+
+function isAddBottleUsed(bottlesAdded: number): boolean {
+  return bottlesAdded >= MAX_ADDED_BOTTLES_PER_ATTEMPT;
+}
+
+/** The Add Bottle price, or "USED" once the attempt's bottle has been added. */
+export function addBottleBadge(bottlesAdded: number): HelperBadge {
+  return isAddBottleUsed(bottlesAdded)
+    ? { text: 'USED', isPrice: false }
+    : priceBadge(ADD_BOTTLE_COST_COINS);
+}
+
+/** "Add Bottle, <price> coins", or "Add Bottle, used" once the bottle has been added. */
+export function addBottleAccessibilityLabel(bottlesAdded: number): string {
+  return isAddBottleUsed(bottlesAdded)
+    ? 'Add Bottle, used'
+    : `Add Bottle, ${groupThousands(ADD_BOTTLE_COST_COINS)} coins`;
+}
+
+/** Why a paid helper did nothing: "<Helper> costs <price> coins. You have <coins>. Reset is always free." */
+export function notEnoughCoinsMessage(helper: PaidHelper, coins: number): string {
+  const price = groupThousands(HELPER_PRICES[helper]);
+  return `${HELPER_NAMES[helper]} costs ${price} coins. You have ${groupThousands(coins)}. Reset is always free.`;
+}
+
+/**
+ * Pays `cost` coins through `spend` and reports whether the helper may apply. A free helper never
+ * calls `spend`, because spending 0 coins is rejected.
+ */
+export function payForHelper(cost: number, spend: (amount: number) => boolean): boolean {
+  return cost === 0 ? true : spend(cost);
+}

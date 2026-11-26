@@ -54,12 +54,25 @@ export function bottleAccessibilityHint({
 
 /** The announcement for a session event, or null when the event needs none. */
 export function feedbackAnnouncement(event: SessionEvent): string | null {
-  if (event.kind === 'invalid') {
-    return `Can't pour into bottle ${event.bottle + 1}.`;
+  switch (event.kind) {
+    case 'invalid':
+      return `Can't pour into bottle ${event.bottle + 1}.`;
+    case 'pour':
+      return pourAnnouncement(event);
+    case 'undo':
+      return `Undid pour. ${colourName(event.pour.colour)} is back in bottle ${event.pour.from + 1}.`;
+    case 'addBottle':
+      return `Added empty bottle ${event.bottle + 1}.`;
+    case 'reset':
+      return 'Level restarted.';
+    case 'select':
+    case 'deselect':
+    case 'settled':
+      return null;
   }
-  if (event.kind !== 'pour') {
-    return null;
-  }
+}
+
+function pourAnnouncement(event: Extract<SessionEvent, { kind: 'pour' }>): string {
   if (event.status === 'won') {
     return 'Level complete!';
   }

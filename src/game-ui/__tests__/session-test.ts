@@ -75,6 +75,7 @@ describe('createSessionState', () => {
     const level = fixtureF();
     const state = createSessionState(level);
     expect(state.bottles).toBe(level.bottles);
+    expect(state.startBottles).toBe(level.bottles);
     expect(state).toEqual({
       capacity: 4,
       bottles: level.bottles,
@@ -84,6 +85,10 @@ describe('createSessionState', () => {
       activePour: null,
       lastEvent: null,
       nextEventId: 1,
+      startBottles: level.bottles,
+      undosUsed: 0,
+      bottlesAdded: 0,
+      attempt: 1,
     });
   });
 });
