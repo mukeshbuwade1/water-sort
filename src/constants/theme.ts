@@ -175,4 +175,10 @@ export const Motion = {
   overlayStepMs: 150,
   /** Rise-and-fade entrance of result overlay elements. */
   overlayRiseMs: 250,
+  /** A coin counter counting from its shown value to a new balance. */
+  coinCountMs: 600,
+  /** The coin counter's pulse at the start of a count: up to this scale, then back to 1. */
+  coinPulseScale: 1.1,
+  coinPulseUpMs: 120,
+  coinPulseDownMs: 180,
 } as const;

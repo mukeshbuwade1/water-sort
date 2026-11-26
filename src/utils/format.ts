@@ -75,13 +75,13 @@ export function formatDurationWords(seconds: number): string {
 }
 
 /**
- * Screen-reader wording for the lives counter: "Lives: 3. Full" or
- * "Lives: 2. Next life in 12 minutes 34 seconds". `nextLifeInSeconds` is null when lives are full.
+ * A duration in whole minutes, rounded down, for a label that should not change every second:
+ * 754 gives "12 minutes", 60 to 119 give "1 minute" and under 60 gives "less than a minute".
  */
-export function livesAccessibilityLabel(lives: number, nextLifeInSeconds: number | null): string {
-  const count = toWholeCount(lives);
-  if (nextLifeInSeconds === null) {
-    return `Lives: ${count}. Full`;
+export function formatWholeMinutesWords(seconds: number): string {
+  const minutes = Math.floor(toWholeCount(seconds) / SECONDS_PER_MINUTE);
+  if (minutes === 0) {
+    return 'less than a minute';
   }
-  return `Lives: ${count}. Next life in ${formatDurationWords(nextLifeInSeconds)}`;
+  return plural(minutes, 'minute');
 }

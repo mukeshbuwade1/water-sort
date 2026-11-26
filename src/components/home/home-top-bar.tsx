@@ -7,12 +7,17 @@ import { type ComingSoonFeature } from '@/constants/coming-soon';
 import { Spacing } from '@/constants/theme';
 
 type HomeTopBarProps = {
+  /** The profile button's "coming soon" panel. */
   onOpen: (feature: ComingSoonFeature) => void;
+  /** The coin counter's plus button: the Shop tab. */
+  onShop: () => void;
+  /** The hearts pill: the HEARTS panel. */
+  onHearts: () => void;
   onSettings: () => void;
 };
 
-/** Home's top row: profile, lives, coins with the shop button, and settings. */
-export function HomeTopBar({ onOpen, onSettings }: HomeTopBarProps) {
+/** Home's top row: profile, hearts (opens HEARTS), coins with the shop button, and settings. */
+export function HomeTopBar({ onOpen, onShop, onHearts, onSettings }: HomeTopBarProps) {
   return (
     <View style={styles.row}>
       <RoundIconButton
@@ -21,8 +26,8 @@ export function HomeTopBar({ onOpen, onSettings }: HomeTopBarProps) {
         accessibilityLabel="Profile"
         onPress={() => onOpen('profile')}
       />
-      <PlayerLivesCounter />
-      <PlayerCoinCounter onAddPress={() => onOpen('coins')} />
+      <PlayerLivesCounter onPress={onHearts} />
+      <PlayerCoinCounter onAddPress={onShop} />
       <RoundIconButton size="sm" icon="cog" accessibilityLabel="Settings" onPress={onSettings} />
     </View>
   );
