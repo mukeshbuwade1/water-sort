@@ -35,6 +35,20 @@ export const Gradients = {
 } as const;
 
 /**
+ * Translucent whites over the violet background: the glass reads lighter than the gradient, and
+ * liquid is always drawn inside it.
+ */
+export const GlassColors = {
+  rim: 'rgba(255, 255, 255, 0.95)',
+  glass: 'rgba(255, 255, 255, 0.24)',
+  highlight: 'rgba(255, 255, 255, 0.55)',
+  meniscus: 'rgba(255, 255, 255, 0.7)',
+  glossLight: 'rgba(255, 255, 255, 0.28)',
+  glossClear: 'rgba(255, 255, 255, 0)',
+  glossShade: 'rgba(18, 6, 46, 0.14)',
+} as const;
+
+/**
  * Liquid colours for the puzzle board. The array index is the game engine's `ColourId`, and the
  * order is part of the contract: a level with k colours uses entries 0 to k - 1.
  *
