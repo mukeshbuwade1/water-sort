@@ -1,0 +1,98 @@
+import { StyleSheet, View } from 'react-native';
+
+import { GamePanel } from '@/components/ui/game-panel';
+import { GameText } from '@/components/ui/game-text';
+import { type IconName, RoundIconButton } from '@/components/ui/round-icon-button';
+import { Spacing } from '@/constants/theme';
+import { usePlayerSettings } from '@/hooks/use-player';
+import { toggleSetting } from '@/player/actions';
+import { type SettingKey } from '@/player/types';
+
+type SettingsPanelProps = {
+  visible: boolean;
+  onClose: () => void;
+};
+
+type ToggleDefinition = {
+  key: SettingKey;
+  /** Read by screen readers as the switch's name. */
+  label: string;
+  /** Shown under the button. */
+  caption: string;
+  onIcon: IconName;
+  offIcon: IconName;
+};
+
+const TOGGLES = [
+  { key: 'sound', label: 'Sound', caption: 'SOUND', onIcon: 'volume-high', offIcon: 'volume-off' },
+  { key: 'music', label: 'Music', caption: 'MUSIC', onIcon: 'music', offIcon: 'music-off' },
+  {
+    key: 'vibration',
+    label: 'Vibration',
+    caption: 'VIBRATION',
+    onIcon: 'vibrate',
+    offIcon: 'vibrate-off',
+  },
+] as const satisfies readonly ToggleDefinition[];
+
+const CAPTION_MIN_FONT_SCALE = 0.7;
+
+/**
+ * The Settings GamePanel: Sound, Music and Vibration switches. Each change is stored at once.
+ * Off is shown by the red disc, the "-off" icon and the OFF badge together, never by colour alone.
+ */
+export function SettingsPanel({ visible, onClose }: SettingsPanelProps) {
+  const settings = usePlayerSettings();
+
+  return (
+    <GamePanel visible={visible} title="SETTINGS" onClose={onClose}>
+      <View style={styles.row}>
+        {TOGGLES.map((toggle) => (
+          <SettingToggle key={toggle.key} toggle={toggle} isOn={settings[toggle.key]} />
+        ))}
+      </View>
+    </GamePanel>
+  );
+}
+
+function SettingToggle({ toggle, isOn }: { toggle: ToggleDefinition; isOn: boolean }) {
+  return (
+    <View style={styles.column}>
+      <RoundIconButton
+        size="lg"
+        checked={isOn}
+        accessibilityLabel={toggle.label}
+        variant={isOn ? 'violet' : 'red'}
+        badge={isOn ? 'ON' : 'OFF'}
+        icon={isOn ? toggle.onIcon : toggle.offIcon}
+        onPress={() => toggleSetting(toggle.key)}
+      />
+      {/* The switch already announces its name, so the caption is hidden from screen readers. */}
+      <GameText
+        variant="label"
+        tone="dark"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={CAPTION_MIN_FONT_SCALE}
+        aria-hidden>
+        {toggle.caption}
+      </GameText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    justifyContent: 'space-between',
+    // At 320pt the card leaves about 72pt per column, just short of "VIBRATION" at label size on
+    // web (where it cannot shrink to fit), so the row reaches halfway into the card's padding.
+    marginHorizontal: -Spacing.two,
+  },
+  column: {
+    flex: 1,
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+});

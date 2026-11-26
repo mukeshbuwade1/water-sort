@@ -7,6 +7,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { GameColors } from '@/constants/theme';
+import { useIsPlayerReady } from '@/hooks/use-player';
+import { startPlayerHydration } from '@/player/store';
 
 /** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
 export const unstable_settings = { anchor: '(tabs)' };
@@ -14,6 +16,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
 );
+startPlayerHydration();
 
 /** The game draws the same in light and dark mode, so navigation always uses one dark theme. */
 const NAVIGATION_THEME: Theme = {
@@ -30,12 +33,15 @@ const SCREEN_OPTIONS = { headerShown: false };
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ LilitaOne_400Regular, ...MaterialCommunityIcons.font });
+  const isPlayerReady = useIsPlayerReady();
+  // The splash stays up until the fonts have settled and the stored player document has loaded.
+  const isReady = (loaded || error !== null) && isPlayerReady;
 
   useEffect(() => {
-    if (loaded || error) {
+    if (isReady) {
       SplashScreen.hide();
     }
-  }, [loaded, error]);
+  }, [isReady]);
 
   useEffect(() => {
     if (error) {
@@ -43,7 +49,7 @@ export default function RootLayout() {
     }
   }, [error]);
 
-  if (!loaded && !error) {
+  if (!isReady) {
     return null;
   }
 

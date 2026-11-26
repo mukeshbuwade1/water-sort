@@ -1,13 +1,12 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CoinCounter } from '@/components/ui/coin-counter';
+import { PlayerCoinCounter } from '@/components/player/player-coin-counter';
 import { GameText } from '@/components/ui/game-text';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { Layout, Spacing } from '@/constants/theme';
 
 type PlayTopBarProps = {
   level: number;
-  coins: number;
   onHome: () => void;
   onSettings: () => void;
 };
@@ -19,7 +18,7 @@ const TITLE_MIN_FONT_SCALE = 0.5;
  * counter (display only) and settings. Below the compact breakpoint the title drops to body size so
  * the row fits 320pt.
  */
-export function PlayTopBar({ level, coins, onHome, onSettings }: PlayTopBarProps) {
+export function PlayTopBar({ level, onHome, onSettings }: PlayTopBarProps) {
   const { width } = useWindowDimensions();
 
   return (
@@ -35,7 +34,7 @@ export function PlayTopBar({ level, coins, onHome, onSettings }: PlayTopBarProps
         style={styles.title}>
         LEVEL {level}
       </GameText>
-      <CoinCounter amount={coins} />
+      <PlayerCoinCounter />
       <RoundIconButton size="sm" icon="cog" accessibilityLabel="Settings" onPress={onSettings} />
     </View>
   );
