@@ -1,24 +1,28 @@
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
+import { logEvent } from '@/analytics';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
-import { REFILL_LIVES_COST_COINS } from '@/constants/economy';
 import {
   REFILL_DONE_ANNOUNCEMENT,
   refillAccessibilityLabel,
   type RefillState,
 } from '@/game-ui/hearts-model';
 import { buyLivesRefill } from '@/player/actions';
+import { getRemoteSettings } from '@/remote-settings';
 import { groupThousands } from '@/utils/format';
 
 /**
- * The REFILL purchase both hearts panels run: buys a full refill and, when it went through,
- * announces it. Returns false when nothing was bought (short of coins, or hearts already full).
+ * The REFILL purchase every hearts panel runs: buys a full refill and, when it went through, logs
+ * the coins spent and the refill, and announces it. Returns false when nothing was bought (short
+ * of coins, or hearts already full).
  */
 export function buyRefillAndAnnounce(): boolean {
   if (!buyLivesRefill()) {
     return false;
   }
+  logEvent('coin_spend', { item: 'refill', amount: getRemoteSettings().refillLivesCostCoins });
+  logEvent('hearts_refill');
   AccessibilityInfo.announceForAccessibility(REFILL_DONE_ANNOUNCEMENT);
   return true;
 }
@@ -39,7 +43,7 @@ export function RefillOffer({ refillState, coins, onRefill }: RefillOfferProps) 
       <PillButton
         size="md"
         icon="heart-plus"
-        label={`REFILL ${groupThousands(REFILL_LIVES_COST_COINS)}`}
+        label={`REFILL ${groupThousands(getRemoteSettings().refillLivesCostCoins)}`}
         accessibilityLabel={refillAccessibilityLabel(refillState)}
         disabled={refillState !== 'affordable'}
         onPress={onRefill}

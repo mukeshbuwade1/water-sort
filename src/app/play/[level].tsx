@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useScreenView } from '@/analytics';
 import { LevelBoard } from '@/components/game/level-board';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Spacing } from '@/constants/theme';
@@ -68,6 +69,7 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
 
 function LevelScreen({ level }: { level: number }) {
   const padding = useScreenPadding({ bottomInset: true });
+  useScreenView('game');
 
   return (
     <ScreenBackground>

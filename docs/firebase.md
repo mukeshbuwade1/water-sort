@@ -105,7 +105,7 @@ Each app install should create exactly one account, and its `localId` should sta
 3. Remove `EXPO_PUBLIC_FIREBASE_EMULATOR` from `.env.local`, or leave it empty.
 4. Restart Metro with `--clear`.
 5. For EAS builds, set the same `EXPO_PUBLIC_FIREBASE_*` variables as EAS environment variables (Expo dashboard, the project's Environment variables page; see https://docs.expo.dev/eas/environment-variables/). `.env.local` is gitignored, so it is not part of the build upload.
-6. When you create the Firestore database in the console, choose **production mode** (locked). The local `firestore.rules` only applies to the emulators until it is deployed, so a database created in test mode would be open to anyone with the public API key. `google-services.json` comes with the native analytics feature, and it is already gitignored.
+6. When you create the Firestore database in the console, choose **production mode** (locked). The local `firestore.rules` only applies to the emulators until it is deployed, so a database created in test mode would be open to anyone with the public API key. For `google-services.json` (the Android config that turns on Analytics and Remote Config), follow [docs/launch-todo.md](launch-todo.md), section 1; it is already gitignored.
 7. Deploy the security rules right after creating the database. A production-mode database denies all reads and writes until then, so cloud save stays off (Metro shows warning C2, "Cloud save is not available for this Firebase project") and the game keeps saving on the device only. Deploying does not need Java. The repo has no `.firebaserc`, so name the project:
 
    ```sh
@@ -206,7 +206,23 @@ npx firebase-tools@14.27.0 emulators:exec --only firestore --project demo-water-
 - They need Node 24.12 or later.
 - `pnpm test` neither runs nor needs them.
 
-## 9. Troubleshooting
+## 9. Development build, Analytics and Remote Config
+
+Firebase Analytics and Remote Config use React Native Firebase, which has native code, so they need the Android development build. Auth and Firestore stay on the JS SDK. Build and run it on the emulator (Metro on port 8082, since 8081 may be in use):
+
+```sh
+npx expo prebuild --platform android
+npx expo run:android --port 8082
+```
+
+- The build works without `google-services.json`: `app.config.ts` adds the React Native Firebase config only when that file is at the repo root. Without it, analytics are off and the game uses its built-in settings. After adding or removing the file, run `npx expo prebuild --platform android --clean` and build again.
+- Expo Go still runs the app (`npx expo start --go --port 8082`), with analytics off and the built-in settings. So do iOS and web.
+- `src/analytics/` holds the typed `logEvent` and `logScreenView` API (events in [docs/launch-todo.md](launch-todo.md), section 3). It sends no display name, uid or free text.
+- `src/remote-settings/` holds the prices, rewards, free undos and ad timings; the game reads them with `getRemoteSettings()`. The defaults are the constants in `src/constants/economy.ts`, and each console value must be a whole number in its range (keys and ranges in [docs/launch-todo.md](launch-todo.md), section 4).
+- When a console change applies: each launch uses the values fetched and activated on an earlier launch, and fetches new ones in the background for the next launch. Release builds fetch at most every 12 hours, development builds every minute. The values never change during a session.
+- Everything still to do in the consoles, Play Console and on a server is in [docs/launch-todo.md](launch-todo.md).
+
+## 10. Troubleshooting
 
 - **Metro shows "Firebase is not configured" or "Firebase config is incomplete".** The config is missing or partial. Check the six keys in `.env.local` (the warning names the bad ones), then restart Metro with `--clear`. The game keeps working offline in the meantime.
 - **firebase-tools says the Firestore emulator needs Java 21.** That is firebase-tools 15 or later. Use `npx firebase-tools@14.27.0` as in section 3, or install JDK 21 or later.
@@ -217,3 +233,8 @@ npx firebase-tools@14.27.0 emulators:exec --only firestore --project demo-water-
 - **Metro shows "Cloud save is not available for this Firebase project" (C2).** The rules are not deployed, or the Firestore database is missing in the real project. Create the database and deploy the rules (section 6), then relaunch the app; cloud save stays off until the next launch.
 - **Metro shows "Cloud save data comes from a newer version of the game" (C3).** The cloud copy was written by a newer app version. Sync is paused for the session; update the app.
 - **`pnpm test:rules` fails with "Could not reach the Firestore emulator".** Start the Firestore emulator first (section 3), or use the one-shot `emulators:exec` command in section 8.
+- **Metro shows "Firebase Analytics and Remote Config are off in this build" (N1).** Expected in Expo Go (`expoGo`), on iOS and web (`unsupportedPlatform`) and in a development build without `google-services.json` (`notConfigured`). `loadFailed` means React Native Firebase is missing from the installed build: rebuild it (section 9), uninstalling an older build first with `adb uninstall com.water.sort.puzzle.game`.
+- **Metro shows "An analytics event could not be logged" (A1).** The Firebase SDK rejected an event or screen view (the detail names it). Analytics errors never reach the player; it is logged once per session.
+- **Metro shows "Remote settings could not be read" (R1).** The activated values could not be loaded, so this session uses the built-in settings. The fetch still runs, so the next launch may have values.
+- **Metro shows "Remote settings could not be fetched" (R2).** Offline, or Remote Config is not set up in the project. The next launch tries again; until then the last activated values (or the defaults) apply.
+- **Metro shows "Remote settings had invalid values, which were ignored" (R3).** A console value is not a whole number in its range; the warning names the keys, and each uses its default. Fix the values in the console (ranges in [docs/launch-todo.md](launch-todo.md), section 4).

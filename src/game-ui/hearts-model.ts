@@ -2,9 +2,10 @@
  * The hearts rules the game screens use: whether the player may start a level, what REFILL can do,
  * how long until every heart is back, and the text of the hearts pill, the HEARTS panel and the
  * OUT OF HEARTS panel. Pure: no React or React Native, so every rule and string is unit-tested.
- * Every number comes from the economy and lives modules.
+ * The refill price comes from remote settings, read at the time of use; the other numbers come from
+ * the economy and lives modules.
  */
-import { LIVES_NEEDED_TO_PLAY, REFILL_LIVES_COST_COINS } from '@/constants/economy';
+import { LIVES_NEEDED_TO_PLAY } from '@/constants/economy';
 import {
   getLivesStatus,
   LIFE_REGEN_MS,
@@ -12,6 +13,7 @@ import {
   type LivesStatus,
   MAX_LIVES,
 } from '@/player/lives';
+import { getRemoteSettings } from '@/remote-settings';
 import {
   formatDurationWords,
   formatWholeMinutesWords,
@@ -41,7 +43,7 @@ export function getRefillState(status: LivesStatus, coins: number): RefillState 
   if (status.nextLifeInMs === null) {
     return 'full';
   }
-  return coins >= REFILL_LIVES_COST_COINS ? 'affordable' : 'short';
+  return coins >= getRemoteSettings().refillLivesCostCoins ? 'affordable' : 'short';
 }
 
 /** "No hearts left. Next heart in 12 minutes 34 seconds" */
@@ -51,7 +53,7 @@ export function nextHeartAccessibilityLabel(seconds: number): string {
 
 /** "Refill all hearts for 150 coins", plus why it cannot be bought when it cannot. */
 export function refillAccessibilityLabel(state: RefillState): string {
-  const label = `Refill all hearts for ${groupThousands(REFILL_LIVES_COST_COINS)} coins`;
+  const label = `Refill all hearts for ${groupThousands(getRemoteSettings().refillLivesCostCoins)} coins`;
   switch (state) {
     case 'affordable':
       return label;
