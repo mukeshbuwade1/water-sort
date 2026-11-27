@@ -1,0 +1,86 @@
+import { L } from '@/cloud-save/__fixtures__/player-data';
+import {
+  readCloudDocument,
+  USERS_COLLECTION,
+  writeCloudDocument,
+} from '@/cloud-save/cloud-document';
+import { type PlayerData } from '@/player/types';
+
+jest.mock('firebase/firestore', () => ({
+  doc: jest.fn(),
+  getDoc: jest.fn(),
+  getDocFromServer: jest.fn(),
+  serverTimestamp: jest.fn(),
+  setDoc: jest.fn(),
+}));
+
+type FirestoreMocks = {
+  doc: jest.Mock;
+  getDoc: jest.Mock;
+  getDocFromServer: jest.Mock;
+  serverTimestamp: jest.Mock;
+  setDoc: jest.Mock;
+};
+
+const firestore = jest.requireMock<FirestoreMocks>('firebase/firestore');
+const db = { kind: 'db' } as unknown as Parameters<typeof readCloudDocument>[0];
+const ref = { path: 'users/u1' };
+const SERVER_TIME = { kind: 'serverTimestamp' };
+
+function snapshot(exists: boolean, data: unknown) {
+  return { exists: () => exists, data: () => data };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  firestore.doc.mockReturnValue(ref);
+  firestore.serverTimestamp.mockReturnValue(SERVER_TIME);
+});
+
+describe('readCloudDocument', () => {
+  it('F1: reads users/{uid} from the server and resolves its data', async () => {
+    const data = { coins: 5 };
+    firestore.getDocFromServer.mockResolvedValue(snapshot(true, data));
+    await expect(readCloudDocument(db, 'u1')).resolves.toBe(data);
+    expect(USERS_COLLECTION).toBe('users');
+    expect(firestore.doc).toHaveBeenCalledWith(db, 'users', 'u1');
+    expect(firestore.getDocFromServer).toHaveBeenCalledWith(ref);
+    expect(firestore.getDoc).not.toHaveBeenCalled();
+  });
+
+  it('F1: resolves null when the document does not exist', async () => {
+    firestore.getDocFromServer.mockResolvedValue(snapshot(false, undefined));
+    await expect(readCloudDocument(db, 'u1')).resolves.toBeNull();
+    expect(firestore.getDoc).not.toHaveBeenCalled();
+  });
+
+  it('F1: passes a rejection through unchanged', async () => {
+    const error = { code: 'unavailable' };
+    firestore.getDocFromServer.mockRejectedValue(error);
+    await expect(readCloudDocument(db, 'u1')).rejects.toBe(error);
+  });
+});
+
+describe('writeCloudDocument', () => {
+  it('F2: sets the 12 player fields plus a server timestamp, and returns the promise', () => {
+    const promise = Promise.resolve();
+    firestore.setDoc.mockReturnValue(promise);
+    expect(writeCloudDocument(db, 'u1', L)).toBe(promise);
+    expect(firestore.doc).toHaveBeenCalledWith(db, 'users', 'u1');
+    expect(firestore.setDoc).toHaveBeenCalledTimes(1);
+    const args: unknown[] = firestore.setDoc.mock.calls[0];
+    expect(args).toHaveLength(2);
+    expect(args[0]).toBe(ref);
+    expect(args[1]).toEqual({ ...L, serverUpdatedAt: SERVER_TIME });
+    expect(Object.keys(args[1] as object)).toHaveLength(13);
+  });
+
+  it('F2: never sends other properties of the document', () => {
+    firestore.setDoc.mockReturnValue(Promise.resolve());
+    const withExtra = { ...L, extra: 1 } as PlayerData;
+    void writeCloudDocument(db, 'u1', withExtra);
+    const payload: unknown = firestore.setDoc.mock.calls[0]?.[1];
+    expect(payload).not.toHaveProperty('extra');
+    expect(payload).toEqual({ ...L, serverUpdatedAt: SERVER_TIME });
+  });
+});

@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { useGameAudio } from '@/audio';
+import { startCloudSave } from '@/cloud-save';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
@@ -47,10 +48,12 @@ export default function RootLayout() {
     }
   }, [isReady]);
 
-  // Guest sign-in runs in the background once player data has loaded; nothing waits on it.
+  // Guest sign-in and cloud save run in the background once player data has loaded; nothing waits
+  // on them.
   useEffect(() => {
     if (isPlayerReady) {
       startGuestAuth();
+      startCloudSave();
     }
   }, [isPlayerReady]);
 
