@@ -7,6 +7,7 @@ How the game connects to Firebase, how to run it against local emulators, and wh
 - Auth and Firestore use the Firebase JS SDK (the `firebase` package), which works in Expo Go and needs no native code or config plugin.
 - Every player is signed in as an anonymous guest. The guest's uid is saved on the device, so it survives app restarts. There is no account UI.
 - The game never waits for Firebase. It works offline, and it works with no Firebase config at all: Firebase then stays off for the session and Metro shows one warning.
+- The player document is backed up to Firestore for the signed-in guest. The backup runs in the background, never blocks the game and works offline; see section 7, "Cloud save".
 - Code reads the auth state with `useAuthUser()`, or with `getAuthUserSnapshot()` and `subscribeAuthUser()`, from `@/firebase`. The status is one of:
 
 | Status        | Meaning                                                                                                                                   |
@@ -104,12 +105,115 @@ Each app install should create exactly one account, and its `localId` should sta
 3. Remove `EXPO_PUBLIC_FIREBASE_EMULATOR` from `.env.local`, or leave it empty.
 4. Restart Metro with `--clear`.
 5. For EAS builds, set the same `EXPO_PUBLIC_FIREBASE_*` variables as EAS environment variables (Expo dashboard, the project's Environment variables page; see https://docs.expo.dev/eas/environment-variables/). `.env.local` is gitignored, so it is not part of the build upload.
-6. When you create the Firestore database in the console, choose **production mode** (locked). The local `firestore.rules` only applies to the emulators until it is deployed (cloud save adds the deploy step), so a database created in test mode would be open to anyone with the public API key. `google-services.json` comes with the native analytics feature, and it is already gitignored.
+6. When you create the Firestore database in the console, choose **production mode** (locked). The local `firestore.rules` only applies to the emulators until it is deployed, so a database created in test mode would be open to anyone with the public API key. `google-services.json` comes with the native analytics feature, and it is already gitignored.
+7. Deploy the security rules right after creating the database. A production-mode database denies all reads and writes until then, so cloud save stays off (Metro shows warning C2, "Cloud save is not available for this Firebase project") and the game keeps saving on the device only. Deploying does not need Java. The repo has no `.firebaserc`, so name the project:
 
-## 7. Troubleshooting
+   ```sh
+   npx firebase-tools login
+   npx firebase-tools deploy --only firestore:rules --project <your-project-id>
+   ```
+
+   Or run `npx firebase-tools use --add` once to pick the project, then `npx firebase-tools deploy --only firestore:rules`. Redeploy whenever `firestore.rules` changes.
+
+## 7. Cloud save
+
+The player document is backed up to Cloud Firestore for the signed-in guest. The player sees nothing new: no spinner, indicator or toast.
+
+### The document
+
+- Path: `users/{uid}`, where `uid` is the guest's anonymous uid.
+- Fields: the 12 player document fields (`schemaVersion`, `displayName`, `coins`, `currentLevel`, `bestStars`, `lives`, `livesUpdatedAt`, `settings`, `noAds`, `piggyCoins`, `createdAt`, `updatedAt`), plus `serverUpdatedAt`, a server timestamp.
+- The app writes the whole document each time.
+
+### When it syncs
+
+- Once per sign-in, it reads the cloud copy from the server (never from the cache), merges it with the local copy, and writes the result to both.
+- After that, it writes 3 s after the last change, and at once when the app goes to the background.
+- A document whose content has not changed since the last write is not written again.
+- If the first read fails, it retries after 5 s, 10 s, 20 s, 40 s and then every 60 s, only while the app is in the foreground, and at once on returning to the foreground. Nothing is written to the cloud before that read succeeds.
+
+### The merge
+
+| Rule | Field                                                                          | Result                                                                                                                                                                                                                        |
+| ---- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0   | (which copy is newer)                                                          | The copy with the later `updatedAt`; a tie goes to the local copy. An untouched local copy (never changed since it was created, as after a fresh install or a reset save) counts as older than a cloud copy that was changed. |
+| M1   | `currentLevel`                                                                 | The higher of the two.                                                                                                                                                                                                        |
+| M2   | `bestStars`                                                                    | Both maps together, with the higher stars for a level in both.                                                                                                                                                                |
+| M3   | `noAds`                                                                        | On if either copy has it on.                                                                                                                                                                                                  |
+| M4   | `coins`, `lives` and `livesUpdatedAt`, `settings`, `displayName`, `piggyCoins` | From the newer copy.                                                                                                                                                                                                          |
+| M5   | `createdAt`                                                                    | The earlier of the two.                                                                                                                                                                                                       |
+| M6   | `updatedAt`                                                                    | The later of the two.                                                                                                                                                                                                         |
+| M7   | `schemaVersion`                                                                | The app's current version.                                                                                                                                                                                                    |
+
+### Bad data and paused sync
+
+- The cloud copy is untrusted. Invalid, missing or out-of-range cloud fields are ignored and the local values are kept (warning C4, "Cloud save data had invalid fields, which were ignored", which names the fields).
+- A cloud copy with a newer `schemaVersion` comes from a newer version of the game: sync is paused for the session and nothing is read or written (warning C3).
+- Cloud save is off for a session whose local save cannot be written (the stored document could not be read, or comes from a newer schema), so defaults in memory can never overwrite cloud progress.
+
+### Offline
+
+- Writes made while offline queue in the Firestore SDK while the app runs, and are sent when the connection returns.
+- If the app is closed before they are sent, the next launch's sync sends the local progress.
+- The Firestore cache is in memory only; nothing new is stored on the device.
+
+### The guest limitation
+
+Cloud save follows the anonymous uid stored on the device. Clearing the app's data, reinstalling or moving to a new phone creates a new guest with a new uid, and the old progress is not restored: it stays in `users/{oldUid}`. Restoring progress across installs needs account linking, which is not in this release.
+
+### Checking it
+
+Open the Firestore tab of the Emulator UI at http://127.0.0.1:4000/firestore, or use the terminal. List the documents:
+
+```sh
+curl -s -H 'Authorization: Bearer owner' 'http://127.0.0.1:8080/v1/projects/demo-water-sort/databases/(default)/documents/users'
+```
+
+Raise a level for testing (force-stop the app first, and put the guest's uid in place of `<uid>`):
+
+```sh
+curl -s -X PATCH -H 'Authorization: Bearer owner' -H 'Content-Type: application/json' -d '{"fields":{"currentLevel":{"integerValue":"12"}}}' 'http://127.0.0.1:8080/v1/projects/demo-water-sort/databases/(default)/documents/users/<uid>?updateMask.fieldPaths=currentLevel'
+```
+
+The `owner` token bypasses the rules and works only on the emulator.
+
+## 8. Security rules and rules tests
+
+`firestore.rules` allows a signed-in guest to get, create and update only their own document, `users/{uid}`. Every write must be the whole document:
+
+- exactly the 12 player fields plus `serverUpdatedAt`, which must be the server's request time (`serverTimestamp()`);
+- whole numbers in the app's ranges: `coins` and `piggyCoins` 0 to 999999999, `currentLevel` 1 to 9999, `lives` 0 to 5, and times of at least 0;
+- `bestStars` values of 1, 2 or 3 (at most 9999 entries), booleans for `noAds` and the three settings (and no other settings keys), and a `displayName` of 1 to 20 characters;
+- `schemaVersion` must be a number, and an update may not lower it, so an older app cannot overwrite a newer app's document.
+
+Everything else is denied: deletes, list queries on `users`, other users' documents, subcollections and every other path. The numbers must stay in step with `MAX_COINS`, `MAX_LEVEL`, `MAX_LIVES` and `DISPLAY_NAME_MAX_LENGTH` in `src/`; the rules tests import those constants, so drift fails them.
+
+The display-name rule uses the regex `^.{1,20}$` rather than `size()`: on Firestore, `size()` counts UTF-16 code units, so a valid name of 20 emoji would be rejected, while `.` counts code points, as the app does.
+
+Run the rules tests with the emulators running (section 3):
+
+```sh
+pnpm test:rules
+```
+
+Or, when the emulators are not already running, in one shot:
+
+```sh
+npx firebase-tools@14.27.0 emulators:exec --only firestore --project demo-water-sort "pnpm test:rules"
+```
+
+- The tests use the project `demo-water-sort-rules`, so they never wipe the app's emulator data. The emulator then logs "Multiple projectIds are not recommended in single project mode" to `firestore-debug.log`; that is expected, and the rules still apply.
+- They need Node 24.12 or later.
+- `pnpm test` neither runs nor needs them.
+
+## 9. Troubleshooting
 
 - **Metro shows "Firebase is not configured" or "Firebase config is incomplete".** The config is missing or partial. Check the six keys in `.env.local` (the warning names the bad ones), then restart Metro with `--clear`. The game keeps working offline in the meantime.
 - **firebase-tools says the Firestore emulator needs Java 21.** That is firebase-tools 15 or later. Use `npx firebase-tools@14.27.0` as in section 3, or install JDK 21 or later.
 - **Port 8080 or 9099 is already in use.** Find the process with `lsof -nP -iTCP:8080 -sTCP:LISTEN` (or `-iTCP:9099`) and stop it. The app expects these ports, so do not change them in `firebase.json` alone.
 - **Metro shows "Guest sign-in is not available for this Firebase project".** The Anonymous provider is not enabled, or the API key is wrong. Fix it in the Firebase console or `.env.local`, then relaunch the app; it does not retry until the next launch.
 - **Metro shows "Guest sign-in failed; retrying in the background".** A network failure, or the emulators are not running. The app keeps retrying while it is in the foreground; send it to the background and back to retry at once when a retry is due.
+- **Metro shows "Cloud save could not reach the server; retrying in the background" (C1).** The emulators or the network are down. Cloud save keeps retrying while the app is in the foreground, and the game keeps saving on the device meanwhile.
+- **Metro shows "Cloud save is not available for this Firebase project" (C2).** The rules are not deployed, or the Firestore database is missing in the real project. Create the database and deploy the rules (section 6), then relaunch the app; cloud save stays off until the next launch.
+- **Metro shows "Cloud save data comes from a newer version of the game" (C3).** The cloud copy was written by a newer app version. Sync is paused for the session; update the app.
+- **`pnpm test:rules` fails with "Could not reach the Firestore emulator".** Start the Firestore emulator first (section 3), or use the one-shot `emulators:exec` command in section 8.

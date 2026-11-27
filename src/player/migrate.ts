@@ -26,11 +26,11 @@ type PlainObject = Readonly<Record<string, unknown>>;
 
 const EMPTY_OBJECT: PlainObject = {};
 
-function isPlainObject(value: unknown): value is PlainObject {
+export function isPlainObject(value: unknown): value is PlainObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isFiniteNumber(value: unknown): value is number {
+export function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
@@ -55,7 +55,7 @@ function readBoolean(value: unknown, fallback: boolean): boolean {
  * Keeps only canonical level keys ("1" to "9999") with a valid star rating. That also drops keys
  * such as `__proto__` and caps the map at MAX_LEVEL entries.
  */
-function readBestStars(value: unknown): Record<string, StarRating> {
+export function readBestStars(value: unknown): Record<string, StarRating> {
   const bestStars: Record<string, StarRating> = {};
   if (!isPlainObject(value)) {
     return bestStars;
@@ -103,7 +103,7 @@ function parseJson(json: string): unknown {
   }
 }
 
-function isNewerSchema(schemaVersion: unknown): boolean {
+export function isNewerSchema(schemaVersion: unknown): boolean {
   return isFiniteNumber(schemaVersion) && schemaVersion > CURRENT_SCHEMA_VERSION;
 }
 

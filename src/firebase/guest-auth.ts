@@ -1,14 +1,9 @@
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
-import { AppState } from 'react-native';
 
 import { type AuthUserState } from '@/firebase/auth-types';
 import { createGuestAuthController, type GuestAuthDeps } from '@/firebase/guest-auth-controller';
 import { getFirebaseServices, type FirebaseServices } from '@/firebase/services';
-
-/** The launch-time `unknown` counts as active, so the first sign-in never waits for an event. */
-function isActiveState(state: string | null | undefined): boolean {
-  return state !== 'background' && state !== 'inactive';
-}
+import { getIsAppActive, subscribeAppActive } from '@/utils/app-active';
 
 function createDeps(services: FirebaseServices): GuestAuthDeps {
   return {
@@ -18,13 +13,9 @@ function createDeps(services: FirebaseServices): GuestAuthDeps {
       const credential = await signInAnonymously(services.auth);
       return credential.user.uid;
     },
-    isAppActive: () => isActiveState(AppState.currentState),
-    subscribeAppActive: (listener) => {
-      const subscription = AppState.addEventListener('change', (state) =>
-        listener(isActiveState(state)),
-      );
-      return () => subscription.remove();
-    },
+    // The launch-time `unknown` counts as active, so the first sign-in never waits for an event.
+    isAppActive: getIsAppActive,
+    subscribeAppActive,
     now: () => Date.now(),
     warn: (message, detail) => console.warn(message, detail),
   };

@@ -1,0 +1,64 @@
+import { createDefaultPlayerData } from '@/player/defaults';
+import { type PlayerData } from '@/player/types';
+
+/** Shared player documents for the cloud save tests (spec Table M). Not a test suite. */
+
+/** The local copy: changed at 5000, after the cloud copy. */
+export const L: PlayerData = {
+  schemaVersion: 1,
+  displayName: 'Local Name',
+  coins: 100,
+  currentLevel: 5,
+  bestStars: { '1': 3, '2': 1, '4': 2 },
+  lives: 2,
+  livesUpdatedAt: 4000,
+  settings: { sound: true, music: true, vibration: false },
+  noAds: false,
+  piggyCoins: 10,
+  createdAt: 1000,
+  updatedAt: 5000,
+};
+
+/** The cloud copy: changed at 4000. */
+export const C: PlayerData = {
+  schemaVersion: 1,
+  displayName: 'Cloud Name',
+  coins: 900,
+  currentLevel: 8,
+  bestStars: { '1': 1, '2': 3, '3': 2 },
+  lives: 4,
+  livesUpdatedAt: 3000,
+  settings: { sound: false, music: false, vibration: true },
+  noAds: true,
+  piggyCoins: 50,
+  createdAt: 500,
+  updatedAt: 4000,
+};
+
+/** An untouched local copy (never changed since it was created), as after a fresh install. */
+export const U: PlayerData = {
+  ...createDefaultPlayerData(9000, () => 0),
+  displayName: 'Player 1000',
+  coins: 200,
+  currentLevel: 1,
+  bestStars: {},
+  createdAt: 9000,
+  updatedAt: 9000,
+};
+
+/** C's 12 fields plus the server timestamp, as `snapshot.data()` returns it. */
+export const RAW: Readonly<Record<string, unknown>> = {
+  ...C,
+  serverUpdatedAt: { seconds: 1, nanoseconds: 0 },
+};
+
+/** Freezes a value and everything inside it. */
+export function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    for (const inner of Object.values(value)) {
+      deepFreeze(inner);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}

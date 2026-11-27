@@ -42,6 +42,14 @@ export function getIsPlayerReady(): boolean {
   return isReady;
 }
 
+/**
+ * True when this session saves the player document: false before hydration, and for the whole
+ * session when the stored document comes from a newer schema or could not be read.
+ */
+export function getCanSavePlayer(): boolean {
+  return canPersist;
+}
+
 function notify(): void {
   for (const listener of [...listeners]) {
     listener();
