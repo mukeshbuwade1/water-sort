@@ -44,3 +44,10 @@ example
 
 # software factory run state (specs, reports, backlog)
 .factory/
+
+# Firebase
+google-services.json
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.firebase-emulator-data/

@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 
 import { useGameAudio } from '@/audio';
 import { GameColors } from '@/constants/theme';
+import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { startPlayerHydration } from '@/player/store';
 
@@ -45,6 +46,13 @@ export default function RootLayout() {
       SplashScreen.hide();
     }
   }, [isReady]);
+
+  // Guest sign-in runs in the background once player data has loaded; nothing waits on it.
+  useEffect(() => {
+    if (isPlayerReady) {
+      startGuestAuth();
+    }
+  }, [isPlayerReady]);
 
   useEffect(() => {
     if (error) {
