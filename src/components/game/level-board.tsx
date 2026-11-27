@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { PlayArea } from '@/components/game/play-area';
+import { PlayArea, type PlayAreaHandle } from '@/components/game/play-area';
 import { LevelHeader } from '@/components/play/level-header';
+import { SettingsPanel } from '@/components/settings/settings-panel';
 import { EmptyStateCard } from '@/components/ui/empty-state-card';
 import { getLevelConfig } from '@/game';
 import { type TimerDisplay } from '@/game-ui/level-timer';
@@ -10,8 +11,6 @@ import { useGeneratedLevel } from '@/game-ui/use-generated-level';
 
 type LevelBoardProps = {
   level: number;
-  isSettingsOpen: boolean;
-  onOpenSettings: () => void;
   onHome: () => void;
   /** Opens the next level (or Home after the last one). */
   onContinue: () => void;
@@ -24,39 +23,59 @@ function waitingTimer(level: number): TimerDisplay | null {
 }
 
 /**
- * The game screen below the safe area: the header and the board area. It generates the level after
- * the first paint: while that runs the area stays empty (no spinner, which would only flash), and
- * if generation fails it shows a card pointing the player back Home, with no countdown. It owns the
- * run counter that keys the play area, so a retry mounts a fresh session of the same generated
- * level without regenerating it.
+ * The game screen below the safe area: the header, the board area and the screen's one Settings
+ * panel. It generates the level after the first paint: while that runs the area stays empty (no
+ * spinner, which would only flash), and if generation fails it shows a card pointing the player
+ * back Home, with no countdown. It owns the run counter that keys the play area, so a retry mounts
+ * a fresh session of the same generated level without regenerating it.
+ *
+ * The Settings panel is always the second child, after the content of the current state, so it
+ * never remounts while open, even when the level finishes generating. It offers HOME in every state
+ * and REPLAY once the level has loaded.
  */
-export function LevelBoard({
-  level,
-  isSettingsOpen,
-  onOpenSettings,
-  onHome,
-  onContinue,
-}: LevelBoardProps) {
+export function LevelBoard({ level, onHome, onContinue }: LevelBoardProps) {
   const generated = useGeneratedLevel(level);
   const [run, setRun] = useState(0);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const playAreaRef = useRef<PlayAreaHandle>(null);
 
+  function openSettings() {
+    setIsSettingsOpen(true);
+  }
+
+  function closeSettings() {
+    setIsSettingsOpen(false);
+  }
+
+  /** Closes the panel and leaves for Home in the same press, like the top bar's home button. */
+  function settingsHome() {
+    closeSettings();
+    onHome();
+  }
+
+  /** Closes the panel and replays in the same press, so the countdown never runs in between. */
+  function settingsReplay() {
+    closeSettings();
+    playAreaRef.current?.replay();
+  }
+
+  let content: ReactNode;
   if (generated.status === 'loading') {
-    return (
+    content = (
       <>
         <LevelHeader
           level={level}
           timer={waitingTimer(level)}
           onHome={onHome}
-          onSettings={onOpenSettings}
+          onSettings={openSettings}
         />
         <View style={styles.fill} />
       </>
     );
-  }
-  if (generated.status === 'error') {
-    return (
+  } else if (generated.status === 'error') {
+    content = (
       <>
-        <LevelHeader level={level} timer={null} onHome={onHome} onSettings={onOpenSettings} />
+        <LevelHeader level={level} timer={null} onHome={onHome} onSettings={openSettings} />
         <View style={[styles.fill, styles.centered]}>
           <EmptyStateCard
             icon="alert-circle-outline"
@@ -66,17 +85,31 @@ export function LevelBoard({
         </View>
       </>
     );
+  } else {
+    content = (
+      <PlayArea
+        key={run}
+        ref={playAreaRef}
+        level={generated.level}
+        isSettingsOpen={isSettingsOpen}
+        onOpenSettings={openSettings}
+        onHome={onHome}
+        onContinue={onContinue}
+        onRetry={() => setRun((current) => current + 1)}
+      />
+    );
   }
+
   return (
-    <PlayArea
-      key={run}
-      level={generated.level}
-      isSettingsOpen={isSettingsOpen}
-      onOpenSettings={onOpenSettings}
-      onHome={onHome}
-      onContinue={onContinue}
-      onRetry={() => setRun((current) => current + 1)}
-    />
+    <>
+      {content}
+      <SettingsPanel
+        visible={isSettingsOpen}
+        onClose={closeSettings}
+        onHome={settingsHome}
+        onReplay={generated.status === 'ready' ? settingsReplay : undefined}
+      />
+    </>
   );
 }
 

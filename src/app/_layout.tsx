@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { useGameAudio } from '@/audio';
 import { GameColors } from '@/constants/theme';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { startPlayerHydration } from '@/player/store';
@@ -32,6 +33,8 @@ const NAVIGATION_THEME: Theme = {
 const SCREEN_OPTIONS = { headerShown: false };
 
 export default function RootLayout() {
+  // Mounted here, once, so the music keeps playing across every screen; the splash never waits on it.
+  useGameAudio();
   const [loaded, error] = useFonts({ LilitaOne_400Regular, ...MaterialCommunityIcons.font });
   const isPlayerReady = useIsPlayerReady();
   // The splash stays up until the fonts have settled and the stored player document has loaded.

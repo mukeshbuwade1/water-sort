@@ -1,3 +1,4 @@
+import { type Ref, useImperativeHandle } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -14,7 +15,15 @@ import { useGameHelpers } from '@/game-ui/use-game-helpers';
 import { useGameSession } from '@/game-ui/use-game-session';
 import { useLevelOutcome } from '@/game-ui/use-level-outcome';
 import { useLevelTimer } from '@/game-ui/use-level-timer';
+import { useResultSounds } from '@/game-ui/use-result-sounds';
+import { useSettingsReplay } from '@/game-ui/use-settings-replay';
 import { usePlayerSettings } from '@/hooks/use-player';
+
+/** What the level board can ask of the play area. */
+export type PlayAreaHandle = {
+  /** The Settings panel's REPLAY: resets, or asks first when there is progress to lose. */
+  replay: () => void;
+};
 
 type PlayAreaProps = {
   level: Level;
@@ -26,13 +35,15 @@ type PlayAreaProps = {
   onContinue: () => void;
   /** Mounts a fresh session of the same generated level. */
   onRetry: () => void;
+  ref?: Ref<PlayAreaHandle>;
 };
 
 /**
  * The playing part of the game screen: the header (with the countdown on timed levels), the board
  * with the helper bar under it, the helper panels and the outcome layer. It runs the session, its
- * helpers, the outcome and the countdown, and plays haptics and announcements for each event. With
- * Reduce Motion on, pours apply instantly and never lock input. One instance is one session: a
+ * helpers, the outcome and the countdown, and plays haptics, sounds and announcements for each
+ * event, and the win and fail sounds. It carries out the Settings panel's REPLAY (through `ref`).
+ * With Reduce Motion on, pours apply instantly and never lock input. One instance is one session: a
  * retry remounts it.
  */
 export function PlayArea({
@@ -42,6 +53,7 @@ export function PlayArea({
   onHome,
   onContinue,
   onRetry,
+  ref,
 }: PlayAreaProps) {
   const reduceMotion = useReducedMotion();
   const session = useGameSession(level, { pourDurationMs: reduceMotion ? 0 : POUR_DURATION_MS });
@@ -57,10 +69,24 @@ export function PlayArea({
     onHome,
     onContinue,
   });
+  const { replay, isReplayPending } = useSettingsReplay({
+    session,
+    helpers,
+    isSettingsOpen,
+    isOutcomeOpen: outcome.isLayerOpen,
+  });
+  useImperativeHandle(ref, () => ({ replay }));
+  useResultSounds({
+    content: outcome.content,
+    isRevealed: outcome.isRevealed,
+    coins: outcome.won?.coins ?? 0,
+  });
   const timer = useLevelTimer({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
-    isPanelOpen: isSettingsOpen || helpers.openPanel !== null || outcome.isLayerOpen,
+    // Held from a REPLAY press until RESET LEVEL closes, with no running frame in between.
+    isPanelOpen:
+      isSettingsOpen || isReplayPending || helpers.openPanel !== null || outcome.isLayerOpen,
     onExpire: () => outcome.fail('timeout'),
   });
   const { slot } = helpers;

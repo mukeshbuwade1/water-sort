@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
+import { PillButton } from '@/components/ui/pill-button';
 import { type IconName, RoundIconButton } from '@/components/ui/round-icon-button';
 import { Spacing } from '@/constants/theme';
 import { usePlayerSettings } from '@/hooks/use-player';
@@ -11,6 +12,10 @@ import { type SettingKey } from '@/player/types';
 type SettingsPanelProps = {
   visible: boolean;
   onClose: () => void;
+  /** Shows HOME under the switches (the game screen). Home passes neither action. */
+  onHome?: () => void;
+  /** With `onHome`, also shows REPLAY (once the level has loaded). */
+  onReplay?: () => void;
 };
 
 type ToggleDefinition = {
@@ -38,10 +43,13 @@ const TOGGLES = [
 const CAPTION_MIN_FONT_SCALE = 0.7;
 
 /**
- * The Settings GamePanel: Sound, Music and Vibration switches. Each change is stored at once.
- * Off is shown by the red disc, the "-off" icon and the OFF badge together, never by colour alone.
+ * The Settings GamePanel: Sound, Music and Vibration switches. Each change is stored at once, and
+ * Sound and Music take effect at once. Off is shown by the red disc, the "-off" icon and the OFF
+ * badge together, never by colour alone. On the game screen, HOME and (once the level has loaded)
+ * REPLAY stack under the switches, each the full card width, since two pills do not fit side by
+ * side on a small phone.
  */
-export function SettingsPanel({ visible, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPanelProps) {
   const settings = usePlayerSettings();
 
   return (
@@ -51,6 +59,28 @@ export function SettingsPanel({ visible, onClose }: SettingsPanelProps) {
           <SettingToggle key={toggle.key} toggle={toggle} isOn={settings[toggle.key]} />
         ))}
       </View>
+      {onHome === undefined ? null : (
+        <View style={styles.actions}>
+          <PillButton
+            size="md"
+            variant="violet"
+            icon="home-variant"
+            label="HOME"
+            accessibilityLabel="Home"
+            onPress={onHome}
+          />
+          {onReplay === undefined ? null : (
+            <PillButton
+              size="md"
+              variant="green"
+              icon="restart"
+              label="REPLAY"
+              accessibilityLabel="Replay level"
+              onPress={onReplay}
+            />
+          )}
+        </View>
+      )}
     </GamePanel>
   );
 }
@@ -94,5 +124,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: Spacing.one,
+  },
+  actions: {
+    alignSelf: 'stretch',
+    gap: Spacing.two,
   },
 });

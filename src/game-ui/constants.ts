@@ -75,3 +75,15 @@ export const WIN_REVEAL_DELAY_MS = SPARKLE_MS;
 
 /** Pause after Home gains focus before a requested OUT OF HEARTS panel opens. */
 export const HOME_PANEL_DELAY_MS = 400;
+
+/**
+ * Pause between COMPLETED! appearing and its coin reward rising in. The coin sound plays at the
+ * same moment, so the two stay in step.
+ */
+export const REWARD_REVEAL_DELAY_MS = 300;
+
+/**
+ * Pause between the Settings panel closing on REPLAY and RESET LEVEL opening, so the Settings Modal
+ * has fully closed first and two Modals are never shown or animating at once.
+ */
+export const PANEL_SWAP_DELAY_MS = 400;

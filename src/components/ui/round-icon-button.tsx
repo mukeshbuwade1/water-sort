@@ -4,6 +4,7 @@ import { type ComponentProps, type ReactNode } from 'react';
 import { type AccessibilityState, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { playSound } from '@/audio';
 import { GameText } from '@/components/ui/game-text';
 import {
   GameColors,
@@ -67,7 +68,11 @@ function accessibilityStateFor(
   return state;
 }
 
-/** Gold-ringed round game button with a white icon on a violet or red disc. */
+/**
+ * Gold-ringed round game button with a white icon on a violet or red disc. Every press plays the
+ * tap sound, right after `onPress`, so a switch turning Sound on is heard and one turning it off is
+ * not.
+ */
 export function RoundIconButton({
   icon,
   onPress,
@@ -91,7 +96,10 @@ export function RoundIconButton({
       aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        onPress();
+        playSound('tap');
+      }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       style={styles.pressable}>
