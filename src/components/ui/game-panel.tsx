@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type PropsWithChildren, useEffect } from 'react';
-import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -19,6 +19,12 @@ type GamePanelProps = PropsWithChildren<{
   title: string;
   /** Called by the close button, the Android back button and Escape on web. */
   onClose: () => void;
+  /**
+   * For a panel with a text field: the backdrop pads its bottom by the open keyboard's height, so
+   * the panel recentres in the space above it. Padding is used on every platform, because the
+   * edge-to-edge Modal on Android does not resize for the keyboard. Off by default.
+   */
+  avoidKeyboard?: boolean;
 }>;
 
 /** The gold border of a panel frame; result cards use it too. */
@@ -36,7 +42,13 @@ const CLOSE_OVERHANG = 12;
  * Modal game panel: dimmed backdrop, gold-bordered violet frame, title ribbon, red close button
  * and a light content card for `children`. Tapping the backdrop does nothing.
  */
-export function GamePanel({ visible, title, onClose, children }: GamePanelProps) {
+export function GamePanel({
+  visible,
+  title,
+  onClose,
+  avoidKeyboard = false,
+  children,
+}: GamePanelProps) {
   return (
     <Modal
       transparent
@@ -45,11 +57,11 @@ export function GamePanel({ visible, title, onClose, children }: GamePanelProps)
       navigationBarTranslucent
       visible={visible}
       onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" enabled={avoidKeyboard} style={styles.backdrop}>
         <GamePanelFrame title={title} onClose={onClose}>
           {children}
         </GamePanelFrame>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,7 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentProps, type ReactNode } from 'react';
-import { type AccessibilityState, Pressable, StyleSheet, View } from 'react-native';
+import { type ComponentProps, type ReactNode, type Ref } from 'react';
+import {
+  type AccessibilityState,
+  Pressable,
+  type PressableInstance,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { playSound } from '@/audio';
@@ -35,6 +41,8 @@ type RoundIconButtonProps = {
   checked?: boolean;
   /** Dims the disc and badge, ignores presses and is announced as disabled. */
   disabled?: boolean;
+  /** The pressable, so a screen can move focus to the button. */
+  ref?: Ref<PressableInstance>;
 };
 
 const EDGE_WIDTH = 2;
@@ -83,6 +91,7 @@ export function RoundIconButton({
   badgeIcon,
   checked,
   disabled,
+  ref,
 }: RoundIconButtonProps) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const isLarge = size === 'lg';
@@ -90,6 +99,7 @@ export function RoundIconButton({
 
   return (
     <Pressable
+      ref={ref}
       accessibilityRole={isSwitch ? 'switch' : 'button'}
       accessibilityState={accessibilityStateFor(checked, disabled)}
       aria-checked={checked}
