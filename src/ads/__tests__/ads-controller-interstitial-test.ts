@@ -1,0 +1,231 @@
+import {
+  type AdsHarness,
+  createHarness,
+  DEFAULT_INTERSTITIAL_SETTINGS,
+  flush,
+  loggedParams,
+  startWithLoadedAds,
+} from '@/ads/__fixtures__/ads-harness';
+import { FULL_SCREEN_AD_OPEN_TIMEOUT_MS } from '@/ads/full-screen-slot';
+
+/** Every completed level may show one, with no gap. */
+const EVERY_LEVEL = {
+  interstitialEveryNLevels: 1,
+  firstInterstitialLevel: 1,
+  interstitialMinSeconds: 0,
+};
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+async function ready(options: Parameters<typeof createHarness>[0] = {}): Promise<AdsHarness> {
+  const harness = createHarness(options);
+  await startWithLoadedAds(harness);
+  return harness;
+}
+
+/** Taps CONTINUE on COMPLETED! of `level`; returns its `onContinue` mock. */
+function tapContinue(harness: AdsHarness, level: number): jest.Mock {
+  const onContinue = jest.fn();
+  harness.controller.continueWithInterstitial(level, onContinue);
+  return onContinue;
+}
+
+describe('the interstitial decision (T2, AC-17, AC-18)', () => {
+  it('counts every call and shows on the Nth from the first level', async () => {
+    const harness = await ready();
+    const shown = [3, 4, 5, 6].map((level) => {
+      const onContinue = tapContinue(harness, level);
+      return onContinue.mock.calls.length === 0;
+    });
+    expect(shown).toEqual([false, false, false, true]);
+    expect(harness.interstitial().showCalls).toBe(1);
+  });
+
+  it('runs onContinue synchronously when no interstitial is due', async () => {
+    const harness = await ready();
+    const onContinue = tapContinue(harness, 3);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(harness.interstitial().showCalls).toBe(0);
+  });
+
+  it('when one is due but not loaded, continues at once and requests a load', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    harness.interstitial().emit({ type: 'error', phase: 'load', reason: 'no-fill' });
+    expect(harness.controller.getState().interstitial).toBe('idle');
+    expect(loggedParams(harness, 'ad_failed')).toEqual([
+      { format: 'interstitial', stage: 'load', reason: 'no_fill' },
+    ]);
+    const onContinue = tapContinue(harness, 8);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(harness.interstitial().loadCalls).toBe(2);
+    expect(harness.controller.getState().interstitial).toBe('loading');
+  });
+
+  it('reads the settings on every call', async () => {
+    const harness = await ready();
+    expect(harness.getSettings).not.toHaveBeenCalled();
+    expect(tapContinue(harness, 10)).toHaveBeenCalledTimes(1);
+    expect(harness.getSettings).toHaveBeenCalledTimes(1);
+    harness.setSettings(EVERY_LEVEL);
+    expect(tapContinue(harness, 11)).not.toHaveBeenCalled();
+    expect(harness.getSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it('never shows while another full-screen ad is on screen', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    harness.controller.showRewarded({
+      placement: 'free_heart',
+      amount: 1,
+      onEarned: jest.fn(),
+      onClosed: jest.fn(),
+    });
+    expect(tapContinue(harness, 10)).toHaveBeenCalledTimes(1);
+    expect(harness.interstitial().showCalls).toBe(0);
+  });
+});
+
+describe('showing the interstitial (T2, AC-20)', () => {
+  it('marks the ad on screen before show(), and continues once on CLOSED', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    const onContinue = tapContinue(harness, 10);
+    expect(harness.controller.getState()).toMatchObject({
+      interstitial: 'showing',
+      isFullScreenAdShowing: true,
+    });
+    harness.interstitial().emit({ type: 'opened' });
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(loggedParams(harness, 'ad_shown')).toEqual([
+      { format: 'interstitial', placement: 'level_complete' },
+    ]);
+    harness.interstitial().emit({ type: 'closed' });
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
+    expect(harness.interstitial().loadCalls).toBe(2);
+    harness.interstitial().emit({ type: 'closed' });
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS * 2);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets the count and starts the gap on OPENED', async () => {
+    const harness = await ready();
+    [3, 4, 5].forEach((level) => tapContinue(harness, level));
+    tapContinue(harness, 6);
+    harness.interstitial().emit({ type: 'opened' });
+    harness.interstitial().emit({ type: 'closed' });
+    harness.interstitial().emit({ type: 'loaded' });
+
+    harness.advanceClock(60_000);
+    expect(tapContinue(harness, 7)).toHaveBeenCalledTimes(1);
+    harness.advanceClock(60_000);
+    expect(tapContinue(harness, 8)).toHaveBeenCalledTimes(1);
+    harness.advanceClock(50_000);
+    expect(tapContinue(harness, 9)).toHaveBeenCalledTimes(1);
+    harness.advanceClock(60_000);
+    expect(tapContinue(harness, 10)).not.toHaveBeenCalled();
+    expect(harness.interstitial().showCalls).toBe(2);
+  });
+
+  it.each([
+    [
+      'show() rejecting',
+      (harness: AdsHarness) => (harness.interstitial().showBehaviour = 'reject'),
+    ],
+    ['show() throwing', (harness: AdsHarness) => (harness.interstitial().showBehaviour = 'throw')],
+  ])('logs ad_failed and continues once on %s', async (_name, arrange) => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    arrange(harness);
+    const onContinue = tapContinue(harness, 10);
+    await flush();
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(loggedParams(harness, 'ad_failed')).toEqual([
+      { format: 'interstitial', stage: 'show', reason: 'other' },
+    ]);
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs ad_failed and continues once on an ERROR with phase show', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    const onContinue = tapContinue(harness, 10);
+    harness.interstitial().emit({ type: 'error', phase: 'show', reason: 'network-error' });
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(loggedParams(harness, 'ad_failed')).toEqual([
+      { format: 'interstitial', stage: 'show', reason: 'network' },
+    ]);
+    harness.interstitial().emit({ type: 'closed' });
+    harness.interstitial().emit({ type: 'error', phase: 'show', reason: 'network-error' });
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(loggedParams(harness, 'ad_failed')).toHaveLength(1);
+    expect(harness.interstitial().loadCalls).toBe(2);
+  });
+
+  it('continues once when the ad does not open within 2000 ms', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    const onContinue = tapContinue(harness, 10);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS - 1);
+    expect(onContinue).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(loggedParams(harness, 'ad_failed')).toEqual([
+      { format: 'interstitial', stage: 'show', reason: 'other' },
+    ]);
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
+
+    harness.interstitial().emit({ type: 'opened' });
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(true);
+    harness.interstitial().emit({ type: 'closed' });
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(loggedParams(harness, 'ad_failed')).toHaveLength(1);
+  });
+
+  it('cancels the open timeout once the ad opens', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    const onContinue = tapContinue(harness, 10);
+    harness.interstitial().emit({ type: 'opened' });
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS * 5);
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(true);
+    expect(loggedParams(harness, 'ad_failed')).toEqual([]);
+  });
+
+  it('survives a throwing onContinue in an ad event', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    harness.controller.continueWithInterstitial(10, () => {
+      throw new Error('navigation failed');
+    });
+    expect(() => harness.interstitial().emit({ type: 'closed' })).not.toThrow();
+    expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
+  });
+});
+
+describe('No Ads (T4, AC-11, AC-13, AC-18)', () => {
+  it('never loads or shows an interstitial and gives no banner', async () => {
+    const harness = createHarness({ settings: EVERY_LEVEL, noAds: true });
+    harness.controller.start();
+    await flush();
+    expect(harness.interstitial().loadCalls).toBe(0);
+    expect(harness.rewarded().loadCalls).toBe(1);
+    harness.interstitial().emit({ type: 'loaded' });
+    const onContinue = tapContinue(harness, 10);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(harness.interstitial().showCalls).toBe(0);
+    harness.controller.ensureFullScreenAdsLoaded();
+    expect(harness.interstitial().loadCalls).toBe(0);
+    expect(harness.controller.getBanner()).toBeNull();
+  });
+
+  it('removes the banner as soon as No Ads turns on', async () => {
+    const harness = await ready({ settings: DEFAULT_INTERSTITIAL_SETTINGS });
+    expect(harness.controller.getBanner()).not.toBeNull();
+    harness.setNoAds(true);
+    expect(harness.controller.getBanner()).toBeNull();
+  });
+});

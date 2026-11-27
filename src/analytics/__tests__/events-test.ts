@@ -1,4 +1,9 @@
-import { failReasonParam, helperKindParam, settingValueParam } from '@/analytics/events';
+import {
+  adFailReasonParam,
+  failReasonParam,
+  helperKindParam,
+  settingValueParam,
+} from '@/analytics/events';
 
 describe('event parameter mappers (T7)', () => {
   it('maps fail reasons', () => {
@@ -15,5 +20,24 @@ describe('event parameter mappers (T7)', () => {
   it('maps setting values', () => {
     expect(settingValueParam(true)).toBe('on');
     expect(settingValueParam(false)).toBe('off');
+  });
+});
+
+describe('adFailReasonParam (T10, Table E)', () => {
+  it.each([
+    ['no-fill', 'no_fill'],
+    ['mediation-no-fill', 'no_fill'],
+    ['network-error', 'network'],
+    ['timeout', 'network'],
+    ['internal-error', 'other'],
+    ['invalid-request', 'other'],
+    ['', 'other'],
+    ['constructor', 'other'],
+  ] as const)('maps %p to %p', (reason, expected) => {
+    expect(adFailReasonParam(reason)).toBe(expected);
+  });
+
+  it('maps no reason to other', () => {
+    expect(adFailReasonParam(undefined)).toBe('other');
   });
 });

@@ -1,0 +1,271 @@
+import {
+  type FullScreenAdEvent,
+  type FullScreenFormat,
+  type FullScreenStatus,
+  type NativeFullScreenAd,
+} from '@/ads/types';
+import { type logEvent } from '@/analytics/analytics';
+import {
+  adFailReasonParam,
+  type AdPlacementParam,
+  type RewardedPlacementParam,
+} from '@/analytics/events';
+
+/** A show that has not opened this long after `show()` counts as failed, so nobody waits on it. */
+export const FULL_SCREEN_AD_OPEN_TIMEOUT_MS = 2000;
+
+export type TimeoutHandle = ReturnType<typeof setTimeout>;
+
+export type SlotShowRequest = {
+  placement: Exclude<AdPlacementParam, 'game_banner'>;
+  /** Rewarded only: what the first EARNED_REWARD grants and logs. */
+  reward: { placement: RewardedPlacementParam; amount: number; onEarned: () => void } | null;
+  /** Runs exactly once per show, on the first of CLOSED, a show failure or the open timeout. */
+  onEnd: (earned: boolean) => void;
+};
+
+export type FullScreenSlotDeps = {
+  format: FullScreenFormat;
+  ad: NativeFullScreenAd;
+  logEvent: typeof logEvent;
+  setTimeout: (callback: () => void, ms: number) => TimeoutHandle;
+  clearTimeout: (handle: TimeoutHandle) => void;
+  /** The status or the on-screen flag changed. */
+  onChange: () => void;
+  /** OPENED arrived, possibly after the open timeout. */
+  onOpened: () => void;
+  /** A show ended: load the next ad when that is allowed. */
+  reload: () => void;
+};
+
+export type FullScreenSlot = {
+  getStatus(): FullScreenStatus;
+  /** True while this slot's ad is on screen, as far as the game knows. */
+  isOnScreen(): boolean;
+  /** Starts a load when idle. */
+  load(): void;
+  /** Shows the loaded ad. The caller has checked that it is `ready`. */
+  show(request: SlotShowRequest): void;
+};
+
+/** One show: its request, and how far it got. A new show replaces it as the slot's current one. */
+type PendingShow = SlotShowRequest & {
+  /** `onEnd` has run. */
+  ended: boolean;
+  /** CLOSED or a show failure arrived: the native show is over. */
+  finished: boolean;
+  onScreen: boolean;
+  earned: boolean;
+  timer: TimeoutHandle | null;
+};
+
+/** The `reason` of a rejection, when it carries a string one. */
+function reasonOf(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null && 'reason' in error) {
+    const { reason } = error;
+    return typeof reason === 'string' ? reason : undefined;
+  }
+  return undefined;
+}
+
+/** Runs a caller's callback without letting it throw into an ad event, a timer or a promise. */
+function callSafely(callback: () => void): void {
+  try {
+    callback();
+  } catch {
+    // The caller's own failure must not break the ads flow.
+  }
+}
+
+/**
+ * One full-screen ad object (interstitial or rewarded), reused for every load and show. It tracks
+ * the status, logs the format's `ad_shown`, `ad_failed` and `ad_reward_earned`, and ends each show
+ * exactly once. Events always go to the current show; the open timeout and a rejected `show()`
+ * carry their own show, so a late one from an earlier show never ends a later one.
+ */
+class FullScreenSlotMachine implements FullScreenSlot {
+  private status: FullScreenStatus = 'idle';
+  private current: PendingShow | null = null;
+
+  constructor(private readonly deps: FullScreenSlotDeps) {
+    deps.ad.addListener((event) => {
+      try {
+        this.handleEvent(event);
+      } catch {
+        // AC-12: an ad event never throws into the package.
+      }
+    });
+  }
+
+  getStatus(): FullScreenStatus {
+    return this.status;
+  }
+
+  isOnScreen(): boolean {
+    return this.current?.onScreen ?? false;
+  }
+
+  load(): void {
+    if (this.status !== 'idle') {
+      return;
+    }
+    this.setStatus('loading');
+    try {
+      this.deps.ad.load();
+    } catch {
+      this.handleLoadFailure(undefined);
+    }
+  }
+
+  show(request: SlotShowRequest): void {
+    const pending: PendingShow = {
+      ...request,
+      ended: false,
+      finished: false,
+      onScreen: true,
+      earned: false,
+      timer: null,
+    };
+    this.current = pending;
+    this.setStatus('showing');
+    pending.timer = this.deps.setTimeout(
+      () => this.handleOpenTimeout(pending),
+      FULL_SCREEN_AD_OPEN_TIMEOUT_MS,
+    );
+    let shown: Promise<void>;
+    try {
+      shown = this.deps.ad.show();
+    } catch (error: unknown) {
+      this.handleShowFailure(pending, reasonOf(error));
+      return;
+    }
+    shown.catch((error: unknown) => this.handleShowFailure(pending, reasonOf(error)));
+  }
+
+  private setStatus(status: FullScreenStatus): void {
+    this.status = status;
+    this.deps.onChange();
+  }
+
+  private handleEvent(event: FullScreenAdEvent): void {
+    switch (event.type) {
+      case 'loaded':
+        if (this.status === 'loading' || this.status === 'idle') {
+          this.setStatus('ready');
+        }
+        return;
+      case 'error':
+        if (event.phase === 'load') {
+          this.handleLoadFailure(event.reason);
+        } else if (this.current !== null) {
+          this.handleShowFailure(this.current, event.reason);
+        }
+        return;
+      case 'opened':
+        this.handleOpened();
+        return;
+      case 'closed':
+        this.handleClosed();
+        return;
+      case 'earnedReward':
+        this.handleEarnedReward();
+    }
+  }
+
+  /** Back to idle and `ad_failed`; the next load waits for the next AC-11 moment. */
+  private handleLoadFailure(reason: string | undefined): void {
+    if (this.status === 'loading' || this.status === 'ready') {
+      this.setStatus('idle');
+    }
+    this.deps.logEvent('ad_failed', {
+      format: this.deps.format,
+      stage: 'load',
+      reason: adFailReasonParam(reason),
+    });
+  }
+
+  private handleOpened(): void {
+    const pending = this.current;
+    if (pending === null || pending.finished) {
+      return;
+    }
+    this.cancelTimer(pending);
+    pending.onScreen = true;
+    this.deps.onOpened();
+    this.deps.logEvent('ad_shown', { format: this.deps.format, placement: pending.placement });
+    this.setStatus('showing');
+  }
+
+  private handleClosed(): void {
+    const pending = this.current;
+    if (pending === null || pending.finished) {
+      return;
+    }
+    pending.finished = true;
+    this.finishShow(pending, null);
+  }
+
+  private handleEarnedReward(): void {
+    const pending = this.current;
+    const reward = pending?.reward ?? null;
+    if (pending === null || reward === null || pending.earned) {
+      return;
+    }
+    pending.earned = true;
+    callSafely(reward.onEarned);
+    this.deps.logEvent('ad_reward_earned', { placement: reward.placement, amount: reward.amount });
+  }
+
+  /** `show()` rejected or threw, or an ERROR with phase `show` arrived. */
+  private handleShowFailure(pending: PendingShow, reason: string | undefined): void {
+    if (pending !== this.current || pending.finished) {
+      return;
+    }
+    pending.finished = true;
+    this.finishShow(pending, { reason });
+  }
+
+  /** No OPENED within the timeout: the game goes on, and a late OPENED is still honoured. */
+  private handleOpenTimeout(pending: PendingShow): void {
+    pending.timer = null;
+    if (pending !== this.current || pending.ended || pending.finished) {
+      return;
+    }
+    this.finishShow(pending, { reason: undefined });
+  }
+
+  /**
+   * Takes the ad off screen, ends the show for the caller, then reloads. `failure` is null for
+   * CLOSED; a failure that ends the show logs `ad_failed`, so each show logs at most one.
+   */
+  private finishShow(pending: PendingShow, failure: { reason: string | undefined } | null): void {
+    this.cancelTimer(pending);
+    pending.onScreen = false;
+    const shouldEnd = !pending.ended;
+    pending.ended = true;
+    if (shouldEnd && failure !== null) {
+      this.deps.logEvent('ad_failed', {
+        format: this.deps.format,
+        stage: 'show',
+        reason: adFailReasonParam(failure.reason),
+      });
+    }
+    this.setStatus('idle');
+    if (shouldEnd) {
+      callSafely(() => pending.onEnd(pending.earned));
+    }
+    this.deps.reload();
+  }
+
+  private cancelTimer(pending: PendingShow): void {
+    if (pending.timer !== null) {
+      this.deps.clearTimeout(pending.timer);
+      pending.timer = null;
+    }
+  }
+}
+
+/** Wraps a native full-screen ad and subscribes to its events. Throws only if subscribing does. */
+export function createFullScreenSlot(deps: FullScreenSlotDeps): FullScreenSlot {
+  return new FullScreenSlotMachine(deps);
+}

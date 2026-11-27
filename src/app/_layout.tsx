@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { startAds } from '@/ads';
 import { useGameAudio } from '@/audio';
 import { startCloudSave } from '@/cloud-save';
 import { GameColors } from '@/constants/theme';
@@ -48,6 +49,14 @@ export default function RootLayout() {
   useEffect(() => {
     if (isReady) {
       SplashScreen.hide();
+    }
+  }, [isReady]);
+
+  // Ads start once Home can show (the consent form, when required, appears over it). Nothing waits
+  // on them, and in Expo Go, on iOS and on web they stay off.
+  useEffect(() => {
+    if (isReady) {
+      startAds();
     }
   }, [isReady]);
 

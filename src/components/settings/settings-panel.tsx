@@ -1,11 +1,13 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { showPrivacyOptions, useIsPrivacyOptionsRequired } from '@/ads';
 import { logEvent, settingValueParam } from '@/analytics';
 import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
 import { type IconName, RoundIconButton } from '@/components/ui/round-icon-button';
-import { Spacing } from '@/constants/theme';
+import { Layout, Spacing } from '@/constants/theme';
 import { usePlayerSettings } from '@/hooks/use-player';
 import { toggleSetting } from '@/player/actions';
 import { type SettingKey } from '@/player/types';
@@ -48,10 +50,11 @@ const CAPTION_MIN_FONT_SCALE = 0.7;
  * Sound and Music take effect at once. Off is shown by the red disc, the "-off" icon and the OFF
  * badge together, never by colour alone. On the game screen, HOME and (once the level has loaded)
  * REPLAY stack under the switches, each the full card width, since two pills do not fit side by
- * side on a small phone.
+ * side on a small phone. PRIVACY OPTIONS comes last, only when Google's UMP requires it.
  */
 export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPanelProps) {
   const settings = usePlayerSettings();
+  const isPrivacyOptionsRequired = useIsPrivacyOptionsRequired();
 
   return (
     <GamePanel visible={visible} title="SETTINGS" onClose={onClose}>
@@ -82,7 +85,39 @@ export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPa
           )}
         </View>
       )}
+      {isPrivacyOptionsRequired ? <PrivacyOptionsButton /> : null}
     </GamePanel>
+  );
+}
+
+/**
+ * Opens Google's privacy options form over the panel. Disabled from the press until the form's
+ * call settles; the icon shows only from the compact breakpoint, where the label has room for it.
+ */
+function PrivacyOptionsButton() {
+  const [isOpening, setIsOpening] = useState(false);
+  const { width } = useWindowDimensions();
+
+  function openPrivacyOptions() {
+    setIsOpening(true);
+    // showPrivacyOptions never rejects; the catch only satisfies the promise rules.
+    showPrivacyOptions()
+      .finally(() => setIsOpening(false))
+      .catch(() => undefined);
+  }
+
+  return (
+    <View style={styles.actions}>
+      <PillButton
+        size="md"
+        variant="violet"
+        icon={width >= Layout.compactBreakpoint ? 'shield-account' : undefined}
+        label="PRIVACY OPTIONS"
+        accessibilityLabel="Privacy options"
+        disabled={isOpening}
+        onPress={openPrivacyOptions}
+      />
+    </View>
   );
 }
 

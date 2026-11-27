@@ -29,6 +29,10 @@ function selectDisplayName(data: PlayerData): string {
   return data.displayName;
 }
 
+function selectNoAds(data: PlayerData): boolean {
+  return data.noAds;
+}
+
 function selectBestStars(data: PlayerData): Readonly<Record<string, StarRating>> {
   return data.bestStars;
 }
@@ -50,6 +54,11 @@ export function useDisplayName(): string {
 /** The stored best-stars record; it is replaced only when a level's best improves. */
 export function useBestStars(): Readonly<Record<string, StarRating>> {
   return usePlayer(selectBestStars);
+}
+
+/** True once the player has No Ads: no banner and no interstitials (rewarded offers stay). */
+export function useNoAds(): boolean {
+  return usePlayer(selectNoAds);
 }
 
 /** The stored settings object; it is replaced only when a setting changes. */

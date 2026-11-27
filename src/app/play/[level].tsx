@@ -1,8 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { continueWithInterstitial, ensureFullScreenAdsLoaded, useGameBanner } from '@/ads';
 import { useScreenView } from '@/analytics';
+import { GameBanner } from '@/components/ads/game-banner';
 import { LevelBoard } from '@/components/game/level-board';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Spacing } from '@/constants/theme';
@@ -67,20 +69,40 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
   return <ScreenBackground />;
 }
 
+/**
+ * The level, with the banner slot under the content column while a banner can show (the column
+ * then leaves the bottom safe area to the slot). COMPLETED!'s CONTINUE may show an interstitial
+ * first; once the screen has unmounted (the player left during the ad's wait), the continuation
+ * does nothing, so it never navigates from a screen that is gone.
+ */
 function LevelScreen({ level }: { level: number }) {
-  const padding = useScreenPadding({ bottomInset: true });
+  const banner = useGameBanner();
+  const padding = useScreenPadding({ bottomInset: banner === null });
+  const isMountedRef = useRef(true);
   useScreenView('game');
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    ensureFullScreenAdsLoaded();
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  function onContinue() {
+    continueWithInterstitial(level, () => {
+      if (isMountedRef.current) {
+        continueAfter(level);
+      }
+    });
+  }
 
   return (
     <ScreenBackground>
       <View style={[styles.column, padding]}>
-        <LevelBoard
-          key={level}
-          level={level}
-          onHome={goHome}
-          onContinue={() => continueAfter(level)}
-        />
+        <LevelBoard key={level} level={level} onHome={goHome} onContinue={onContinue} />
       </View>
+      {banner === null ? null : <GameBanner banner={banner} />}
     </ScreenBackground>
   );
 }

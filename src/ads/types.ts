@@ -1,0 +1,93 @@
+import { type ComponentType } from 'react';
+
+/**
+ * The adapter over `react-native-google-mobile-ads` that the ads controller uses, and the ads
+ * state. Only the Android loader builds an adapter; everything else sees `null` and a reason.
+ */
+
+export type AdFormat = 'banner' | 'interstitial' | 'rewarded';
+
+/** A full-screen format: the two the controller loads, shows and paces. */
+export type FullScreenFormat = Exclude<AdFormat, 'banner'>;
+
+/** A consent geography the UMP SDK can be told to pretend, in development builds only. */
+export type ConsentDebugGeography = 'EEA' | 'REGULATED_US_STATE' | 'OTHER';
+
+export type NativeConsentInfo = { canRequestAds: boolean; privacyOptionsRequired: boolean };
+
+export type FullScreenAdEvent =
+  | { type: 'loaded' }
+  | { type: 'opened' }
+  | { type: 'closed' }
+  | { type: 'earnedReward' }
+  | { type: 'error'; phase: 'load' | 'show'; reason: string | undefined };
+
+export type NativeFullScreenAd = {
+  load(): void;
+  /** Rejects when not loaded, already showing, or the platform declines. */
+  show(): Promise<void>;
+  /** Returns an unsubscribe function. */
+  addListener(listener: (event: FullScreenAdEvent) => void): () => void;
+};
+
+export type NativeBannerProps = {
+  unitId: string;
+  size: string;
+  onAdLoaded?: () => void;
+  onAdFailedToLoad?: (error: { reason?: string }) => void;
+};
+
+export type NativeMobileAds = {
+  gatherConsent(debugGeography: ConsentDebugGeography | null): Promise<NativeConsentInfo>;
+  getConsentInfo(): Promise<NativeConsentInfo>;
+  showPrivacyOptionsForm(): Promise<NativeConsentInfo>;
+  initialize(): Promise<void>;
+  createInterstitial(unitId: string): NativeFullScreenAd;
+  createRewarded(unitId: string): NativeFullScreenAd;
+  /** The package's BannerAd component and BannerAdSize.BANNER. */
+  banner: { Component: ComponentType<NativeBannerProps>; size: string };
+  testUnitIds: Readonly<Record<AdFormat, string>>;
+};
+
+/** Why ads are off for the session: Expo Go, not Android, or loading the package failed. */
+export type MobileAdsUnavailableReason = 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
+
+export type MobileAdsLoad =
+  { native: NativeMobileAds; reason: null } | { native: null; reason: MobileAdsUnavailableReason };
+
+/**
+ * A full-screen ad's status: no ad object (`unavailable`), not loaded (`idle`), loading, loaded
+ * (`ready`) or on screen (`showing`).
+ */
+export type FullScreenStatus = 'unavailable' | 'idle' | 'loading' | 'ready' | 'showing';
+
+/** The ads state components read. The snapshot object is replaced only when a value changes. */
+export type AdsState = Readonly<{
+  /** `unavailable`: no adapter; `pending`: not initialized yet; then `initialized` or `failed`. */
+  sdk: 'unavailable' | 'pending' | 'initialized' | 'failed';
+  canRequestAds: boolean;
+  privacyOptionsRequired: boolean;
+  bannerUnitId: string | null;
+  interstitial: FullScreenStatus;
+  rewarded: FullScreenStatus;
+  isFullScreenAdShowing: boolean;
+}>;
+
+/** The banner the game screen renders: the package's component, its size and the unit ID. */
+export type BannerAdHandle = Readonly<{
+  Component: ComponentType<NativeBannerProps>;
+  size: string;
+  unitId: string;
+}>;
+
+export type RewardedPlacement = 'double_coins' | 'free_heart';
+
+export type RewardedRequest = {
+  placement: RewardedPlacement;
+  /** What the reward pays: coins for `double_coins`, 1 heart for `free_heart`. */
+  amount: number;
+  /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
+  onEarned: () => void;
+  /** Runs once, when the show ends: closed, failed or timed out. */
+  onClosed: (earned: boolean) => void;
+};

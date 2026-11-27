@@ -19,9 +19,13 @@ function typeChecks() {
   logEvent('out_of_hearts', {});
   // @ts-expect-error unknown screen
   logScreenView('settings');
+  // @ts-expect-error unknown ad format
+  logEvent('ad_shown', { format: 'native', placement: 'game_banner' });
+  // @ts-expect-error amount must be a number, not a string
+  logEvent('ad_reward_earned', { placement: 'double_coins', amount: '10' });
 }
 
-/** All 8 events and every screen, called validly. */
+/** All 11 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -31,6 +35,13 @@ function validCalls() {
   logEvent('hearts_refill');
   logEvent('coin_spend', { item: 'refill', amount: 150 });
   logEvent('setting_changed', { key: 'music', value: 'off' });
+  logEvent('ad_shown', { format: 'banner', placement: 'game_banner' });
+  logEvent('ad_shown', { format: 'interstitial', placement: 'level_complete' });
+  logEvent('ad_shown', { format: 'rewarded', placement: 'free_heart' });
+  logEvent('ad_failed', { format: 'rewarded', stage: 'show', reason: 'no_fill' });
+  logEvent('ad_failed', { format: 'banner', stage: 'load', reason: 'network' });
+  logEvent('ad_reward_earned', { placement: 'double_coins', amount: 10 });
+  logEvent('ad_reward_earned', { placement: 'free_heart', amount: 1 });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');
