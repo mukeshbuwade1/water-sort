@@ -113,12 +113,12 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.titleArea}>
-          <View accessible accessibilityRole="header" accessibilityLabel="Water Sort Puzzle Game">
+          <View accessible accessibilityRole="header" accessibilityLabel="Water Sort: Liquid Color">
             <GameText variant="title" style={isWide ? styles.titleWide : styles.centered}>
               WATER SORT
             </GameText>
             <GameText variant="heading" style={styles.centered}>
-              PUZZLE GAME
+              LIQUID COLOR
             </GameText>
           </View>
         </View>
