@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { getIsPlayerReady, getPlayerSnapshot, subscribePlayer } from '@/player/store';
-import { type PlayerData, type PlayerSettings } from '@/player/types';
+import { type PlayerData, type PlayerSettings, type StarRating } from '@/player/types';
 
 /**
  * Reads one slice of the player document and re-renders only when that slice changes. The selector
@@ -25,6 +25,14 @@ function selectSettings(data: PlayerData): Readonly<PlayerSettings> {
   return data.settings;
 }
 
+function selectDisplayName(data: PlayerData): string {
+  return data.displayName;
+}
+
+function selectBestStars(data: PlayerData): Readonly<Record<string, StarRating>> {
+  return data.bestStars;
+}
+
 export function useCoins(): number {
   return usePlayer(selectCoins);
 }
@@ -32,6 +40,16 @@ export function useCoins(): number {
 /** The highest unlocked level. */
 export function useCurrentLevel(): number {
   return usePlayer(selectCurrentLevel);
+}
+
+/** The stored display name, already cleaned. */
+export function useDisplayName(): string {
+  return usePlayer(selectDisplayName);
+}
+
+/** The stored best-stars record; it is replaced only when a level's best improves. */
+export function useBestStars(): Readonly<Record<string, StarRating>> {
+  return usePlayer(selectBestStars);
 }
 
 /** The stored settings object; it is replaced only when a setting changes. */

@@ -5,12 +5,12 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
 import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
+import { ProfilePanel } from '@/components/profile/profile-panel';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { type ComingSoonFeature } from '@/constants/coming-soon';
 import { Layout, Spacing, Typography } from '@/constants/theme';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
@@ -23,7 +23,7 @@ import { getPlayerSnapshot } from '@/player/store';
 const PLAY_MAX_WIDTH = 300;
 
 /** Home's panels; at most one is open. */
-type HomePanel = 'comingSoon' | 'settings' | 'hearts';
+type HomePanel = 'comingSoon' | 'settings' | 'hearts' | 'profile';
 
 /**
  * The open panel, and the hearts panel's mode. They share one value so the out-of-hearts request
@@ -39,8 +39,6 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const columnPadding = useScreenPadding({ bottomInset: false });
   const currentLevel = useCurrentLevel();
-  // The last opened feature stays set while the panel fades out, so its text does not change.
-  const [feature, setFeature] = useState<ComingSoonFeature>('profile');
   const [panels, setPanels] = useState<HomePanels>(NO_PANEL);
 
   // A level the player had no hearts for asks for OUT OF HEARTS; it opens shortly after Home gains
@@ -61,11 +59,6 @@ export default function HomeScreen() {
 
   function openPanel(open: HomePanel) {
     setPanels((current) => ({ ...current, open }));
-  }
-
-  function openComingSoon(next: ComingSoonFeature) {
-    setFeature(next);
-    openPanel('comingSoon');
   }
 
   function closePanel() {
@@ -103,7 +96,7 @@ export default function HomeScreen() {
     <ScreenBackground>
       <View style={[styles.column, columnPadding]}>
         <HomeTopBar
-          onOpen={openComingSoon}
+          onProfile={() => openPanel('profile')}
           onShop={() => router.navigate('/shop')}
           onHearts={openHearts}
           onSettings={() => openPanel('settings')}
@@ -115,14 +108,7 @@ export default function HomeScreen() {
             icon="advertisements-off"
             badge="NO ADS"
             accessibilityLabel="No ads"
-            onPress={() => openComingSoon('noAds')}
-          />
-          <RoundIconButton
-            size="lg"
-            icon="piggy-bank"
-            badge="PIGGY"
-            accessibilityLabel="Piggy bank"
-            onPress={() => openComingSoon('piggy')}
+            onPress={() => openPanel('comingSoon')}
           />
         </View>
 
@@ -149,10 +135,11 @@ export default function HomeScreen() {
       </View>
 
       <ComingSoonPanel
-        feature={feature}
+        feature="noAds"
         visible={panels.open === 'comingSoon'}
         onClose={closePanel}
       />
+      <ProfilePanel visible={panels.open === 'profile'} onClose={closePanel} />
       <SettingsPanel visible={panels.open === 'settings'} onClose={closePanel} />
       <HeartsPanel
         visible={panels.open === 'hearts'}
@@ -174,7 +161,7 @@ const styles = StyleSheet.create({
   },
   offerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     alignItems: 'flex-start',
   },
   titleArea: {
