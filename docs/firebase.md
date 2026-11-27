@@ -104,7 +104,7 @@ Each app install should create exactly one account, and its `localId` should sta
 3. Remove `EXPO_PUBLIC_FIREBASE_EMULATOR` from `.env.local`, or leave it empty.
 4. Restart Metro with `--clear`.
 5. For EAS builds, set the same `EXPO_PUBLIC_FIREBASE_*` variables as EAS environment variables (Expo dashboard, the project's Environment variables page; see https://docs.expo.dev/eas/environment-variables/). `.env.local` is gitignored, so it is not part of the build upload.
-6. Creating the Firestore database and deploying rules come with cloud save. Until then `firestore.rules` denies every read and write. `google-services.json` comes with the native analytics feature, and it is already gitignored.
+6. When you create the Firestore database in the console, choose **production mode** (locked). The local `firestore.rules` only applies to the emulators until it is deployed (cloud save adds the deploy step), so a database created in test mode would be open to anyone with the public API key. `google-services.json` comes with the native analytics feature, and it is already gitignored.
 
 ## 7. Troubleshooting
 
