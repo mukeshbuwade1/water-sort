@@ -105,6 +105,13 @@ async function setup({
   };
 }
 
+/** Lets pending promise callbacks (the rewind, then the play) run. */
+function flushPromises(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
 function expectNoPlayback(created: (FakePlayer | null)[]) {
   for (const player of created) {
     expect(player?.seekTo).not.toHaveBeenCalled();
@@ -126,6 +133,7 @@ describe('playSound gating', () => {
   it('makes no player call for any kind while Sound is off', async () => {
     const audio = await setup({ sound: false });
     audio.SOUND_KINDS.forEach((kind) => audio.playSound(kind));
+    await flushPromises();
     expect(audio.created).toHaveLength(8);
     expectNoPlayback(audio.created);
   });
@@ -133,18 +141,21 @@ describe('playSound gating', () => {
   it('makes no player call while the player store is not ready', async () => {
     const audio = await setup({ isPlayerReady: false });
     audio.SOUND_KINDS.forEach((kind) => audio.playSound(kind));
+    await flushPromises();
     expectNoPlayback(audio.created);
   });
 
   it('makes no player call while the audio mode has not settled', async () => {
     const audio = await setup({ isAudioReady: false });
     audio.SOUND_KINDS.forEach((kind) => audio.playSound(kind));
+    await flushPromises();
     expectNoPlayback(audio.created);
   });
 
-  it('rewinds and plays only the requested player when Sound is on', async () => {
+  it('rewinds and then plays only the requested player when Sound is on', async () => {
     const audio = await setup();
-    audio.playSound('pour');
+    expect(audio.playSound('pour')).toBeUndefined();
+    await flushPromises();
 
     const pour = audio.playerFor('pour');
     expect(pour?.seekTo).toHaveBeenCalledTimes(1);
@@ -162,10 +173,12 @@ describe('playSound gating', () => {
 
     audio.setSound(false);
     audio.playSound('tap');
+    await flushPromises();
     expect(tap?.play).not.toHaveBeenCalled();
 
     audio.setSound(true);
     audio.playSound('tap');
+    await flushPromises();
     expect(tap?.play).toHaveBeenCalledTimes(1);
   });
 });
@@ -188,6 +201,7 @@ describe('loadSoundEffects', () => {
     expect(() => audio.playSound('select')).not.toThrow();
     audio.playSound('tap');
     audio.playSound('coin');
+    await flushPromises();
     expect(audio.playerFor('tap')?.play).toHaveBeenCalledTimes(1);
     expect(audio.playerFor('coin')?.play).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
@@ -195,7 +209,9 @@ describe('loadSoundEffects', () => {
 });
 
 describe('playSound failures', () => {
-  it('does not throw when play throws', async () => {
+  it('does not throw or reject when play throws', async () => {
+    const onUnhandled = jest.fn();
+    process.on('unhandledRejection', onUnhandled);
     const audio = await setup();
     audio.playerFor('win')?.play.mockImplementation(() => {
       throw new Error('play failed');
@@ -203,19 +219,32 @@ describe('playSound failures', () => {
 
     expect(() => audio.playSound('win')).not.toThrow();
     expect(() => audio.playSound('win')).not.toThrow();
+    await flushPromises();
+    process.off('unhandledRejection', onUnhandled);
+
+    expect(audio.playerFor('win')?.play).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(onUnhandled).not.toHaveBeenCalled();
+  });
+
+  it('does not throw when seekTo throws', async () => {
+    const audio = await setup();
+    audio.playerFor('coin')?.seekTo.mockImplementation(() => {
+      throw new Error('seek failed');
+    });
+
+    expect(() => audio.playSound('coin')).not.toThrow();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
-  it('handles a rejected rewind', async () => {
+  it('handles a rejected rewind and still plays', async () => {
     const onUnhandled = jest.fn();
     process.on('unhandledRejection', onUnhandled);
     const audio = await setup();
     audio.playerFor('invalid')?.seekTo.mockRejectedValue(new Error('seek failed'));
 
     expect(audio.playSound('invalid')).toBeUndefined();
-    await new Promise<void>((resolve) => {
-      setImmediate(resolve);
-    });
+    await flushPromises();
     process.off('unhandledRejection', onUnhandled);
 
     expect(audio.playerFor('invalid')?.play).toHaveBeenCalledTimes(1);

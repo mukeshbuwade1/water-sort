@@ -36,10 +36,23 @@ export function loadSoundEffects(): void {
 }
 
 /**
+ * Rewinds the player, then plays it once the rewind has settled (even if it failed). On iOS the
+ * native seek runs asynchronously, so a `play()` sent alongside it reaches a clip that has already
+ * ended first, finishes at once, and every other repeat stays silent. The chain never rejects.
+ */
+function rewindAndPlay(kind: SoundKind, player: AudioPlayer): void {
+  player
+    .seekTo(0)
+    .catch((error: unknown) => warnOnce(kind, `Could not rewind the "${kind}" sound`, error))
+    .then(() => player.play())
+    .catch((error: unknown) => warnOnce(kind, `Could not play the "${kind}" sound`, error));
+}
+
+/**
  * Plays one effect from its start, fire and forget, if the Sound setting (read now) allows it. A
  * sound asked for while it may not play is dropped, never queued. A replay of a kind that is still
- * playing restarts it. It never throws and never rejects: failures are silent apart from one
- * warning per kind.
+ * playing restarts it. It returns at once, never throws and never rejects: failures are silent
+ * apart from one warning per kind.
  *
  * It does not wait for `isLoaded`: on Android that turns false once a clip has ended, which would
  * silence every repeat.
@@ -55,10 +68,7 @@ export function playSound(kind: SoundKind): void {
     return;
   }
   try {
-    player.seekTo(0).catch((error: unknown) => {
-      warnOnce(kind, `Could not rewind the "${kind}" sound`, error);
-    });
-    player.play();
+    rewindAndPlay(kind, player);
   } catch (error: unknown) {
     warnOnce(kind, `Could not play the "${kind}" sound`, error);
   }
