@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { useScreenView } from '@/analytics';
 import { LeaderboardListRow } from '@/components/leaderboard/leaderboard-list-row';
 import { LeaderboardPodium } from '@/components/leaderboard/leaderboard-podium';
 import { YourRankBar } from '@/components/leaderboard/your-rank-bar';
@@ -22,6 +23,7 @@ export default function LeaderboardScreen() {
   const { width } = useWindowDimensions();
   const padding = useScreenPadding({ bottomInset: false });
   const { rows, playerRow, boardKey } = useLeaderboard();
+  useScreenView('leaderboard');
 
   return (
     <ScreenBackground>

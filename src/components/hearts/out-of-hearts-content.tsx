@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type RefObject, useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { logEvent } from '@/analytics';
 import { buyRefillAndAnnounce, RefillOffer } from '@/components/hearts/refill-offer';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
@@ -59,6 +60,22 @@ function useHeartsReadyAnnouncement(hasLife: boolean, refilledRef: RefObject<boo
 }
 
 /**
+ * Logs `out_of_hearts` once per mount. A Modal does not render its hidden children, so this content
+ * mounts, and logs, each time an OUT OF HEARTS panel opens.
+ */
+function useOutOfHeartsEvent() {
+  const hasLoggedRef = useRef(false);
+
+  useEffect(() => {
+    if (hasLoggedRef.current) {
+      return;
+    }
+    hasLoggedRef.current = true;
+    logEvent('out_of_hearts');
+  }, []);
+}
+
+/**
  * The body of the OUT OF HEARTS panel. With no hearts it shows the live countdown to the next one
  * and REFILL (always with its price; dimmed, with the balance under it, when the player is short).
  * Once a heart is back it offers PLAY or TRY AGAIN instead. A successful REFILL, or that button,
@@ -71,6 +88,7 @@ export function OutOfHeartsContent({ continueLabel, onContinue }: OutOfHeartsCon
   const refilledRef = useRef(false);
   const hasLife = lives >= LIVES_NEEDED_TO_PLAY;
   useHeartsReadyAnnouncement(hasLife, refilledRef);
+  useOutOfHeartsEvent();
 
   function refill() {
     actOnce(() => {

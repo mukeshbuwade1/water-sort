@@ -2,11 +2,7 @@
  * The game session: board, selection, move history, status and helper counts, driven by a pure
  * reducer. It holds no React, React Native or animation code, so every rule is unit-tested in Node.
  */
-import {
-  FREE_UNDOS_PER_ATTEMPT,
-  MAX_ADDED_BOTTLES_PER_ATTEMPT,
-  UNDO_COST_COINS,
-} from '@/constants/economy';
+import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import {
   type Bottles,
   type ColourId,
@@ -16,6 +12,7 @@ import {
   type Level,
   pour,
 } from '@/game';
+import { getRemoteSettings } from '@/remote-settings';
 
 export type SessionStatus = 'playing' | 'won' | 'stuck';
 
@@ -99,14 +96,14 @@ export function createSessionState(level: Level): SessionState {
   };
 }
 
-/** Free undos left in this attempt. */
+/** Free undos left in this attempt, out of the session's free undos (remote settings). */
 export function getFreeUndosLeft(undosUsed: number): number {
-  return Math.max(0, FREE_UNDOS_PER_ATTEMPT - undosUsed);
+  return Math.max(0, getRemoteSettings().freeUndosPerAttempt - undosUsed);
 }
 
-/** Coins the next undo costs: nothing while free undos are left. */
+/** Coins the next undo costs: nothing while free undos are left, then the session's undo price. */
 export function getUndoCost(undosUsed: number): number {
-  return getFreeUndosLeft(undosUsed) > 0 ? 0 : UNDO_COST_COINS;
+  return getFreeUndosLeft(undosUsed) > 0 ? 0 : getRemoteSettings().undoCostCoins;
 }
 
 /** There is a pour to take back, the level is not won and no pour is animating. */

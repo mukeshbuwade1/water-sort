@@ -1,10 +1,10 @@
-import { REFILL_LIVES_COST_COINS } from '@/constants/economy';
 import { addToBalance, spendFromBalance, transferPiggy } from '@/player/coins';
 import { normalizeDisplayName } from '@/player/display-name';
 import { getLivesStatus, giveLife, MAX_LIVES, takeLife } from '@/player/lives';
 import { applyLevelCompletion } from '@/player/progress';
 import { getPlayerSnapshot, updatePlayer } from '@/player/store';
 import { type PlayerData, type SettingKey } from '@/player/types';
+import { getRemoteSettings } from '@/remote-settings';
 
 /**
  * Everything that changes the player document. Each action applies a pure rule through
@@ -91,14 +91,15 @@ export function refillLives(): boolean {
 }
 
 /**
- * Buys a full set of hearts for `REFILL_LIVES_COST_COINS`. False, spending nothing, when hearts are
- * already full or the player cannot afford it. The only code that spends coins on hearts.
+ * Buys a full set of hearts for the session's refill price (remote settings). False, spending
+ * nothing, when hearts are already full or the player cannot afford it. The only code that spends
+ * coins on hearts.
  */
 export function buyLivesRefill(): boolean {
   if (getLivesStatus(getPlayerSnapshot(), Date.now()).nextLifeInMs === null) {
     return false;
   }
-  if (!spendCoins(REFILL_LIVES_COST_COINS)) {
+  if (!spendCoins(getRemoteSettings().refillLivesCostCoins)) {
     return false;
   }
   return refillLives();

@@ -1,6 +1,9 @@
 /**
- * The game economy: every coin price, free-use count and per-attempt limit lives here, so the
- * session rules, labels and spending all read the same numbers. Constants only.
+ * The game economy: every coin price, free-use count, per-attempt limit and ad timing lives here.
+ * Constants only. The tunable values (prices, rewards, free undos and ad timings) are the in-code
+ * defaults for `@/remote-settings`, and the game reads their live values there, through
+ * `getRemoteSettings()`. The per-attempt limit, the hearts needed to play and the star thresholds
+ * are not remote, and are read from here directly.
  */
 import type { Tier } from '@/game';
 
@@ -38,3 +41,15 @@ export const THREE_STAR_MAX_HELPER_USES = 0;
 
 /** Most helper uses in an attempt that still earn 2 stars; more earn 1. */
 export const TWO_STAR_MAX_HELPER_USES = 2;
+
+/** Levels between two interstitial ads (used by the AdMob feature). */
+export const INTERSTITIAL_EVERY_N_LEVELS = 3;
+
+/** The first level after which an interstitial ad may show (used by the AdMob feature). */
+export const FIRST_INTERSTITIAL_LEVEL = 6;
+
+/** Fewest seconds between two interstitial ads (used by the AdMob feature). */
+export const INTERSTITIAL_MIN_SECONDS = 180;
+
+/** How many times the reward a rewarded ad pays in total; 2 doubles it (used by the AdMob feature). */
+export const REWARDED_COIN_MULTIPLIER = 2;

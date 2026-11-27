@@ -1,15 +1,10 @@
 /**
  * How a level ends: stars, the coin reward, the NO MOVES LEFT options and the screen-reader text
- * for each result. Pure: no React or React Native, so every rule and string is unit-tested. Every
- * number comes from the economy module.
+ * for each result. Pure: no React or React Native, so every rule and string is unit-tested. Rewards
+ * and prices come from remote settings, read at the time of use; the star thresholds come from the
+ * economy module.
  */
-import {
-  ADD_BOTTLE_COST_COINS,
-  BONUS_LEVEL_EXTRA_COINS,
-  LEVEL_REWARD_COINS,
-  THREE_STAR_MAX_HELPER_USES,
-  TWO_STAR_MAX_HELPER_USES,
-} from '@/constants/economy';
+import { THREE_STAR_MAX_HELPER_USES, TWO_STAR_MAX_HELPER_USES } from '@/constants/economy';
 import { type Tier } from '@/game';
 import {
   addBottleAccessibilityLabel,
@@ -20,6 +15,7 @@ import {
 } from '@/game-ui/helper-bar-model';
 import { getUndoCost } from '@/game-ui/session';
 import { type StarRating } from '@/player/types';
+import { getRemoteSettings } from '@/remote-settings';
 import { groupThousands } from '@/utils/format';
 import { MAX_LEVEL } from '@/utils/level';
 
@@ -49,8 +45,9 @@ export function getStarRating(helperUses: number): StarRating {
 
 /** Coins for solving a level: its tier's reward, plus the bonus extra on a bonus level (Table R). */
 export function getLevelReward(level: { tier: Tier; isBonus: boolean }): number {
-  const reward = LEVEL_REWARD_COINS[level.tier];
-  return level.isBonus ? reward + BONUS_LEVEL_EXTRA_COINS : reward;
+  const { levelRewardCoins, bonusLevelExtraCoins } = getRemoteSettings();
+  const reward = levelRewardCoins[level.tier];
+  return level.isBonus ? reward + bonusLevelExtraCoins : reward;
 }
 
 /**
@@ -112,7 +109,7 @@ export function stuckAddBottleOption(input: {
     {
       badge: addBottleBadge(input.bottlesAdded),
       accessibilityLabel: addBottleAccessibilityLabel(input.bottlesAdded),
-      cost: ADD_BOTTLE_COST_COINS,
+      cost: getRemoteSettings().addBottleCostCoins,
     },
     input.canAddBottle,
     input.coins,

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
-import { ADD_BOTTLE_COST_COINS, MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
+import { helperKindParam, logEvent } from '@/analytics';
+import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import {
   addBottleAccessibilityLabel,
   addBottleBadge,
@@ -15,6 +16,7 @@ import {
 import { getUndoCost } from '@/game-ui/session';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { spendCoins } from '@/player/actions';
+import { getRemoteSettings } from '@/remote-settings';
 
 /** A helper bar button, ready to render. */
 export type HelperButtonModel = {
@@ -50,12 +52,22 @@ export type GameHelpers = {
   closePanel: () => void;
 };
 
+/** Logs a helper that applied, and the coins it cost when it cost any. */
+function logHelperUse(helper: PaidHelper, cost: number) {
+  const kind = helperKindParam(helper);
+  logEvent('helper_used', { kind, cost });
+  if (cost > 0) {
+    logEvent('coin_spend', { item: kind, amount: cost });
+  }
+}
+
 /**
  * The Undo, Reset and Add Bottle helpers for a session: which panel is open, and paying for each
  * helper. Coins are spent only through `spendCoins`, and only after the same check the reducer
  * makes has passed on the rendered session, so every charge matches exactly one applied action.
  * As a second guard, a session snapshot that has already applied a helper accepts no other: a
- * repeated press delivered before React re-renders can never charge twice.
+ * repeated press delivered before React re-renders can never charge twice. Each helper that
+ * applies is logged to analytics.
  */
 export function useGameHelpers(session: GameSession): GameHelpers {
   const [openPanel, setOpenPanel] = useState<HelperPanel | null>(null);
@@ -72,6 +84,11 @@ export function useGameHelpers(session: GameSession): GameHelpers {
     action();
   }
 
+  function applyReset() {
+    apply(session.reset);
+    logEvent('helper_used', { kind: helperKindParam('reset'), cost: 0 });
+  }
+
   function openCoinsPanel(helper: PaidHelper) {
     setCoinsHelper(helper);
     setOpenPanel('coins');
@@ -80,6 +97,7 @@ export function useGameHelpers(session: GameSession): GameHelpers {
   function buy(helper: PaidHelper, cost: number, action: () => void) {
     if (payForHelper(cost, spendCoins)) {
       apply(action);
+      logHelperUse(helper, cost);
     } else {
       openCoinsPanel(helper);
     }
@@ -93,7 +111,7 @@ export function useGameHelpers(session: GameSession): GameHelpers {
 
   function requestAddBottle() {
     if (session.canAddBottle && isFresh()) {
-      buy('addBottle', ADD_BOTTLE_COST_COINS, session.addBottle);
+      buy('addBottle', getRemoteSettings().addBottleCostCoins, session.addBottle);
     }
   }
 
@@ -104,14 +122,14 @@ export function useGameHelpers(session: GameSession): GameHelpers {
     if (session.needsResetConfirmation) {
       setOpenPanel('reset');
     } else {
-      apply(session.reset);
+      applyReset();
     }
   }
 
   function confirmReset() {
     setOpenPanel(null);
     if (session.canReset && isFresh()) {
-      apply(session.reset);
+      applyReset();
     }
   }
 

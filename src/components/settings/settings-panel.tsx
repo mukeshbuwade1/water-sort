@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { logEvent, settingValueParam } from '@/analytics';
 import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
@@ -86,6 +87,11 @@ export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPa
 }
 
 function SettingToggle({ toggle, isOn }: { toggle: ToggleDefinition; isOn: boolean }) {
+  function toggleAndLog() {
+    const isNowOn = toggleSetting(toggle.key);
+    logEvent('setting_changed', { key: toggle.key, value: settingValueParam(isNowOn) });
+  }
+
   return (
     <View style={styles.column}>
       <RoundIconButton
@@ -95,7 +101,7 @@ function SettingToggle({ toggle, isOn }: { toggle: ToggleDefinition; isOn: boole
         variant={isOn ? 'violet' : 'red'}
         badge={isOn ? 'ON' : 'OFF'}
         icon={isOn ? toggle.onIcon : toggle.offIcon}
-        onPress={() => toggleSetting(toggle.key)}
+        onPress={toggleAndLog}
       />
       {/* The switch already announces its name, so the caption is hidden from screen readers. */}
       <GameText

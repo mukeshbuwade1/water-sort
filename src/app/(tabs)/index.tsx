@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { useScreenView } from '@/analytics';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
 import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
@@ -40,6 +41,7 @@ export default function HomeScreen() {
   const columnPadding = useScreenPadding({ bottomInset: false });
   const currentLevel = useCurrentLevel();
   const [panels, setPanels] = useState<HomePanels>(NO_PANEL);
+  useScreenView('home');
 
   // A level the player had no hearts for asks for OUT OF HEARTS; it opens shortly after Home gains
   // focus, unless Home loses focus first or another panel is already open.

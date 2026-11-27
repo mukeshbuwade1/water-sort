@@ -1,0 +1,20 @@
+/**
+ * Analytics: typed Firebase Analytics events and screen views, sent in the background with no
+ * personal data. With native Firebase off (Expo Go, no `google-services.json`, iOS or web) every
+ * call does nothing.
+ */
+export { logEvent, logScreenView } from '@/analytics/analytics';
+export {
+  type AnalyticsEventArgs,
+  type AnalyticsEventName,
+  type AnalyticsEvents,
+  type AnalyticsScreen,
+  type CoinSpendItem,
+  failReasonParam,
+  type FailReasonParam,
+  helperKindParam,
+  type HelperKindParam,
+  settingValueParam,
+  type SettingValueParam,
+} from '@/analytics/events';
+export { useScreenView } from '@/analytics/use-screen-view';

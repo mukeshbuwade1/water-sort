@@ -12,6 +12,7 @@ import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { startPlayerHydration } from '@/player/store';
+import { startRemoteSettings } from '@/remote-settings/start';
 
 /** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
 export const unstable_settings = { anchor: '(tabs)' };
@@ -20,6 +21,8 @@ SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
 );
 startPlayerHydration();
+// Remote settings load in the background; nothing waits on them.
+startRemoteSettings();
 
 /** The game draws the same in light and dark mode, so navigation always uses one dark theme. */
 const NAVIGATION_THEME: Theme = {

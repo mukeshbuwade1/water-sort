@@ -13,6 +13,7 @@ import { POUR_DURATION_MS } from '@/game-ui/constants';
 import { useBoardFeedback } from '@/game-ui/use-board-feedback';
 import { useGameHelpers } from '@/game-ui/use-game-helpers';
 import { useGameSession } from '@/game-ui/use-game-session';
+import { useLevelAnalytics } from '@/game-ui/use-level-analytics';
 import { useLevelOutcome } from '@/game-ui/use-level-outcome';
 import { useLevelTimer } from '@/game-ui/use-level-timer';
 import { useResultSounds } from '@/game-ui/use-result-sounds';
@@ -42,7 +43,8 @@ type PlayAreaProps = {
  * The playing part of the game screen: the header (with the countdown on timed levels), the board
  * with the helper bar under it, the helper panels and the outcome layer. It runs the session, its
  * helpers, the outcome and the countdown, and plays haptics, sounds and announcements for each
- * event, and the win and fail sounds. It carries out the Settings panel's REPLAY (through `ref`).
+ * event, and the win and fail sounds, and logs the level's analytics. It carries out the Settings
+ * panel's REPLAY (through `ref`).
  * With Reduce Motion on, pours apply instantly and never lock input. One instance is one session: a
  * retry remounts it.
  */
@@ -69,6 +71,7 @@ export function PlayArea({
     onHome,
     onContinue,
   });
+  useLevelAnalytics({ level, session, outcome });
   const { replay, isReplayPending } = useSettingsReplay({
     session,
     helpers,

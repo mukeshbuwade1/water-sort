@@ -1,0 +1,51 @@
+import { logEvent, logScreenView } from '@/analytics';
+
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+
+/**
+ * Compile-time checks (T6): `tsc` fails if a valid call stops compiling, or if an invalid one
+ * compiles (an unused `@ts-expect-error` is an error). Called only from the runtime test below.
+ */
+function typeChecks() {
+  // @ts-expect-error unknown event name
+  logEvent('level_skip', { level: 1 });
+  // @ts-expect-error missing parameter: level_start needs a tier
+  logEvent('level_start', { level: 1 });
+  // @ts-expect-error extra parameter: no event takes a uid
+  logEvent('level_start', { level: 1, tier: 'easy', uid: 'abc' });
+  // @ts-expect-error mistyped parameter: tier must be easy, medium, hard or pro
+  logEvent('level_start', { level: 1, tier: 'expert' });
+  // @ts-expect-error out_of_hearts takes no parameters
+  logEvent('out_of_hearts', {});
+  // @ts-expect-error unknown screen
+  logScreenView('settings');
+}
+
+/** All 8 events and every screen, called validly. */
+function validCalls() {
+  logEvent('level_start', { level: 1, tier: 'easy' });
+  logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
+  logEvent('level_fail', { level: 20, reason: 'gave_up' });
+  logEvent('helper_used', { kind: 'add_bottle', cost: 100 });
+  logEvent('out_of_hearts');
+  logEvent('hearts_refill');
+  logEvent('coin_spend', { item: 'refill', amount: 150 });
+  logEvent('setting_changed', { key: 'music', value: 'off' });
+  logScreenView('home');
+  logScreenView('shop');
+  logScreenView('leaderboard');
+  logScreenView('game');
+}
+
+describe('the analytics API types (T6)', () => {
+  it('has the compile-time cases', () => {
+    expect(typeChecks).toBeInstanceOf(Function);
+  });
+
+  it('runs every valid call without throwing (native Firebase is off in Jest)', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(validCalls).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
