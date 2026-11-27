@@ -4,6 +4,7 @@ import { type Ref } from 'react';
 import { Pressable, type PressableInstance, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { playSound } from '@/audio';
 import { GameText } from '@/components/ui/game-text';
 import { type IconName } from '@/components/ui/round-icon-button';
 import { GameColors, Gradients, Opacity, Radius, Shadows, Spacing } from '@/constants/theme';
@@ -27,7 +28,10 @@ type PillButtonProps = {
 const LIP_HEIGHT = 4;
 const ICON_SIZE = { md: 22, lg: 30 } as const;
 
-/** Chunky gradient pill button with a darker bottom lip, for primary game actions. */
+/**
+ * Chunky gradient pill button with a darker bottom lip, for primary game actions. Every press plays
+ * the tap sound, right after `onPress`.
+ */
 export function PillButton({
   label,
   onPress,
@@ -53,7 +57,10 @@ export function PillButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        onPress();
+        playSound('tap');
+      }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       style={[

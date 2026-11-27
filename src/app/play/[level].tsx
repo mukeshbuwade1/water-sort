@@ -1,9 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LevelBoard } from '@/components/game/level-board';
-import { SettingsPanel } from '@/components/settings/settings-panel';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Spacing } from '@/constants/theme';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
@@ -69,7 +68,6 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
 
 function LevelScreen({ level }: { level: number }) {
   const padding = useScreenPadding({ bottomInset: true });
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   return (
     <ScreenBackground>
@@ -77,14 +75,10 @@ function LevelScreen({ level }: { level: number }) {
         <LevelBoard
           key={level}
           level={level}
-          isSettingsOpen={isSettingsOpen}
-          onOpenSettings={() => setIsSettingsOpen(true)}
           onHome={goHome}
           onContinue={() => continueAfter(level)}
         />
       </View>
-
-      <SettingsPanel visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </ScreenBackground>
   );
 }

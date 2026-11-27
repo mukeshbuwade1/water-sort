@@ -8,6 +8,7 @@ import { CoinIcon } from '@/components/ui/coin-icon';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
 import { GameColors, Motion, Spacing } from '@/constants/theme';
+import { REWARD_REVEAL_DELAY_MS } from '@/game-ui/constants';
 import {
   continueAccessibilityLabel,
   rewardAccessibilityLabel,
@@ -45,9 +46,8 @@ const PILE_COIN_SIZE = 32;
 const PILE_ROW_OVERLAP = 12;
 const PILE_COIN_OVERLAP = 8;
 
-/** The coin pile and reward rise this far into place, after `REWARD_DELAY_MS`. */
+/** The coin pile and reward rise this far into place, after `REWARD_REVEAL_DELAY_MS`. */
 const REWARD_RISE = 16;
-const REWARD_DELAY_MS = 300;
 
 /**
  * COMPLETED!: the title, 1 to 3 stars, a decorative coin pile with the reward, and CONTINUE, on a
@@ -67,7 +67,7 @@ export function CompletedOverlay({
   useResultFocus(continueRef, reduceMotion, onShown);
   const rewardEntrance = useEntrance({
     reduceMotion,
-    delayMs: REWARD_DELAY_MS,
+    delayMs: REWARD_REVEAL_DELAY_MS,
     durationMs: Motion.overlayRiseMs,
     riseFrom: REWARD_RISE,
   });
