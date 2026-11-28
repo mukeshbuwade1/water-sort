@@ -2,6 +2,7 @@
  * The analytics events (Table E) and their parameters. Every parameter is a number or one of a few
  * fixed strings: never a display name, a uid or other free-form text.
  */
+import type { ShopProductId } from '@/constants/shop';
 import type { Tier } from '@/game';
 import type { PaidHelper } from '@/game-ui/helper-bar-model';
 import type { FailReason } from '@/game-ui/level-outcome';
@@ -25,6 +26,12 @@ export type AdStageParam = 'load' | 'show';
 
 export type AdFailReasonParam = 'no_fill' | 'network' | 'other';
 
+/** A Shop product: one of the fixed Google Play product ids. */
+export type ShopProductParam = ShopProductId;
+
+export type PurchaseFailReasonParam =
+  'cancelled' | 'already_owned' | 'network' | 'unavailable' | 'verification' | 'other';
+
 /** Each event's parameters, all required; `null` for an event that takes none. */
 export type AnalyticsEvents = {
   level_start: { level: number; tier: Tier };
@@ -45,6 +52,9 @@ export type AnalyticsEvents = {
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
   /** `amount`: the coins for `double_coins`, 1 heart for `free_heart`. */
   ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
+  purchase_started: { product: ShopProductParam };
+  purchase_completed: { product: ShopProductParam };
+  purchase_failed: { product: ShopProductParam; reason: PurchaseFailReasonParam };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

@@ -4,7 +4,6 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useScreenView } from '@/analytics';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
-import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
 import { ProfilePanel } from '@/components/profile/profile-panel';
 import { SettingsPanel } from '@/components/settings/settings-panel';
@@ -16,7 +15,7 @@ import { Layout, Spacing, Typography } from '@/constants/theme';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
-import { useCurrentLevel } from '@/hooks/use-player';
+import { useCurrentLevel, useNoAds } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
 import { getPlayerSnapshot } from '@/player/store';
 
@@ -24,7 +23,7 @@ import { getPlayerSnapshot } from '@/player/store';
 const PLAY_MAX_WIDTH = 300;
 
 /** Home's panels; at most one is open. */
-type HomePanel = 'comingSoon' | 'settings' | 'hearts' | 'profile';
+type HomePanel = 'settings' | 'hearts' | 'profile';
 
 /**
  * The open panel, and the hearts panel's mode. They share one value so the out-of-hearts request
@@ -40,6 +39,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const columnPadding = useScreenPadding({ bottomInset: false });
   const currentLevel = useCurrentLevel();
+  const noAds = useNoAds();
   const [panels, setPanels] = useState<HomePanels>(NO_PANEL);
   useScreenView('home');
 
@@ -104,15 +104,18 @@ export default function HomeScreen() {
           onSettings={() => openPanel('settings')}
         />
 
-        <View style={styles.offerRow}>
-          <RoundIconButton
-            size="lg"
-            icon="advertisements-off"
-            badge="NO ADS"
-            accessibilityLabel="No ads"
-            onPress={() => openPanel('comingSoon')}
-          />
-        </View>
+        {/* The NO ADS offer leads to the Shop; once No Ads is owned there is nothing to offer. */}
+        {noAds ? null : (
+          <View style={styles.offerRow}>
+            <RoundIconButton
+              size="lg"
+              icon="advertisements-off"
+              badge="NO ADS"
+              accessibilityLabel="No ads"
+              onPress={() => router.navigate('/shop')}
+            />
+          </View>
+        )}
 
         <View style={styles.titleArea}>
           <View accessible accessibilityRole="header" accessibilityLabel="Water Sort: Liquid Color">
@@ -136,11 +139,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <ComingSoonPanel
-        feature="noAds"
-        visible={panels.open === 'comingSoon'}
-        onClose={closePanel}
-      />
       <ProfilePanel visible={panels.open === 'profile'} onClose={closePanel} />
       <SettingsPanel visible={panels.open === 'settings'} onClose={closePanel} />
       <HeartsPanel

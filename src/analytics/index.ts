@@ -19,8 +19,10 @@ export {
   type FailReasonParam,
   helperKindParam,
   type HelperKindParam,
+  type PurchaseFailReasonParam,
   type RewardedPlacementParam,
   settingValueParam,
   type SettingValueParam,
+  type ShopProductParam,
 } from '@/analytics/events';
 export { useScreenView } from '@/analytics/use-screen-view';

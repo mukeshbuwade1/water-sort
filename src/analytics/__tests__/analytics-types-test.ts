@@ -23,9 +23,13 @@ function typeChecks() {
   logEvent('ad_shown', { format: 'native', placement: 'game_banner' });
   // @ts-expect-error amount must be a number, not a string
   logEvent('ad_reward_earned', { placement: 'double_coins', amount: '10' });
+  // @ts-expect-error unknown product: only the Shop's product ids
+  logEvent('purchase_started', { product: 'coins_100' });
+  // @ts-expect-error unknown purchase failure reason
+  logEvent('purchase_failed', { product: 'no_ads', reason: 'refunded' });
 }
 
-/** All 11 events and every screen, called validly. */
+/** All 14 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -42,6 +46,10 @@ function validCalls() {
   logEvent('ad_failed', { format: 'banner', stage: 'load', reason: 'network' });
   logEvent('ad_reward_earned', { placement: 'double_coins', amount: 10 });
   logEvent('ad_reward_earned', { placement: 'free_heart', amount: 1 });
+  logEvent('purchase_started', { product: 'coins_500' });
+  logEvent('purchase_completed', { product: 'no_ads' });
+  logEvent('purchase_failed', { product: 'coins_6500', reason: 'already_owned' });
+  logEvent('purchase_failed', { product: 'coins_1200', reason: 'verification' });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');
