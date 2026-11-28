@@ -21,7 +21,7 @@ export const SHOP_WARNINGS = {
   /** SH6: writing a granted token failed; detail: `write`. */
   recordWriteFailed:
     'A purchase record could not be saved, so the purchase was not granted; it will be retried.',
-  /** SH7: `finishTransaction` failed; detail: the error code or `unknown`. */
+  /** SH7: `finishTransaction` failed or timed out; detail: the error code, `timeout` or `unknown`. */
   finishFailed:
     'A purchase could not be finished with Google Play; it will be retried the next time the Shop is shown.',
   /** SH8: a purchase was ignored; detail: `unknownProduct`, `notPurchased`, `missingToken` or `wrongPackage`. */

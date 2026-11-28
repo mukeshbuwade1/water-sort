@@ -8,12 +8,15 @@ export type PurchaseVerdict =
 
 /**
  * Decides whether a purchase may be granted. It runs before anything is granted, recorded or
- * finished, and a purchase it rejects is never finished, so Google refunds it after 3 days.
+ * finished, and again before No Ads is re-applied for a token granted before. A purchase it rejects
+ * is never finished, so Google refunds it after 3 days.
  *
  * This is the seam for plan feature 18 (server verification, `docs/launch-todo.md` section 7):
  * its body is replaced with a call to the verifying Cloud Function, without changing callers,
- * which is why it is `async`. For now it checks on the device only, in this order: a Shop product,
- * purchased (not pending), a valid purchase token, and this app's package (or none reported).
+ * which is why it is `async`. The server must also confirm the token was bought as the reported
+ * product, since the stored tokens do not record it. For now it checks on the device only, in this
+ * order: a Shop product, purchased (not pending), a valid purchase token, and this app's package (or
+ * none reported).
  */
 export async function verifyPurchase(purchase: StorePurchase): Promise<PurchaseVerdict> {
   if (!isShopProductId(purchase.productId)) {

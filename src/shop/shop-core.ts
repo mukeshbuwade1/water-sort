@@ -3,17 +3,17 @@ import { type GrantedTokenSet } from '@/shop/granted-token-set';
 import { type GrantedTokensRead } from '@/shop/granted-tokens';
 import { type PurchaseDeps } from '@/shop/purchase-processor';
 import { createShopStore, withoutPending, withPending } from '@/shop/shop-store';
-import { callSafely, type Timers } from '@/shop/store-calls';
+import { callSafely } from '@/shop/store-calls';
 import { type NativeStoreIap, type StoreIapLoad } from '@/shop/types';
 import { SHOP_WARNINGS, type ShopWarning } from '@/shop/warnings';
 
-export type ShopControllerDeps = PurchaseDeps &
-  Timers & {
-    load: () => StoreIapLoad;
-    readGrantedTokens: () => Promise<GrantedTokensRead>;
-    isNoAds: () => boolean;
-    warn: (message: string, detail: string) => void;
-  };
+/** `PurchaseDeps` includes the timers the store timeouts and the purchase lock use. */
+export type ShopControllerDeps = PurchaseDeps & {
+  load: () => StoreIapLoad;
+  readGrantedTokens: () => Promise<GrantedTokensRead>;
+  isNoAds: () => boolean;
+  warn: (message: string, detail: string) => void;
+};
 
 /**
  * What the connection and the purchases parts of the controller share: the state store, the

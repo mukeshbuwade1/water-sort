@@ -8,6 +8,9 @@ import { PillButton } from '@/components/ui/pill-button';
 import { Spacing, Typography } from '@/constants/theme';
 import { type CoinPackView } from '@/game-ui/shop-model';
 
+/** How far "Purchase pending" may shrink to stay on one line in a narrow card or at large text. */
+const STATUS_MIN_FONT_SCALE = 0.6;
+
 type CoinPackCardProps = {
   view: CoinPackView;
   onBuy: () => void;
@@ -27,7 +30,13 @@ export function CoinPackCard({ view, onBuy }: CoinPackCardProps) {
       <GameText variant="heading" tone="dark" numberOfLines={1} adjustsFontSizeToFit>
         {amountText}
       </GameText>
-      <GameText variant="label" tone="dark" numberOfLines={1} style={styles.status}>
+      <GameText
+        variant="label"
+        tone="dark"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={STATUS_MIN_FONT_SCALE}
+        style={styles.status}>
         {statusText ?? ''}
       </GameText>
       <View style={styles.button}>

@@ -15,7 +15,7 @@ import { Layout, Spacing, Typography } from '@/constants/theme';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
-import { useCurrentLevel } from '@/hooks/use-player';
+import { useCurrentLevel, useNoAds } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
 import { getPlayerSnapshot } from '@/player/store';
 
@@ -39,6 +39,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const columnPadding = useScreenPadding({ bottomInset: false });
   const currentLevel = useCurrentLevel();
+  const noAds = useNoAds();
   const [panels, setPanels] = useState<HomePanels>(NO_PANEL);
   useScreenView('home');
 
@@ -103,15 +104,18 @@ export default function HomeScreen() {
           onSettings={() => openPanel('settings')}
         />
 
-        <View style={styles.offerRow}>
-          <RoundIconButton
-            size="lg"
-            icon="advertisements-off"
-            badge="NO ADS"
-            accessibilityLabel="No ads"
-            onPress={() => router.navigate('/shop')}
-          />
-        </View>
+        {/* The NO ADS offer leads to the Shop; once No Ads is owned there is nothing to offer. */}
+        {noAds ? null : (
+          <View style={styles.offerRow}>
+            <RoundIconButton
+              size="lg"
+              icon="advertisements-off"
+              badge="NO ADS"
+              accessibilityLabel="No ads"
+              onPress={() => router.navigate('/shop')}
+            />
+          </View>
+        )}
 
         <View style={styles.titleArea}>
           <View accessible accessibilityRole="header" accessibilityLabel="Water Sort: Liquid Color">

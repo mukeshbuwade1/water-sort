@@ -192,7 +192,8 @@ The Shop sells four coin packs and No Ads through Google Play Billing, on Androi
 
 - [ ] Write a Cloud Function (it needs the Blaze plan) that verifies each Google Play purchase with the Google Play Developer API (`purchases.products.get`). It uses a service account that has access in Play Console.
 - [ ] Record entitlements (`no_ads`) and granted coins per purchase token in a Firestore collection that clients cannot write to, so each token grants once.
-- [ ] Make the app's purchase flow call the function before granting anything: replace the body of `verifyPurchase` in `src/shop/verify-purchase.ts` with the server call. It already runs before anything is granted or finished, so its callers do not change.
+- [ ] Make the app's purchase flow call the function before granting anything: replace the body of `verifyPurchase` in `src/shop/verify-purchase.ts` with the server call. It already runs before anything is granted or finished, and again before No Ads is turned back on for a purchase granted before, so its callers do not change.
+- [ ] Have the function confirm that the purchase token was bought as the product the app reports (the product in the Play API response must match). The app's saved list of granted tokens does not record which product each was for, so this check is what stops an old coin-pack purchase from being replayed as No Ads.
 - [ ] Later: handle refunds and revocations with the Voided Purchases API or real-time developer notifications.
 - [ ] Keep the service-account key only in the Function's secret storage, never in the app, the repo or an `EXPO_PUBLIC_` variable.
 
