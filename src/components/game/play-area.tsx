@@ -2,6 +2,7 @@ import { type Ref, useImperativeHandle } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { useIsFullScreenAdShowing } from '@/ads';
 import { GameBoard } from '@/components/game/game-board';
 import { HelperBar } from '@/components/game/helper-bar';
 import { NotEnoughCoinsPanel, ResetConfirmPanel } from '@/components/game/helper-panels';
@@ -84,12 +85,18 @@ export function PlayArea({
     isRevealed: outcome.isRevealed,
     coins: outcome.won?.coins ?? 0,
   });
+  const isFullScreenAdShowing = useIsFullScreenAdShowing();
   const timer = useLevelTimer({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
-    // Held from a REPLAY press until RESET LEVEL closes, with no running frame in between.
+    // Held from a REPLAY press until RESET LEVEL closes, with no running frame in between, and
+    // while an interstitial or rewarded ad covers the screen.
     isPanelOpen:
-      isSettingsOpen || isReplayPending || helpers.openPanel !== null || outcome.isLayerOpen,
+      isSettingsOpen ||
+      isReplayPending ||
+      helpers.openPanel !== null ||
+      outcome.isLayerOpen ||
+      isFullScreenAdShowing,
     onExpire: () => outcome.fail('timeout'),
   });
   const { slot } = helpers;

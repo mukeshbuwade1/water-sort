@@ -15,6 +15,16 @@ export type FailReasonParam = 'gave_up' | 'timeout';
 
 export type SettingValueParam = 'on' | 'off';
 
+export type AdFormatParam = 'banner' | 'interstitial' | 'rewarded';
+
+export type AdPlacementParam = 'game_banner' | 'level_complete' | 'double_coins' | 'free_heart';
+
+export type RewardedPlacementParam = 'double_coins' | 'free_heart';
+
+export type AdStageParam = 'load' | 'show';
+
+export type AdFailReasonParam = 'no_fill' | 'network' | 'other';
+
 /** Each event's parameters, all required; `null` for an event that takes none. */
 export type AnalyticsEvents = {
   level_start: { level: number; tier: Tier };
@@ -31,6 +41,10 @@ export type AnalyticsEvents = {
   hearts_refill: null;
   coin_spend: { item: CoinSpendItem; amount: number };
   setting_changed: { key: SettingKey; value: SettingValueParam };
+  ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
+  ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
+  /** `amount`: the coins for `double_coins`, 1 heart for `free_heart`. */
+  ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
@@ -53,6 +67,14 @@ const HELPER_KIND_PARAMS = {
   reset: 'reset',
 } as const satisfies Record<PaidHelper | 'reset', HelperKindParam>;
 
+/** The ad error reasons that are not `other` (Table E). */
+const AD_FAIL_REASON_PARAMS: ReadonlyMap<string, AdFailReasonParam> = new Map([
+  ['no-fill', 'no_fill'],
+  ['mediation-no-fill', 'no_fill'],
+  ['network-error', 'network'],
+  ['timeout', 'network'],
+]);
+
 /** `gaveUp` is sent as `gave_up`; `timeout` stays `timeout`. */
 export function failReasonParam(reason: FailReason): FailReasonParam {
   return FAIL_REASON_PARAMS[reason];
@@ -68,4 +90,12 @@ export function helperKindParam<H extends PaidHelper | 'reset'>(
 /** A setting's new value. */
 export function settingValueParam(isOn: boolean): SettingValueParam {
   return isOn ? 'on' : 'off';
+}
+
+/**
+ * The ads package's error `reason` as a fixed parameter: no fill, a network problem, or `other` for
+ * anything else (or no reason). Never the error's message.
+ */
+export function adFailReasonParam(reason: string | undefined): AdFailReasonParam {
+  return (reason === undefined ? undefined : AD_FAIL_REASON_PARAMS.get(reason)) ?? 'other';
 }

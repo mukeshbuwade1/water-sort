@@ -16,6 +16,8 @@ describe('canPlayEffect (Table G)', () => {
 });
 
 describe('shouldPlayMusic (Table G)', () => {
+  const noAd = { isFullScreenAdShowing: false };
+
   it.each([
     { isPlayerReady: true, music: true, isAppActive: true, isAudioReady: true, expected: true },
     { isPlayerReady: true, music: false, isAppActive: true, isAudioReady: true, expected: false },
@@ -32,7 +34,19 @@ describe('shouldPlayMusic (Table G)', () => {
   ])(
     'isPlayerReady $isPlayerReady, music $music, isAppActive $isAppActive, isAudioReady $isAudioReady: $expected',
     ({ expected, ...input }) => {
-      expect(shouldPlayMusic(input)).toBe(expected);
+      expect(shouldPlayMusic({ ...input, ...noAd })).toBe(expected);
     },
   );
+
+  it('is false while a full-screen ad shows, even when every other input is true (T11)', () => {
+    expect(
+      shouldPlayMusic({
+        isPlayerReady: true,
+        music: true,
+        isAppActive: true,
+        isAudioReady: true,
+        isFullScreenAdShowing: true,
+      }),
+    ).toBe(false);
+  });
 });

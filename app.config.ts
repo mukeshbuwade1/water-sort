@@ -6,11 +6,26 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const GOOGLE_SERVICES_FILE = './google-services.json';
 
 /**
- * Google's documented sample AdMob app ID. `react-native-google-mobile-ads` is autolinked into the
- * development build, and the Google Mobile Ads SDK crashes at launch without an Android app ID.
- * The AdMob feature finishes the setup: the real app ID and consent.
+ * Google's documented sample AdMob app ID, used until the real app ID is supplied in
+ * `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID`. The Google Mobile Ads SDK crashes at launch without an Android
+ * app ID, so a missing or malformed value falls back to this one.
  */
-const ADMOB_SAMPLE_ANDROID_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
+export const ADMOB_SAMPLE_ANDROID_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
+
+/** An AdMob app ID: `ca-app-pub-`, 16 digits, `~`, 10 digits. */
+const ADMOB_APP_ID_PATTERN = /^ca-app-pub-[0-9]{16}~[0-9]{10}$/;
+
+const INVALID_ADMOB_APP_ID_WARNING =
+  "EXPO_PUBLIC_ADMOB_ANDROID_APP_ID is not a valid AdMob app ID (ca-app-pub-<16 digits>~<10 digits>); using Google's sample app ID.";
+
+/**
+ * The AdMob Android app ID for the build: `raw`, trimmed, when it is a valid AdMob app ID, and
+ * Google's sample app ID otherwise (undefined, empty, whitespace or malformed).
+ */
+export function resolveAdmobAndroidAppId(raw: string | undefined): string {
+  const trimmed = raw?.trim() ?? '';
+  return ADMOB_APP_ID_PATTERN.test(trimmed) ? trimmed : ADMOB_SAMPLE_ANDROID_APP_ID;
+}
 
 /**
  * The whole app config. React Native Firebase is configured only when `google-services.json`
@@ -19,8 +34,10 @@ const ADMOB_SAMPLE_ANDROID_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
  */
 export function createAppConfig({
   hasGoogleServicesFile,
+  admobAndroidAppId,
 }: {
   hasGoogleServicesFile: boolean;
+  admobAndroidAppId: string;
 }): ExpoConfig {
   return {
     name: 'Water Sort: Liquid Color',
@@ -58,7 +75,11 @@ export function createAppConfig({
           imageWidth: 76,
         },
       ],
-      ['react-native-google-mobile-ads', { androidAppId: ADMOB_SAMPLE_ANDROID_APP_ID }],
+      [
+        'react-native-google-mobile-ads',
+        // App measurement waits for `initialize()`, which the app calls only once consent allows ads.
+        { androidAppId: admobAndroidAppId, delayAppMeasurementInit: true },
+      ],
       ...(hasGoogleServicesFile ? ['@react-native-firebase/app'] : []),
     ],
     experiments: {
@@ -68,5 +89,14 @@ export function createAppConfig({
   };
 }
 
-export default ({ projectRoot }: ConfigContext): ExpoConfig =>
-  createAppConfig({ hasGoogleServicesFile: existsSync(`${projectRoot}/google-services.json`) });
+export default ({ projectRoot }: ConfigContext): ExpoConfig => {
+  const rawAdmobAppId = process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID;
+  const trimmedAdmobAppId = rawAdmobAppId?.trim() ?? '';
+  if (trimmedAdmobAppId !== '' && !ADMOB_APP_ID_PATTERN.test(trimmedAdmobAppId)) {
+    console.warn(INVALID_ADMOB_APP_ID_WARNING);
+  }
+  return createAppConfig({
+    hasGoogleServicesFile: existsSync(`${projectRoot}/google-services.json`),
+    admobAndroidAppId: resolveAdmobAndroidAppId(rawAdmobAppId),
+  });
+};

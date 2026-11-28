@@ -60,22 +60,25 @@ Every player is an anonymous guest. Progress is lost on reinstall, on clearing t
   adb shell setprop debug.firebase.analytics.app .none.
   ```
 
-- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key` and `value`.
+- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement` and `stage`.
 - [ ] Decide on Google consent mode for EEA and UK users, together with the AdMob consent (section 5).
 
 The events the game logs (no event carries a display name, a uid or any free text, and no user ID or user property is set):
 
-| Event                         | Params (all required)                                                                                              | Logged when                                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `level_start`                 | `level`: integer 1-9999; `tier`: `'easy' \| 'medium' \| 'hard' \| 'pro'`                                           | Once per play-area mount (a generated level appears). Not on Reset or REPLAY, and not on a redirected level.                                                      |
-| `level_complete`              | `level`; `stars`: 1-3; `coins`: integer >= 0 (0 on a replay); `helper_uses`: integer >= 0; `seconds`: integer >= 0 | Once, when the level is won                                                                                                                                       |
-| `level_fail`                  | `level`; `reason`: `'gave_up' \| 'timeout'`                                                                        | Once, when the level fails (GIVE UP, or the countdown ends)                                                                                                       |
-| `helper_used`                 | `kind`: `'undo' \| 'add_bottle' \| 'reset'`; `cost`: integer >= 0 (coins charged; 0 for a free undo and for reset) | Each time a helper actually applies, including from NO MOVES LEFT and Settings REPLAY. Not when blocked for lack of coins, and not when RESET LEVEL is cancelled. |
-| `out_of_hearts`               | none                                                                                                               | Each time an OUT OF HEARTS panel opens (Home PLAY or hearts pill with no hearts, the redirect from a level with no hearts, game-screen TRY AGAIN with no hearts)  |
-| `hearts_refill`               | none                                                                                                               | Each successful REFILL purchase                                                                                                                                   |
-| `coin_spend`                  | `item`: `'undo' \| 'add_bottle' \| 'refill'`; `amount`: integer >= 1                                               | Each time coins are actually spent                                                                                                                                |
-| `setting_changed`             | `key`: `'sound' \| 'music' \| 'vibration'`; `value`: `'on' \| 'off'`                                               | Each switch press in a Settings panel (Home or game)                                                                                                              |
-| screen view (`logScreenView`) | `screen_name` = `screen_class` = `'home' \| 'shop' \| 'leaderboard' \| 'game'`                                     | Each time the screen gains focus                                                                                                                                  |
+| Event                         | Params (all required)                                                                                                                    | Logged when                                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level_start`                 | `level`: integer 1-9999; `tier`: `'easy' \| 'medium' \| 'hard' \| 'pro'`                                                                 | Once per play-area mount (a generated level appears). Not on Reset or REPLAY, and not on a redirected level.                                                      |
+| `level_complete`              | `level`; `stars`: 1-3; `coins`: integer >= 0 (0 on a replay); `helper_uses`: integer >= 0; `seconds`: integer >= 0                       | Once, when the level is won                                                                                                                                       |
+| `level_fail`                  | `level`; `reason`: `'gave_up' \| 'timeout'`                                                                                              | Once, when the level fails (GIVE UP, or the countdown ends)                                                                                                       |
+| `helper_used`                 | `kind`: `'undo' \| 'add_bottle' \| 'reset'`; `cost`: integer >= 0 (coins charged; 0 for a free undo and for reset)                       | Each time a helper actually applies, including from NO MOVES LEFT and Settings REPLAY. Not when blocked for lack of coins, and not when RESET LEVEL is cancelled. |
+| `out_of_hearts`               | none                                                                                                                                     | Each time an OUT OF HEARTS panel opens (Home PLAY or hearts pill with no hearts, the redirect from a level with no hearts, game-screen TRY AGAIN with no hearts)  |
+| `hearts_refill`               | none                                                                                                                                     | Each successful REFILL purchase                                                                                                                                   |
+| `coin_spend`                  | `item`: `'undo' \| 'add_bottle' \| 'refill'`; `amount`: integer >= 1                                                                     | Each time coins are actually spent                                                                                                                                |
+| `setting_changed`             | `key`: `'sound' \| 'music' \| 'vibration'`; `value`: `'on' \| 'off'`                                                                     | Each switch press in a Settings panel (Home or game)                                                                                                              |
+| `ad_shown`                    | `format`: `'banner' \| 'interstitial' \| 'rewarded'`; `placement`: `'game_banner' \| 'level_complete' \| 'double_coins' \| 'free_heart'` | Banner: the first load in each game-screen mount (refreshes log nothing more). Interstitial and rewarded: when the ad opens.                                      |
+| `ad_failed`                   | `format`; `stage`: `'load' \| 'show'`; `reason`: `'no_fill' \| 'network' \| 'other'`                                                     | Every failed load (for the banner, at most once per game-screen mount). Every failed show: `show()` rejecting, an error while showing, or no open within 2 s.     |
+| `ad_reward_earned`            | `placement`: `'double_coins' \| 'free_heart'`; `amount`: integer >= 1 (coins for `double_coins`, 1 heart for `free_heart`)               | The first reward of each rewarded ad shown                                                                                                                        |
+| screen view (`logScreenView`) | `screen_name` = `screen_class` = `'home' \| 'shop' \| 'leaderboard' \| 'game'`                                                           | Each time the screen gains focus                                                                                                                                  |
 
 ## 4. Remote Config
 
@@ -101,7 +104,55 @@ The events the game logs (no event carries a display name, a uid or any free tex
 
 ## 5. AdMob
 
-- [ ] The AdMob feature fills in this section. The sample app ID in `app.config.ts` (`ca-app-pub-3940256099942544~3347511713`) must be replaced with the real AdMob app ID before release.
+The game shows a banner on the game screen, paced interstitials after COMPLETED! and two rewarded offers (x2 COINS and FREE HEART), on Android only. Until the steps below are done, development builds use Google's test ads and the sample app ID (`ca-app-pub-3940256099942544~3347511713`).
+
+1. [ ] Create the AdMob account with the Google account that owns the Play Console developer account.
+2. [ ] Add the Android app in AdMob. Until the Play listing exists, add it as unpublished, and link it to the Play app later. Copy the app ID (`ca-app-pub-…~…`).
+3. [ ] Set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` to that ID as an EAS environment variable (https://docs.expo.dev/eas/environment-variables/) for the preview and production environments, and in `.env.local` for local release builds:
+
+   ```sh
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_ADMOB_ANDROID_APP_ID --value <your-app-id> --environment preview --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_ADMOB_ANDROID_APP_ID --value <your-app-id> --environment production --visibility plaintext
+   ```
+
+   Then rebuild the native project, and check that the config shows the real ID as the `react-native-google-mobile-ads` plugin's `androidAppId`:
+
+   ```sh
+   npx expo prebuild --platform android --clean
+   npx expo config --json
+   ```
+
+   A missing or malformed value falls back to the sample ID, with only a warning at config time, so check this before every release.
+
+4. [ ] Create three ad units: Banner, Interstitial and Rewarded. For the rewarded unit, set the reward to amount 1, item `reward`; the game decides the real reward. Set `EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID`, `EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID` and `EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID` the same way (`ca-app-pub-…/…`), for example:
+
+   ```sh
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID --value <your-banner-unit-id> --environment production --visibility plaintext
+   ```
+
+   Development builds always use Google's test ads. Release builds use only these IDs, and a missing one turns that ad off (warning AD4).
+
+5. [ ] Before testing a release build on a physical phone, add the phone as a test device in AdMob (Settings, Test devices). Never tap live ads in your own app.
+6. [ ] app-ads.txt: add the developer website to the Play store listing. Publish `https://<your-domain>/app-ads.txt` with the line AdMob shows for the app. Then wait until AdMob shows the file as verified.
+7. [ ] Privacy & messaging: create and publish a European regulations (GDPR) message for the Android app, covering the EEA, the UK and Switzerland. Decide whether to add a US state regulations message too. The app shows these through the UMP SDK.
+8. [ ] Privacy policy: publish one that mentions ads, AdMob and the Advertising ID. Link it in Play Console and in the GDPR message.
+9. [ ] Play Console, App content, Ads: declare that the app contains ads.
+10. [ ] Play Console, App content, Target audience and content: choose age groups of 13 and over only. If children are included, the Families policy needs more work before launch, which this code does not do: child-directed ad requests and Families-certified ad SDKs.
+11. [ ] Play Console, Data safety: add what the Google Mobile Ads SDK collects and shares, following https://developers.google.com/admob/android/privacy/play-data-disclosure:
+    - Device or other IDs (the Advertising ID);
+    - App activity (app interactions);
+    - App info and performance (diagnostics);
+    - approximate location derived from the IP address.
+
+    The purposes are advertising and analytics. Update the Advertising ID declaration in section 8 to include advertising.
+
+12. [ ] AdMob Blocking controls: set the maximum ad content rating to suit the audience.
+
+Testing notes:
+
+- Emulators are test devices automatically.
+- To force the consent form in a development build, put `EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY=EEA` in `.env.local`, restart Metro with `--clear`, and reset consent with `adb shell pm clear com.water.sort.puzzle.game`.
+- Release builds ignore the variable.
 
 ## 6. Google Play
 

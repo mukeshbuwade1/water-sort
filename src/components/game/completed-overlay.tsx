@@ -14,6 +14,7 @@ import {
   rewardAccessibilityLabel,
   starsAccessibilityLabel,
 } from '@/game-ui/level-outcome';
+import { useDoubleCoinsOffer } from '@/game-ui/use-double-coins-offer';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { useResultFocus } from '@/game-ui/use-result-focus';
 import { useActOnce } from '@/hooks/use-act-once';
@@ -52,7 +53,8 @@ const REWARD_RISE = 16;
 /**
  * COMPLETED!: the title, 1 to 3 stars, a decorative coin pile with the reward, and CONTINUE, on a
  * result card. The reward is already paid when this shows; a replay pays none, so it shows no pile. Focus moves to CONTINUE once it is visible, and CONTINUE
- * acts at most once while the overlay shows.
+ * acts at most once while the overlay shows. While a rewarded ad is loaded, x2 COINS sits in its
+ * own row between the reward and CONTINUE; once its ad pays, the reward shows the new total.
  */
 export function CompletedOverlay({
   level,
@@ -64,6 +66,7 @@ export function CompletedOverlay({
 }: CompletedOverlayProps) {
   const continueRef = useRef<PressableInstance>(null);
   const actOnce = useActOnce();
+  const { shownCoins, offer } = useDoubleCoinsOffer(coins);
   useResultFocus(continueRef, reduceMotion, onShown);
   const rewardEntrance = useEntrance({
     reduceMotion,
@@ -81,12 +84,25 @@ export function CompletedOverlay({
           <CoinPile />
           <GameText
             variant="heading"
-            accessibilityLabel={rewardAccessibilityLabel(coins)}
+            accessibilityLabel={rewardAccessibilityLabel(shownCoins)}
             style={styles.rewardText}>
-            +{groupThousands(coins)}
+            +{groupThousands(shownCoins)}
           </GameText>
         </Animated.View>
       ) : null}
+      {offer === null ? null : (
+        <ResultButtons reduceMotion={reduceMotion}>
+          <PillButton
+            size="md"
+            variant="violet"
+            icon="movie-open-play"
+            label={offer.label}
+            accessibilityLabel={offer.accessibilityLabel}
+            disabled={offer.disabled}
+            onPress={offer.onPress}
+          />
+        </ResultButtons>
+      )}
       <ResultButtons reduceMotion={reduceMotion}>
         <PillButton
           ref={continueRef}

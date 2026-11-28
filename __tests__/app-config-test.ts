@@ -1,6 +1,6 @@
 import { type ExpoConfig } from 'expo/config';
 
-import { createAppConfig } from '../app.config';
+import { ADMOB_SAMPLE_ANDROID_APP_ID, createAppConfig, resolveAdmobAndroidAppId } from '../app.config';
 
 /** Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3). */
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
@@ -38,7 +38,10 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
         imageWidth: 76,
       },
     ],
-    ['react-native-google-mobile-ads', { androidAppId: 'ca-app-pub-3940256099942544~3347511713' }],
+    [
+      'react-native-google-mobile-ads',
+      { androidAppId: 'ca-app-pub-3940256099942544~3347511713', delayAppMeasurementInit: true },
+    ],
   ],
   experiments: {
     typedRoutes: true,
@@ -53,7 +56,10 @@ function pluginNames(config: ExpoConfig): string[] {
 }
 
 describe('createAppConfig without google-services.json (AC-3)', () => {
-  const config = createAppConfig({ hasGoogleServicesFile: false });
+  const config = createAppConfig({
+    hasGoogleServicesFile: false,
+    admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+  });
 
   it('keeps every app.json value and adds only the AdMob plugin', () => {
     expect(config).toEqual(CONFIG_WITHOUT_GOOGLE_SERVICES);
@@ -76,7 +82,10 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
 });
 
 describe('createAppConfig with google-services.json (AC-4)', () => {
-  const config = createAppConfig({ hasGoogleServicesFile: true });
+  const config = createAppConfig({
+    hasGoogleServicesFile: true,
+    admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+  });
 
   it('adds the Android google-services file and the RNFB app plugin last', () => {
     expect(config).toEqual({
@@ -93,5 +102,54 @@ describe('createAppConfig with google-services.json (AC-4)', () => {
     expect(pluginNames(config)).not.toContain('@react-native-firebase/analytics');
     expect(pluginNames(config)).not.toContain('expo-build-properties');
     expect(config.ios).toEqual({ icon: './assets/expo.icon' });
+  });
+});
+
+describe('resolveAdmobAndroidAppId (AC-2)', () => {
+  it('uses the sample app ID when the variable is missing, empty or whitespace', () => {
+    expect(resolveAdmobAndroidAppId(undefined)).toBe(ADMOB_SAMPLE_ANDROID_APP_ID);
+    expect(resolveAdmobAndroidAppId('')).toBe(ADMOB_SAMPLE_ANDROID_APP_ID);
+    expect(resolveAdmobAndroidAppId('   ')).toBe(ADMOB_SAMPLE_ANDROID_APP_ID);
+  });
+
+  it('trims and accepts a valid app ID', () => {
+    expect(resolveAdmobAndroidAppId(' ca-app-pub-1234567890123456~1234567890 ')).toBe(
+      'ca-app-pub-1234567890123456~1234567890',
+    );
+  });
+
+  it('rejects malformed values and ad unit IDs', () => {
+    expect(resolveAdmobAndroidAppId('ca-app-pub-123~456')).toBe(ADMOB_SAMPLE_ANDROID_APP_ID);
+    expect(resolveAdmobAndroidAppId('ca-app-pub-1234567890123456/1234567890')).toBe(
+      ADMOB_SAMPLE_ANDROID_APP_ID,
+    );
+    expect(resolveAdmobAndroidAppId('abc')).toBe(ADMOB_SAMPLE_ANDROID_APP_ID);
+  });
+
+  it('is the sample app ID from Google', () => {
+    expect(ADMOB_SAMPLE_ANDROID_APP_ID).toBe('ca-app-pub-3940256099942544~3347511713');
+  });
+});
+
+describe('createAppConfig with a custom AdMob app ID (AC-2)', () => {
+  it('passes the ID to the AdMob plugin, with app measurement delayed', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: false,
+      admobAndroidAppId: 'ca-app-pub-1234567890123456~1234567890',
+    });
+    expect(config.plugins).toContainEqual([
+      'react-native-google-mobile-ads',
+      { androidAppId: 'ca-app-pub-1234567890123456~1234567890', delayAppMeasurementInit: true },
+    ]);
+    expect(config).toEqual({
+      ...CONFIG_WITHOUT_GOOGLE_SERVICES,
+      plugins: [
+        ...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []).slice(0, 2),
+        [
+          'react-native-google-mobile-ads',
+          { androidAppId: 'ca-app-pub-1234567890123456~1234567890', delayAppMeasurementInit: true },
+        ],
+      ],
+    });
   });
 });

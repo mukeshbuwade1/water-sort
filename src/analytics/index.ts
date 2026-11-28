@@ -5,6 +5,11 @@
  */
 export { logEvent, logScreenView } from '@/analytics/analytics';
 export {
+  adFailReasonParam,
+  type AdFailReasonParam,
+  type AdFormatParam,
+  type AdPlacementParam,
+  type AdStageParam,
   type AnalyticsEventArgs,
   type AnalyticsEventName,
   type AnalyticsEvents,
@@ -14,6 +19,7 @@ export {
   type FailReasonParam,
   helperKindParam,
   type HelperKindParam,
+  type RewardedPlacementParam,
   settingValueParam,
   type SettingValueParam,
 } from '@/analytics/events';
