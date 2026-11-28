@@ -20,6 +20,8 @@ type PillButtonProps = {
   /** Height: `md` 52, `lg` 72. */
   size?: 'md' | 'lg';
   disabled?: boolean;
+  /** Shrinks a label that does not fit (down to 60%) instead of cutting it off. */
+  fitLabel?: boolean;
   /** The pressable, so a screen can move focus to the button. */
   ref?: Ref<PressableInstance>;
 };
@@ -27,6 +29,7 @@ type PillButtonProps = {
 /** Height of the darker 3D lip under the gradient face. */
 const LIP_HEIGHT = 4;
 const ICON_SIZE = { md: 22, lg: 30 } as const;
+const FIT_LABEL_MIN_FONT_SCALE = 0.6;
 
 /**
  * Chunky gradient pill button with a darker bottom lip, for primary game actions. Every press plays
@@ -40,6 +43,7 @@ export function PillButton({
   icon,
   size = 'md',
   disabled = false,
+  fitLabel = false,
   ref,
 }: PillButtonProps) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
@@ -72,9 +76,19 @@ export function PillButton({
           {icon ? (
             <MaterialCommunityIcons name={icon} size={ICON_SIZE[size]} color={GameColors.white} />
           ) : null}
-          <GameText variant={isLarge ? 'heading' : 'body'} numberOfLines={1}>
-            {label}
-          </GameText>
+          {fitLabel ? (
+            <GameText
+              variant={isLarge ? 'heading' : 'body'}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={FIT_LABEL_MIN_FONT_SCALE}>
+              {label}
+            </GameText>
+          ) : (
+            <GameText variant={isLarge ? 'heading' : 'body'} numberOfLines={1}>
+              {label}
+            </GameText>
+          )}
         </LinearGradient>
       </Animated.View>
     </Pressable>

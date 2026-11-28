@@ -4,7 +4,6 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useScreenView } from '@/analytics';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
-import { ComingSoonPanel } from '@/components/home/coming-soon-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
 import { ProfilePanel } from '@/components/profile/profile-panel';
 import { SettingsPanel } from '@/components/settings/settings-panel';
@@ -24,7 +23,7 @@ import { getPlayerSnapshot } from '@/player/store';
 const PLAY_MAX_WIDTH = 300;
 
 /** Home's panels; at most one is open. */
-type HomePanel = 'comingSoon' | 'settings' | 'hearts' | 'profile';
+type HomePanel = 'settings' | 'hearts' | 'profile';
 
 /**
  * The open panel, and the hearts panel's mode. They share one value so the out-of-hearts request
@@ -110,7 +109,7 @@ export default function HomeScreen() {
             icon="advertisements-off"
             badge="NO ADS"
             accessibilityLabel="No ads"
-            onPress={() => openPanel('comingSoon')}
+            onPress={() => router.navigate('/shop')}
           />
         </View>
 
@@ -136,11 +135,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <ComingSoonPanel
-        feature="noAds"
-        visible={panels.open === 'comingSoon'}
-        onClose={closePanel}
-      />
       <ProfilePanel visible={panels.open === 'profile'} onClose={closePanel} />
       <SettingsPanel visible={panels.open === 'settings'} onClose={closePanel} />
       <HeartsPanel

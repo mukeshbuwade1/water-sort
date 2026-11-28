@@ -99,6 +99,21 @@ function scheduleSave(): void {
   }, PERSIST_DEBOUNCE_MS);
 }
 
+/**
+ * Saves the current document now: cancels the pending debounce, queues a write on the write queue
+ * and resolves once that write has run. When saving is off for the session (before hydration, or a
+ * newer or unreadable stored document) it resolves at once and writes nothing. It never rejects: a
+ * failed write is caught and warned by `writeLatest`.
+ */
+export function savePlayerNow(): Promise<void> {
+  if (!canPersist) {
+    return Promise.resolve();
+  }
+  cancelTimer();
+  flush();
+  return writeQueue;
+}
+
 /** Leaving the foreground (iOS inactive or background, Android background, a hidden web tab) saves now. */
 function handleAppStateChange(state: AppStateStatus): void {
   if (state === 'active') {

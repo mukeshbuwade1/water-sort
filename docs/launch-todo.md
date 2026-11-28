@@ -60,7 +60,7 @@ Every player is an anonymous guest. Progress is lost on reinstall, on clearing t
   adb shell setprop debug.firebase.analytics.app .none.
   ```
 
-- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement` and `stage`.
+- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement`, `stage` and `product`.
 - [ ] Decide on Google consent mode for EEA and UK users, together with the AdMob consent (section 5).
 
 The events the game logs (no event carries a display name, a uid or any free text, and no user ID or user property is set):
@@ -78,6 +78,9 @@ The events the game logs (no event carries a display name, a uid or any free tex
 | `ad_shown`                    | `format`: `'banner' \| 'interstitial' \| 'rewarded'`; `placement`: `'game_banner' \| 'level_complete' \| 'double_coins' \| 'free_heart'` | Banner: the first load in each game-screen mount (refreshes log nothing more). Interstitial and rewarded: when the ad opens.                                      |
 | `ad_failed`                   | `format`; `stage`: `'load' \| 'show'`; `reason`: `'no_fill' \| 'network' \| 'other'`                                                     | Every failed load (for the banner, at most once per game-screen mount). Every failed show: `show()` rejecting, an error while showing, or no open within 2 s.     |
 | `ad_reward_earned`            | `placement`: `'double_coins' \| 'free_heart'`; `amount`: integer >= 1 (coins for `double_coins`, 1 heart for `free_heart`)               | The first reward of each rewarded ad shown                                                                                                                        |
+| `purchase_started`            | `product`: `'coins_500' \| 'coins_1200' \| 'coins_2500' \| 'coins_6500' \| 'no_ads'`                                                     | Each accepted tap on a Shop price button (Google Play's purchase sheet opens)                                                                                     |
+| `purchase_completed`          | `product`                                                                                                                                | Once per first-time grant. Not for an acknowledged `no_ads` coming back (RESTORE PURCHASES or the Shop's silent check)                                            |
+| `purchase_failed`             | `product`; `reason`: `'cancelled' \| 'already_owned' \| 'network' \| 'unavailable' \| 'verification' \| 'other'`                         | Once per failed purchase from the sheet (a cancel too), or a purchase from the sheet that fails verification or recording                                         |
 | screen view (`logScreenView`) | `screen_name` = `screen_class` = `'home' \| 'shop' \| 'leaderboard' \| 'game'`                                                           | Each time the screen gains focus                                                                                                                                  |
 
 ## 4. Remote Config
@@ -156,13 +159,40 @@ Testing notes:
 
 ## 6. Google Play
 
-- [ ] The Shop feature fills in this section.
+The Shop sells four coin packs and No Ads through Google Play Billing, on Android only. Until step 4 is done, the Shop shows every item as "Unavailable" (expected on the emulator and in Expo Go).
+
+1. [ ] Create the app in Play Console with package `com.water.sort.puzzle.game` (free app; complete the App content declarations from sections 5 and 8).
+2. [ ] Set up a payments profile (merchant account), which Play needs before paid products.
+3. [ ] Upload a signed release build (AAB) to the Internal testing track. Create `eas.json`, then build:
+
+   ```sh
+   npx eas-cli@latest build:configure
+   npx eas-cli@latest build --platform android --profile production
+   ```
+
+   Play lets you create in-app products only after a build with the billing permission is uploaded.
+
+4. [ ] Create five one-time in-app products with exactly these ids:
+   - `coins_500`, `coins_1200`, `coins_2500` and `coins_6500` (the game consumes them, granting 500, 1,200, 2,500 and 6,500 coins);
+   - `no_ads` (never consumed; it removes the banner and interstitials and keeps reward ads).
+
+   Set the prices (the game shows the store's localized prices and never hard-codes them), leave multi-quantity off, and activate them.
+
+5. [ ] Add license testers (Settings, License testing) and add the same accounts as Internal testing testers, accepting the opt-in link.
+6. [ ] Test real purchases on a physical device, or a Play-enabled emulator signed in to Play Store as a tester, with the build installed from the internal testing link:
+   - each coin pack adds its coins once, and the same pack can be bought again;
+   - No Ads shows OWNED and stops the banner and interstitials, while reward ads stay;
+   - after `adb shell pm clear com.water.sort.puzzle.game`, RESTORE PURCHASES brings back No Ads;
+   - cancelling does nothing;
+   - the "slow test card" shows "Purchase pending" and then grants;
+   - the "declined" test card shows the error panel.
+7. [ ] Before launch, do section 7 (plan feature 18, server verification).
 
 ## 7. Purchase checking on a server (plan feature 18, later)
 
 - [ ] Write a Cloud Function (it needs the Blaze plan) that verifies each Google Play purchase with the Google Play Developer API (`purchases.products.get`). It uses a service account that has access in Play Console.
 - [ ] Record entitlements (`no_ads`) and granted coins per purchase token in a Firestore collection that clients cannot write to, so each token grants once.
-- [ ] Make the app's purchase flow call the function before granting anything (the Shop feature's `verifyPurchase` step).
+- [ ] Make the app's purchase flow call the function before granting anything: replace the body of `verifyPurchase` in `src/shop/verify-purchase.ts` with the server call. It already runs before anything is granted or finished, so its callers do not change.
 - [ ] Later: handle refunds and revocations with the Voided Purchases API or real-time developer notifications.
 - [ ] Keep the service-account key only in the Function's secret storage, never in the app, the repo or an `EXPO_PUBLIC_` variable.
 
@@ -179,3 +209,4 @@ Testing notes:
   - Purpose: analytics.
   - Google acts as a service provider; check Google's Firebase data-disclosure guidance for Play.
 - [ ] Declare Advertising ID use in Play Console's Advertising ID form.
+- [ ] **Purchases:** declare Financial info, Purchase history (the purchase analytics events in section 3; purpose: analytics). Payment itself is handled by Google Play.
