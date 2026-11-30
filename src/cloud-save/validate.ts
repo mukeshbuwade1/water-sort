@@ -4,6 +4,12 @@ import { normalizeDisplayName } from '@/player/display-name';
 import { MAX_LIVES } from '@/player/lives';
 import { isFiniteNumber, isNewerSchema, isPlainObject, readBestStars } from '@/player/migrate';
 import {
+  copyPrompts,
+  MAX_PROMPT_SHOWS,
+  MAX_PROMPT_WINS,
+  type PlayerPrompts,
+} from '@/player/prompts';
+import {
   CURRENT_SCHEMA_VERSION,
   type PlayerData,
   type PlayerSettings,
@@ -43,6 +49,7 @@ const ALL_FIELDS: readonly CloudPlayerField[] = [
   'settings',
   'noAds',
   'piggyCoins',
+  'prompts',
   'createdAt',
   'updatedAt',
 ];
@@ -137,6 +144,70 @@ function readCloudSettings(
   return { sound: settings.sound, music: settings.music, vibration: settings.vibration };
 }
 
+/** The first schema whose documents carry `prompts`. */
+const PROMPTS_SCHEMA_VERSION = 2;
+
+/** An older cloud copy (schema 1) has no `prompts`: that is expected, not invalid. */
+function isPromptsExpected(raw: CloudFields): boolean {
+  return !(
+    isFiniteNumber(raw.schemaVersion) &&
+    raw.schemaVersion < PROMPTS_SCHEMA_VERSION &&
+    !Object.hasOwn(raw, 'prompts')
+  );
+}
+
+type PromptCounter = Exclude<keyof PlayerPrompts, 'rateDone'>;
+
+/** Each counter's largest valid value, in canonical order. */
+const PROMPT_COUNTER_MAX: Readonly<Record<PromptCounter, number>> = {
+  wins: MAX_PROMPT_WINS,
+  signInShown: MAX_PROMPT_SHOWS,
+  signInLastLevel: MAX_LEVEL,
+  rateShown: MAX_PROMPT_SHOWS,
+  rateDueWin: MAX_PROMPT_WINS,
+};
+
+const PROMPT_COUNTERS = Object.keys(PROMPT_COUNTER_MAX) as readonly PromptCounter[];
+
+/**
+ * Each counter on its own: an invalid one takes local's value (never clamped), and the field is
+ * listed. A non-object `prompts` takes local's whole value, and so does a schema 1 copy without
+ * one, which is not listed.
+ */
+function readCloudPrompts(
+  raw: CloudFields,
+  local: PlayerData['prompts'],
+  ignored: CloudPlayerField[],
+): PlayerData['prompts'] {
+  if (!isPromptsExpected(raw)) {
+    return local;
+  }
+  const value = raw.prompts;
+  if (!isPlainObject(value)) {
+    ignored.push('prompts');
+    return local;
+  }
+  const prompts = copyPrompts(local);
+  let usedLocal = false;
+  for (const key of PROMPT_COUNTERS) {
+    const count = readCount(value[key], 0, PROMPT_COUNTER_MAX[key]);
+    if (count === null) {
+      usedLocal = true;
+    } else {
+      prompts[key] = count;
+    }
+  }
+  if (typeof value.rateDone === 'boolean') {
+    prompts.rateDone = value.rateDone;
+  } else {
+    usedLocal = true;
+  }
+  if (usedLocal) {
+    ignored.push('prompts');
+  }
+  return prompts;
+}
+
 function readFields(raw: CloudFields, local: PlayerData, now: number): CloudReadResult {
   const ignored: CloudPlayerField[] = [];
   // Read in canonical order, so `ignored` is in canonical order too.
@@ -168,6 +239,7 @@ function readFields(raw: CloudFields, local: PlayerData, now: number): CloudRead
     local.piggyCoins,
     ignored,
   );
+  const prompts = readCloudPrompts(raw, local.prompts, ignored);
   const createdAt = pick('createdAt', readTime(raw.createdAt), local.createdAt, ignored);
   const updatedAt = pick('updatedAt', readTime(raw.updatedAt), local.updatedAt, ignored);
   const data: PlayerData = {
@@ -181,6 +253,7 @@ function readFields(raw: CloudFields, local: PlayerData, now: number): CloudRead
     settings,
     noAds,
     piggyCoins,
+    prompts,
     createdAt,
     updatedAt,
   };
@@ -200,6 +273,7 @@ function allFieldsFromLocal(local: PlayerData): CloudReadResult {
     settings: local.settings,
     noAds: local.noAds,
     piggyCoins: local.piggyCoins,
+    prompts: local.prompts,
     createdAt: local.createdAt,
     updatedAt: local.updatedAt,
   };

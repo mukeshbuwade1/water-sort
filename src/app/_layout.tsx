@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { startAccount } from '@/account';
 import { startAds } from '@/ads';
 import { useGameAudio } from '@/audio';
 import { startCloudSave } from '@/cloud-save';
@@ -60,12 +61,13 @@ export default function RootLayout() {
     }
   }, [isReady]);
 
-  // Guest sign-in and cloud save run in the background once player data has loaded; nothing waits
-  // on them.
+  // Guest sign-in, cloud save and the account state run in the background once player data has
+  // loaded; nothing waits on them. There is no sign-in at launch.
   useEffect(() => {
     if (isPlayerReady) {
       startGuestAuth();
       startCloudSave();
+      startAccount();
     }
   }, [isPlayerReady]);
 

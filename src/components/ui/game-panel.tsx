@@ -1,6 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type PropsWithChildren, useEffect } from 'react';
-import { KeyboardAvoidingView, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -25,6 +32,11 @@ type GamePanelProps = PropsWithChildren<{
    * edge-to-edge Modal on Android does not resize for the keyboard. Off by default.
    */
   avoidKeyboard?: boolean;
+  /**
+   * Puts the content in a ScrollView inside the card, so a panel taller than the screen scrolls
+   * inside its frame. Off by default.
+   */
+  scrollable?: boolean;
 }>;
 
 /** The gold border of a panel frame; result cards use it too. */
@@ -47,6 +59,7 @@ export function GamePanel({
   title,
   onClose,
   avoidKeyboard = false,
+  scrollable = false,
   children,
 }: GamePanelProps) {
   return (
@@ -58,7 +71,7 @@ export function GamePanel({
       visible={visible}
       onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" enabled={avoidKeyboard} style={styles.backdrop}>
-        <GamePanelFrame title={title} onClose={onClose}>
+        <GamePanelFrame title={title} scrollable={scrollable} onClose={onClose}>
           {children}
         </GamePanelFrame>
       </KeyboardAvoidingView>
@@ -66,14 +79,24 @@ export function GamePanel({
   );
 }
 
-type GamePanelFrameProps = PropsWithChildren<{ title: string; onClose: () => void }>;
+type GamePanelFrameProps = PropsWithChildren<{
+  title: string;
+  onClose: () => void;
+  /** See `GamePanel`. */
+  scrollable?: boolean;
+}>;
 
 /**
  * The panel itself, without its Modal and backdrop, for a host that brings its own (the game
  * screen's outcome layer). It pops in on mount; inside GamePanel it is mounted only while the
  * modal shows (Modal does not render hidden children), so the pop-in replays on every open.
  */
-export function GamePanelFrame({ title, onClose, children }: GamePanelFrameProps) {
+export function GamePanelFrame({
+  title,
+  onClose,
+  scrollable = false,
+  children,
+}: GamePanelFrameProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = useSharedValue<number>(Motion.panelFromScale);
@@ -109,7 +132,19 @@ export function GamePanelFrame({ title, onClose, children }: GamePanelFrameProps
             </GameText>
           </LinearGradient>
         </View>
-        <View style={styles.card}>{children}</View>
+        {scrollable ? (
+          <View style={[styles.card, styles.cardScrollable]}>
+            {/* The scroll area fills the card, so content may reach into its padding unclipped. */}
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.scrollContent}
+              keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          </View>
+        ) : (
+          <View style={styles.card}>{children}</View>
+        )}
       </View>
       <View style={styles.close}>
         <RoundIconButton
@@ -171,6 +206,20 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Radius.lg,
     backgroundColor: GameColors.panelCard,
+  },
+  cardScrollable: {
+    alignItems: 'stretch',
+    padding: 0,
+    overflow: 'hidden',
+  },
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  scrollContent: {
+    alignItems: 'center',
+    gap: Spacing.three,
+    padding: Spacing.three,
   },
   close: {
     position: 'absolute',

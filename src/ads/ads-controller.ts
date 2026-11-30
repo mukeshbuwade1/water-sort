@@ -43,6 +43,9 @@ export type AdsControllerDeps = {
   clearTimeout: (handle: TimeoutHandle) => void;
 };
 
+/** COMPLETED!'s continuation; `interstitialShown` is true once `show()` was called for the break. */
+export type OnContinue = (interstitialShown: boolean) => void;
+
 /** The ads controller. Call its functions as methods: `controller.start()`. */
 export type AdsController = {
   /** Loads the adapter, gathers consent, then initializes the SDK. Once; never throws. */
@@ -52,7 +55,8 @@ export type AdsController = {
   /** The banner to render, or null. The same object until it changes. */
   getBanner(): BannerAdHandle | null;
   ensureFullScreenAdsLoaded(): void;
-  continueWithInterstitial(completedLevel: number, onContinue: () => void): void;
+  /** `onContinue(true)` once an interstitial's `show()` was called for this break, else `false`. */
+  continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void;
   showRewarded(request: RewardedRequest): boolean;
   /** Never rejects. */
   showPrivacyOptions(): Promise<void>;
@@ -117,7 +121,7 @@ class AdsMachine implements AdsController {
     }
   }
 
-  continueWithInterstitial(completedLevel: number, onContinue: () => void): void {
+  continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void {
     this.completedSinceLast += 1;
     const slot = this.interstitial;
     const isDue =
@@ -132,15 +136,15 @@ class AdsMachine implements AdsController {
       }) &&
       !this.isFullScreenAdShowing();
     if (!isDue) {
-      onContinue();
+      onContinue(false);
       return;
     }
     if (slot === null || slot.getStatus() !== 'ready') {
-      onContinue();
+      onContinue(false);
       this.ensureFullScreenAdsLoaded();
       return;
     }
-    slot.show({ placement: 'level_complete', reward: null, onEnd: () => onContinue() });
+    slot.show({ placement: 'level_complete', reward: null, onEnd: () => onContinue(true) });
   }
 
   showRewarded({ placement, amount, onEarned, onClosed }: RewardedRequest): boolean {

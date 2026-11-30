@@ -73,10 +73,23 @@ export function serverTimestamp(): firebase.firestore.FieldValue {
   return firebase.firestore.FieldValue.serverTimestamp();
 }
 
-/** Table M's local document `L`, plus a server timestamp: every rule passes. */
+/** Valid pop-up counters (schema 2). */
+export function validPrompts(overrides: PlayerDoc = {}): PlayerDoc {
+  return {
+    wins: 12,
+    signInShown: 1,
+    signInLastLevel: 5,
+    rateShown: 0,
+    rateDueWin: 15,
+    rateDone: false,
+    ...overrides,
+  };
+}
+
+/** Table M's local document `L` (schema 2), plus a server timestamp: every rule passes. */
 export function validDoc(overrides: PlayerDoc = {}): PlayerDoc {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     displayName: 'Local Name',
     coins: 100,
     currentLevel: 5,
@@ -86,6 +99,7 @@ export function validDoc(overrides: PlayerDoc = {}): PlayerDoc {
     settings: { sound: true, music: true, vibration: false },
     noAds: false,
     piggyCoins: 10,
+    prompts: validPrompts(),
     createdAt: 1000,
     updatedAt: 5000,
     serverUpdatedAt: serverTimestamp(),

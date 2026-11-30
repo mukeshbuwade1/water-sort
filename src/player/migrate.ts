@@ -4,6 +4,12 @@ import { generateDisplayName, normalizeDisplayName } from '@/player/display-name
 import { MAX_LIVES } from '@/player/lives';
 import { isStarRating } from '@/player/progress';
 import {
+  DEFAULT_PROMPTS,
+  MAX_PROMPT_SHOWS,
+  MAX_PROMPT_WINS,
+  type PlayerPrompts,
+} from '@/player/prompts';
+import {
   CURRENT_SCHEMA_VERSION,
   type PlayerData,
   type PlayerSettings,
@@ -77,6 +83,27 @@ function readSettings(value: unknown): PlayerSettings {
   };
 }
 
+/**
+ * The pop-up counters field by field: each number is clamped like the other counts and `rateDone`
+ * must be a boolean; anything invalid (or a missing `prompts`, as in schema 1) takes the default.
+ */
+function readPrompts(value: unknown): PlayerPrompts {
+  const source = isPlainObject(value) ? value : EMPTY_OBJECT;
+  return {
+    wins: readCount(source.wins, 0, MAX_PROMPT_WINS, DEFAULT_PROMPTS.wins),
+    signInShown: readCount(source.signInShown, 0, MAX_PROMPT_SHOWS, DEFAULT_PROMPTS.signInShown),
+    signInLastLevel: readCount(
+      source.signInLastLevel,
+      0,
+      MAX_LEVEL,
+      DEFAULT_PROMPTS.signInLastLevel,
+    ),
+    rateShown: readCount(source.rateShown, 0, MAX_PROMPT_SHOWS, DEFAULT_PROMPTS.rateShown),
+    rateDueWin: readCount(source.rateDueWin, 0, MAX_PROMPT_WINS, DEFAULT_PROMPTS.rateDueWin),
+    rateDone: readBoolean(source.rateDone, DEFAULT_PROMPTS.rateDone),
+  };
+}
+
 /** Builds a valid document in canonical key order, keeping each valid field and dropping the rest. */
 function applyFieldRules(source: PlainObject, now: number, random: () => number): PlayerData {
   return {
@@ -90,6 +117,7 @@ function applyFieldRules(source: PlainObject, now: number, random: () => number)
     settings: readSettings(source.settings),
     noAds: readBoolean(source.noAds, false),
     piggyCoins: readCount(source.piggyCoins, 0, MAX_COINS, 0),
+    prompts: readPrompts(source.prompts),
     createdAt: readTimestamp(source.createdAt, now),
     updatedAt: readTimestamp(source.updatedAt, now),
   };

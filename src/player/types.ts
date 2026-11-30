@@ -1,3 +1,5 @@
+import { type PlayerPrompts } from '@/player/prompts';
+
 /**
  * The player document: everything the game keeps about one player on this device. It is plain JSON
  * (numbers, strings, booleans and plain objects only), so it survives a JSON round trip unchanged
@@ -5,7 +7,7 @@
  */
 
 /** Version written into every saved document. Raise it together with a migration step. */
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /** Stars earned on a completed level. */
 export type StarRating = 1 | 2 | 3;
@@ -29,6 +31,8 @@ export type PlayerData = {
   readonly settings: Readonly<PlayerSettings>;
   readonly noAds: boolean;
   readonly piggyCoins: number;
+  /** The between-level pop-up counters (schema 2); see `@/player/prompts`. */
+  readonly prompts: Readonly<PlayerPrompts>;
   readonly createdAt: number;
   readonly updatedAt: number;
 };

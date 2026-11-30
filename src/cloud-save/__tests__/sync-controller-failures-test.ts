@@ -1,4 +1,4 @@
-import { C } from '@/cloud-save/__fixtures__/player-data';
+import { C, NEWER_SCHEMA_VERSION } from '@/cloud-save/__fixtures__/player-data';
 import {
   createSyncHarness,
   DENIED,
@@ -183,7 +183,7 @@ describe('cloud sync controller: stop and safety', () => {
   it('S32: no warning carries a uid or a document value', async () => {
     const scenarios: SyncHarness[] = [];
     const blocked = startReading(undefined, 'u2');
-    await blocked.resolveRead({ ...C, schemaVersion: 2 });
+    await blocked.resolveRead({ ...C, schemaVersion: NEWER_SCHEMA_VERSION });
     const invalid = startReading();
     await invalid.resolveRead({ ...C, coins: 'abc', currentLevel: 99999 });
     const retrying = startReading();

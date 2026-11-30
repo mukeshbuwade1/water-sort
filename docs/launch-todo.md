@@ -37,13 +37,38 @@ The console, store and server work that code cannot do, in order. Tick each item
 - [ ] App Check: register the Android app with Play Integrity. Enforcing App Check needs app code that is not built yet (React Native Firebase App Check, or a custom provider for the JS SDK), so leave enforcement off until then.
 - [ ] Budget alerts: add Cloud Billing budget alerts on the project (needed on the Blaze plan), plus usage alerts for Firestore reads and writes.
 
-## 2. Guest accounts
+## 2. Accounts and Google sign-in
 
-Every player is an anonymous guest. Progress is lost on reinstall, on clearing the app's data or on a new phone, and the old progress stays in `users/{oldUid}`. This lasts until Google sign-in with account linking is added.
+Players start as anonymous guests and can link their progress to a Google account from the SAVE YOUR PROGRESS pop-up, Settings or Profile (Android only). Linking keeps the guest's uid and cloud save; signing in on a second phone switches to the account and merges that phone's progress into it. Until these steps are done, the account options show "Google sign-in isn't available in this version." (warning G1 in Metro names the reason).
 
-- [ ] Decide whether launch needs Google sign-in with account linking.
-- [ ] Say how progress is kept (and when it is lost) in the store listing or FAQ.
-- [ ] Play asks apps with accounts for a way to request data deletion: decide on a deletion request path.
+1. [ ] Enable the Google provider (Authentication, Sign-in method). In its Web SDK configuration, copy the "Web client ID" into `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: in `.env.local` for local builds, and as an EAS environment variable for the preview and production environments:
+
+   ```sh
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value <your-web-client-id> --environment preview --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value <your-web-client-id> --environment production --visibility plaintext
+   ```
+
+   It looks like `123456789012-abc123.apps.googleusercontent.com`; a malformed value keeps sign-in off (`noClientId`).
+
+2. [ ] Set up the Google Auth Platform branding in Google Cloud: the app name, a support email and the privacy policy link. The Sign in with Google sheet shows them.
+3. [ ] Add these SHA-1 fingerprints to the Firebase Android app (Project settings, Your apps), then download `google-services.json` again to the repo root and rebuild (section 1):
+   - the debug key, for local builds: `cd android && ./gradlew signingReport`, or `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android`;
+   - the upload key: `npx eas-cli@latest credentials`, or Play Console, App integrity;
+   - the Play app signing key: Play Console, App integrity.
+4. [ ] Deploy the updated `firestore.rules` (they now let the owner delete their document, and check `prompts`):
+
+   ```sh
+   npx firebase-tools deploy --only firestore:rules --project <your-project-id>
+   ```
+
+5. [ ] Host a web page where players can request account deletion (for players who no longer have the app), and enter its URL in Play Console (App content, Data safety, data deletion). In the app, Profile, DELETE ACCOUNT deletes the account and its saved progress.
+6. [ ] Check the SIGN IN WITH GOOGLE button against Google's Sign in with Google branding guidelines; it uses the game's green button with the Google "G" glyph.
+7. [ ] Test on a real device with the internal-testing build:
+   - link a guest from the pop-up, Settings and Profile;
+   - sign in on a second phone and check that the progress switches and merges;
+   - cancel the sheet (nothing changes);
+   - sign out, then sign in again and get the progress back;
+   - delete the account (Credential Manager may ask for the account again).
 
 ## 3. Analytics
 
@@ -60,10 +85,10 @@ Every player is an anonymous guest. Progress is lost on reinstall, on clearing t
   adb shell setprop debug.firebase.analytics.app .none.
   ```
 
-- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement`, `stage` and `product`.
+- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement`, `stage`, `product`, `method` and `result`.
 - [ ] Decide on Google consent mode for EEA and UK users, together with the AdMob consent (section 5).
 
-The events the game logs (no event carries a display name, a uid or any free text, and no user ID or user property is set):
+The events the game logs (no event carries a display name, an email, a uid, a token or any free text, and no user ID or user property is set):
 
 | Event                         | Params (all required)                                                                                                                    | Logged when                                                                                                                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,6 +106,15 @@ The events the game logs (no event carries a display name, a uid or any free tex
 | `purchase_started`            | `product`: `'coins_500' \| 'coins_1200' \| 'coins_2500' \| 'coins_6500' \| 'no_ads'`                                                     | Each accepted tap on a Shop price button (Google Play's purchase sheet opens)                                                                                     |
 | `purchase_completed`          | `product`                                                                                                                                | Once per first-time grant. Not for an acknowledged `no_ads` coming back (RESTORE PURCHASES or the Shop's silent check)                                            |
 | `purchase_failed`             | `product`; `reason`: `'cancelled' \| 'already_owned' \| 'network' \| 'unavailable' \| 'verification' \| 'other'`                         | Once per failed purchase from the sheet (a cancel too), or a purchase from the sheet that fails verification or recording                                         |
+| `sign_in_prompt_shown`        | `level`: integer 1-9999                                                                                                                  | The SAVE YOUR PROGRESS pop-up is chosen at a break between levels                                                                                                 |
+| `sign_in_prompt_result`       | `result`: `'signed_in' \| 'not_now'`                                                                                                     | Once per SAVE YOUR PROGRESS pop-up, when it is finished                                                                                                           |
+| `sign_in_success`             | `method`: `'google'`; `result`: `'linked' \| 'switched'`; `placement`: `'prompt' \| 'settings' \| 'profile'`                             | Each successful Google sign-in (`switched`: the account already existed, and this phone's progress was merged into it)                                            |
+| `sign_in_failed`              | `method`: `'google'`; `reason`: `'cancelled' \| 'no_account' \| 'network' \| 'unavailable' \| 'other'`; `placement`                      | Each failed or cancelled Google sign-in                                                                                                                           |
+| `sign_out`                    | none                                                                                                                                     | Each finished sign-out                                                                                                                                            |
+| `account_deleted`             | none                                                                                                                                     | Each finished account deletion                                                                                                                                    |
+| `rate_prompt_shown`           | `level`                                                                                                                                  | The RATE WATER SORT pop-up is chosen at a break between levels                                                                                                    |
+| `rate_prompt_result`          | `result`: `'rate' \| 'later'`                                                                                                            | Once per RATE WATER SORT pop-up, when it is finished                                                                                                              |
+| `play_store_opened`           | `placement`: `'prompt' \| 'settings' \| 'profile'`                                                                                       | The Play Store listing opened (the app, or the web listing) from the pop-up or RATE US                                                                            |
 | screen view (`logScreenView`) | `screen_name` = `screen_class` = `'home' \| 'shop' \| 'leaderboard' \| 'game'`                                                           | Each time the screen gains focus                                                                                                                                  |
 
 ## 4. Remote Config
@@ -89,21 +123,27 @@ The events the game logs (no event carries a display name, a uid or any free tex
 - [ ] Know when changes apply: on the first launch after the player's next successful fetch. Each launch uses the values fetched on an earlier launch, and release builds fetch at most every 12 hours (development builds every minute). A price never changes during a session.
 - [ ] Know what happens to bad values: an out-of-range or non-numeric value is ignored, and that parameter uses its default (Metro shows warning R3 in a development build).
 
-| Firebase key                  | `RemoteSettings` field     | Default (from `economy.ts`)       | Range (inclusive, whole numbers) |
-| ----------------------------- | -------------------------- | --------------------------------- | -------------------------------- |
-| `free_undos_per_attempt`      | `freeUndosPerAttempt`      | `FREE_UNDOS_PER_ATTEMPT` (3)      | 0-10                             |
-| `undo_cost_coins`             | `undoCostCoins`            | `UNDO_COST_COINS` (10)            | 1-1000                           |
-| `add_bottle_cost_coins`       | `addBottleCostCoins`       | `ADD_BOTTLE_COST_COINS` (100)     | 1-10000                          |
-| `refill_lives_cost_coins`     | `refillLivesCostCoins`     | `REFILL_LIVES_COST_COINS` (150)   | 1-10000                          |
-| `level_reward_easy`           | `levelRewardCoins.easy`    | `LEVEL_REWARD_COINS.easy` (10)    | 0-1000                           |
-| `level_reward_medium`         | `levelRewardCoins.medium`  | `LEVEL_REWARD_COINS.medium` (15)  | 0-1000                           |
-| `level_reward_hard`           | `levelRewardCoins.hard`    | `LEVEL_REWARD_COINS.hard` (25)    | 0-1000                           |
-| `level_reward_pro`            | `levelRewardCoins.pro`     | `LEVEL_REWARD_COINS.pro` (40)     | 0-1000                           |
-| `bonus_level_extra_coins`     | `bonusLevelExtraCoins`     | `BONUS_LEVEL_EXTRA_COINS` (10)    | 0-1000                           |
-| `interstitial_every_n_levels` | `interstitialEveryNLevels` | `INTERSTITIAL_EVERY_N_LEVELS` (3) | 1-100                            |
-| `first_interstitial_level`    | `firstInterstitialLevel`   | `FIRST_INTERSTITIAL_LEVEL` (6)    | 1-9999                           |
-| `interstitial_min_seconds`    | `interstitialMinSeconds`   | `INTERSTITIAL_MIN_SECONDS` (180)  | 0-3600                           |
-| `rewarded_coin_multiplier`    | `rewardedCoinMultiplier`   | `REWARDED_COIN_MULTIPLIER` (2)    | 1-10                             |
+| Firebase key                  | `RemoteSettings` field     | Default (from `economy.ts`)        | Range (inclusive, whole numbers) |
+| ----------------------------- | -------------------------- | ---------------------------------- | -------------------------------- |
+| `free_undos_per_attempt`      | `freeUndosPerAttempt`      | `FREE_UNDOS_PER_ATTEMPT` (3)       | 0-10                             |
+| `undo_cost_coins`             | `undoCostCoins`            | `UNDO_COST_COINS` (10)             | 1-1000                           |
+| `add_bottle_cost_coins`       | `addBottleCostCoins`       | `ADD_BOTTLE_COST_COINS` (100)      | 1-10000                          |
+| `refill_lives_cost_coins`     | `refillLivesCostCoins`     | `REFILL_LIVES_COST_COINS` (150)    | 1-10000                          |
+| `level_reward_easy`           | `levelRewardCoins.easy`    | `LEVEL_REWARD_COINS.easy` (10)     | 0-1000                           |
+| `level_reward_medium`         | `levelRewardCoins.medium`  | `LEVEL_REWARD_COINS.medium` (15)   | 0-1000                           |
+| `level_reward_hard`           | `levelRewardCoins.hard`    | `LEVEL_REWARD_COINS.hard` (25)     | 0-1000                           |
+| `level_reward_pro`            | `levelRewardCoins.pro`     | `LEVEL_REWARD_COINS.pro` (40)      | 0-1000                           |
+| `bonus_level_extra_coins`     | `bonusLevelExtraCoins`     | `BONUS_LEVEL_EXTRA_COINS` (10)     | 0-1000                           |
+| `interstitial_every_n_levels` | `interstitialEveryNLevels` | `INTERSTITIAL_EVERY_N_LEVELS` (3)  | 1-100                            |
+| `first_interstitial_level`    | `firstInterstitialLevel`   | `FIRST_INTERSTITIAL_LEVEL` (6)     | 1-9999                           |
+| `interstitial_min_seconds`    | `interstitialMinSeconds`   | `INTERSTITIAL_MIN_SECONDS` (180)   | 0-3600                           |
+| `rewarded_coin_multiplier`    | `rewardedCoinMultiplier`   | `REWARDED_COIN_MULTIPLIER` (2)     | 1-10                             |
+| `sign_in_prompt_first_level`  | `signInPromptFirstLevel`   | `SIGN_IN_PROMPT_FIRST_LEVEL` (5)   | 1-9999                           |
+| `sign_in_prompt_every_levels` | `signInPromptEveryLevels`  | `SIGN_IN_PROMPT_EVERY_LEVELS` (10) | 1-1000                           |
+| `sign_in_prompt_max_shows`    | `signInPromptMaxShows`     | `SIGN_IN_PROMPT_MAX_SHOWS` (3)     | 0-10 (0 turns the pop-up off)    |
+| `rate_prompt_delay_wins`      | `ratePromptDelayWins`      | `RATE_PROMPT_DELAY_WINS` (3)       | 1-1000                           |
+| `rate_prompt_retry_wins`      | `ratePromptRetryWins`      | `RATE_PROMPT_RETRY_WINS` (10)      | 1-1000                           |
+| `rate_prompt_max_shows`       | `ratePromptMaxShows`       | `RATE_PROMPT_MAX_SHOWS` (2)        | 0-10 (0 turns the pop-up off)    |
 
 ## 5. AdMob
 
@@ -199,10 +239,13 @@ The Shop sells four coin packs and No Ads through Google Play Billing, on Androi
 
 ## 8. Play data safety
 
-- [ ] **Cloud save (Firestore):** declare game progress (levels, stars), coins, hearts, settings, the display name (a nickname: Personal info, Name) and the Firebase anonymous user ID (Device or other IDs).
+- [ ] **Cloud save (Firestore):** declare game progress (levels, stars), coins, hearts, settings, the display name (a nickname: Personal info, Name) and the Firebase user ID (Device or other IDs).
   - Purpose: app functionality.
   - Collected and not shared; encrypted in transit.
-  - Note the deletion-request decision from section 2.
+  - Deletable in the app (Profile, DELETE ACCOUNT) and through the web page from section 2.
+- [ ] **Accounts (Firebase Auth, Google sign-in):** declare the email address (Personal info, Email address), collected for account management (app functionality), and the Google account id (Device or other IDs).
+  - Collected and not shared; encrypted in transit.
+  - Deletable in the app (Profile, DELETE ACCOUNT) and through the web page from section 2.
 - [ ] **Analytics:** declare:
   - App activity (the in-app events in section 3);
   - App info and performance;
