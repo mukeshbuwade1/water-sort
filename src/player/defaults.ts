@@ -1,6 +1,7 @@
 import { STARTING_COINS } from '@/player/coins';
 import { generateDisplayName } from '@/player/display-name';
 import { MAX_LIVES } from '@/player/lives';
+import { copyPrompts, DEFAULT_PROMPTS } from '@/player/prompts';
 import { CURRENT_SCHEMA_VERSION, type PlayerData, type PlayerSettings } from '@/player/types';
 
 /** The level a new player starts on. */
@@ -26,6 +27,7 @@ export function createDefaultPlayerData(now: number, random: () => number): Play
     settings: { ...DEFAULT_SETTINGS },
     noAds: false,
     piggyCoins: 0,
+    prompts: copyPrompts(DEFAULT_PROMPTS),
     createdAt: now,
     updatedAt: now,
   };

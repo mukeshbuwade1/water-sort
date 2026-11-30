@@ -7,6 +7,11 @@
 export const CLOUD_WRITE_DEBOUNCE_MS = 3_000;
 /** A cloud read with no answer by then counts as a transient failure. */
 export const CLOUD_READ_TIMEOUT_MS = 15_000;
+/**
+ * A flush (sign-out) or a cloud-copy delete (account deletion) with no server answer by then
+ * counts as failed.
+ */
+export const CLOUD_FLUSH_TIMEOUT_MS = 15_000;
 export const CLOUD_RETRY_BASE_DELAY_MS = 5_000;
 export const CLOUD_RETRY_MAX_DELAY_MS = 60_000;
 

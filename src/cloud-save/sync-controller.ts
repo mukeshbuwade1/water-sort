@@ -1,11 +1,9 @@
 import { applyCloudCopy } from '@/cloud-save/apply-cloud-copy';
+import { CloudReader } from '@/cloud-save/cloud-reader';
 import { CloudWriter } from '@/cloud-save/cloud-writer';
+import { CLOUD_FLUSH_TIMEOUT_MS } from '@/cloud-save/sync-policy';
 import {
-  CLOUD_READ_TIMEOUT_MS,
-  cloudRetryDelayMs,
-  isPermanentCloudError,
-} from '@/cloud-save/sync-policy';
-import {
+  type CloudReleaseOptions,
   type CloudSyncController,
   type CloudSyncDeps,
   type CloudSyncStatus,
@@ -18,16 +16,12 @@ import { describeAuthError } from '@/firebase/retry-policy';
  * Backs the player document up to the cloud, without Firebase or React: the real Firestore, store,
  * auth and AppState calls come in through `CloudSyncDeps` (see `@/cloud-save/cloud-save`), so the
  * whole flow is tested with fakes and fake timers. Once per signed-in uid it reads the cloud copy,
- * merges it into the local document and writes the result back; after that `CloudWriter` keeps
- * the cloud copy up to date.
+ * merges it into the local document and writes the result back (`CloudReader` runs the read);
+ * after that `CloudWriter` keeps the cloud copy up to date. Account actions can hold every read and
+ * write, and flush the latest document to the server.
  */
 
 export type { CloudSyncController, CloudSyncDeps, CloudSyncStatus } from '@/cloud-save/types';
-
-type Timer = ReturnType<typeof setTimeout>;
-
-/** Stands in for the error when a read gets no answer within `CLOUD_READ_TIMEOUT_MS`. */
-const READ_TIMEOUT = Symbol('read timeout');
 
 /** The uid only when auth is `signedIn` with a non-empty uid. */
 function signedInUid(auth: AuthUserState): string | null {
@@ -39,6 +33,7 @@ function signedInUid(auth: AuthUserState): string | null {
 class CloudSyncMachine {
   private deps: CloudSyncDeps | null = null;
   private writer: CloudWriter | null = null;
+  private reader: CloudReader | null = null;
   private started = false;
   private isOff = false;
   private unsubscribers: (() => void)[] = [];
@@ -49,13 +44,8 @@ class CloudSyncMachine {
   private trackedUid: string | null = null;
   private isSynced = false;
   private isBlocked = false;
-  /** Bumped for every read and every cancel, so a stale read result is ignored. */
-  private readAttempt = 0;
-  private isReading = false;
-  private readFailures = 0;
-  private isReadRetryPending = false;
-  private readRetryTimer: Timer | null = null;
-  private readTimeoutTimer: Timer | null = null;
+  /** While held (an account action is running), no cloud read starts and no write is sent. */
+  private isHeld = false;
 
   constructor(private readonly resolveDeps: () => CloudSyncDeps | null) {}
 
@@ -75,7 +65,7 @@ class CloudSyncMachine {
     if (this.isSynced) {
       return 'live';
     }
-    return this.isReading ? 'reading' : 'waiting';
+    return this.reader?.isReading() === true ? 'reading' : 'waiting';
   }
 
   start(): void {
@@ -89,6 +79,60 @@ class CloudSyncMachine {
   stop(): void {
     this.started = true;
     this.turnOff();
+  }
+
+  /** Cancels timers and any read in flight; nothing is read or written until `release`. */
+  hold(): void {
+    this.guard(() => {
+      const { writer } = this;
+      if (!this.started || this.isOff || writer === null || this.isHeld) {
+        return;
+      }
+      this.isHeld = true;
+      writer.pause();
+      this.cancelRead();
+    });
+  }
+
+  /** Resumes for the signed-in uid: a synced uid writes (all, with `rewrite`), else reads first. */
+  release(options: CloudReleaseOptions = {}): void {
+    this.guard(() => {
+      const { writer } = this;
+      if (!this.started || this.isOff || writer === null || !this.isHeld) {
+        return;
+      }
+      this.isHeld = false;
+      const uid = this.authUid;
+      if (uid === null) {
+        return;
+      }
+      if (!this.isSynced) {
+        this.readIfDue();
+      } else if (options.rewrite === true) {
+        writer.start(uid);
+      } else {
+        writer.resume(uid);
+      }
+    });
+  }
+
+  /** True once a write of the current document to the live uid is acknowledged within 15 s. */
+  flush(): Promise<boolean> {
+    const { writer } = this;
+    if (this.getStatus() !== 'live' || this.isHeld || writer === null) {
+      return Promise.resolve(false);
+    }
+    return new Promise<boolean>((resolve) => {
+      const timeout = setTimeout(() => resolve(false), CLOUD_FLUSH_TIMEOUT_MS);
+      writer
+        .flush()
+        .then((isAcknowledged) => {
+          clearTimeout(timeout);
+          resolve(isAcknowledged);
+          return undefined;
+        })
+        .catch(() => resolve(false));
+    });
   }
 
   /** Runs `task`; anything it throws turns cloud save off instead of reaching the caller. */
@@ -111,6 +155,13 @@ class CloudSyncMachine {
       guard: this.guard,
       onPermanentFailure: (error) => this.failPermanently(error),
       onTransientFailure: (error) => this.warnOnce('writeRetrying', describeAuthError(error)),
+    });
+    this.reader = new CloudReader(deps, {
+      guard: this.guard,
+      onResult: (raw) => this.handleReadResult(raw),
+      onPermanentFailure: (error) => this.failPermanently(error),
+      onTransientFailure: (detail) => this.warnOnce('readRetrying', detail),
+      onRetryDue: () => this.readIfDue(),
     });
     const { writer } = this;
     this.unsubscribers.push(deps.subscribeAuthUser(() => this.guard(() => this.handleAuth())));
@@ -147,6 +198,9 @@ class CloudSyncMachine {
       this.resetForUid(uid, writer);
     }
     this.authUid = uid;
+    if (this.isHeld) {
+      return;
+    }
     // The same synced uid is back after a sign-out: no new read, just what changed meanwhile.
     if (this.isSynced) {
       writer.resume(uid);
@@ -157,12 +211,11 @@ class CloudSyncMachine {
 
   /** A different uid starts over: nothing more is read for, or written to, the old one. */
   private resetForUid(uid: string, writer: CloudWriter): void {
-    this.cancelRead();
+    this.reader?.reset();
     writer.reset();
     this.trackedUid = uid;
     this.isSynced = false;
     this.isBlocked = false;
-    this.readFailures = 0;
   }
 
   private handleAppActive(isActive: boolean): void {
@@ -172,65 +225,31 @@ class CloudSyncMachine {
     this.writer?.handleAppActive();
     // Leaving the foreground cancels a read retry timer but keeps the retry pending; returning to
     // the foreground runs a pending retry at once.
-    this.cancelReadRetryTimer();
+    this.reader?.handleAppActive(isActive);
     if (isActive) {
-      this.isReadRetryPending = false;
       this.readIfDue();
     }
   }
 
-  private canRead(deps: CloudSyncDeps): boolean {
-    const isDone = this.isSynced || this.isBlocked || this.isReading;
-    return !this.isOff && !isDone && !this.isReadRetryPending && deps.isAppActive();
+  private canRead(deps: CloudSyncDeps, reader: CloudReader): boolean {
+    const isDone = this.isSynced || this.isBlocked || reader.isReading();
+    return !this.isOff && !this.isHeld && !isDone && !reader.isRetryPending() && deps.isAppActive();
   }
 
   /** Starts the initial read for the signed-in uid when it is allowed and not waiting to retry. */
   private readIfDue(): void {
-    const { deps, authUid } = this;
-    if (deps === null || authUid === null || !this.canRead(deps)) {
+    const { deps, reader, authUid } = this;
+    if (deps === null || reader === null || authUid === null || !this.canRead(deps, reader)) {
       return;
     }
-    this.readAttempt += 1;
-    const attempt = this.readAttempt;
-    this.isReading = true;
-    this.readTimeoutTimer = setTimeout(() => {
-      this.readTimeoutTimer = null;
-      this.guard(() => this.handleReadFailure(attempt, READ_TIMEOUT));
-    }, CLOUD_READ_TIMEOUT_MS);
-    void this.runRead(deps, authUid, attempt);
+    reader.read(authUid);
   }
 
-  private async runRead(deps: CloudSyncDeps, uid: string, attempt: number): Promise<void> {
-    let raw: unknown;
-    try {
-      raw = await deps.readCloud(uid);
-    } catch (error: unknown) {
-      this.guard(() => this.handleReadFailure(attempt, error));
-      return;
-    }
-    this.guard(() => this.handleReadResult(attempt, raw));
-  }
-
-  /** True only for the latest read, while it still counts (not timed out, cancelled or off). */
-  private isCurrentRead(attempt: number): boolean {
-    return attempt === this.readAttempt && this.isReading && !this.isOff;
-  }
-
-  private finishRead(): void {
-    this.isReading = false;
-    if (this.readTimeoutTimer !== null) {
-      clearTimeout(this.readTimeoutTimer);
-      this.readTimeoutTimer = null;
-    }
-  }
-
-  private handleReadResult(attempt: number, raw: unknown): void {
+  private handleReadResult(raw: unknown): void {
     const { deps, writer, authUid } = this;
-    if (!this.isCurrentRead(attempt) || deps === null || writer === null || authUid === null) {
+    if (this.isOff || deps === null || writer === null || authUid === null) {
       return;
     }
-    this.finishRead();
-    this.readFailures = 0;
     if (raw !== null) {
       const result = applyCloudCopy(deps.updateLocal, raw);
       if (result === null) {
@@ -251,47 +270,9 @@ class CloudSyncMachine {
     writer.start(authUid);
   }
 
-  private handleReadFailure(attempt: number, error: unknown): void {
-    if (!this.isCurrentRead(attempt)) {
-      return;
-    }
-    this.finishRead();
-    if (error !== READ_TIMEOUT && isPermanentCloudError(error)) {
-      this.failPermanently(error);
-      return;
-    }
-    this.warnOnce('readRetrying', error === READ_TIMEOUT ? 'timeout' : describeAuthError(error));
-    this.readFailures += 1;
-    this.isReadRetryPending = true;
-    this.scheduleReadRetry();
-  }
-
-  /** Retries run only in the foreground; leaving it cancels the timer but keeps the retry pending. */
-  private scheduleReadRetry(): void {
-    if (this.deps === null || !this.deps.isAppActive()) {
-      return;
-    }
-    this.cancelReadRetryTimer();
-    this.readRetryTimer = setTimeout(() => {
-      this.readRetryTimer = null;
-      this.isReadRetryPending = false;
-      this.guard(() => this.readIfDue());
-    }, cloudRetryDelayMs(this.readFailures));
-  }
-
-  private cancelReadRetryTimer(): void {
-    if (this.readRetryTimer !== null) {
-      clearTimeout(this.readRetryTimer);
-      this.readRetryTimer = null;
-    }
-  }
-
   /** Drops the read in flight (its result is ignored) and any pending retry. */
   private cancelRead(): void {
-    this.readAttempt += 1;
-    this.finishRead();
-    this.cancelReadRetryTimer();
-    this.isReadRetryPending = false;
+    this.reader?.cancel();
   }
 
   private failPermanently(error: unknown): void {
@@ -341,5 +322,8 @@ export function createCloudSyncController(
     start: () => machine.start(),
     stop: () => machine.stop(),
     getStatus: () => machine.getStatus(),
+    hold: () => machine.hold(),
+    release: (options) => machine.release(options),
+    flush: () => machine.flush(),
   };
 }

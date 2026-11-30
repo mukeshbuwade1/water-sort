@@ -3,6 +3,7 @@ import { flush } from '@/cloud-save/__fixtures__/sync-harness';
 import type * as CloudSaveModule from '@/cloud-save/cloud-save';
 
 jest.mock('firebase/firestore', () => ({
+  deleteDoc: jest.fn(),
   doc: jest.fn(),
   getDocFromServer: jest.fn(),
   serverTimestamp: jest.fn(),
@@ -22,7 +23,10 @@ jest.mock('@/player/store', () => ({
   updatePlayer: jest.fn(),
 }));
 
-type FirestoreMocks = Record<'doc' | 'getDocFromServer' | 'serverTimestamp' | 'setDoc', jest.Mock>;
+type FirestoreMocks = Record<
+  'deleteDoc' | 'doc' | 'getDocFromServer' | 'serverTimestamp' | 'setDoc',
+  jest.Mock
+>;
 type FirebaseMocks = Record<
   'getAuthUserSnapshot' | 'getFirebaseServices' | 'subscribeAuthUser',
   jest.Mock
@@ -45,8 +49,8 @@ function setup({ services }: { services: object | null }) {
   store.getPlayerSnapshot.mockReturnValue(L);
   store.subscribePlayer.mockReturnValue(jest.fn());
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const { startCloudSave } = jest.requireActual<typeof CloudSaveModule>('@/cloud-save/cloud-save');
-  return { firestore, firebase, store, warn, startCloudSave };
+  const cloudSave = jest.requireActual<typeof CloudSaveModule>('@/cloud-save/cloud-save');
+  return { firestore, firebase, store, warn, ...cloudSave };
 }
 
 afterEach(() => {
@@ -80,5 +84,36 @@ describe('startCloudSave', () => {
     expect(firestore.getDocFromServer).toHaveBeenCalledWith(ref);
     await flush();
     expect(firestore.setDoc).toHaveBeenCalledWith(ref, expect.objectContaining({ coins: 100 }));
+  });
+});
+
+describe('deleteCloudSaveDocument (AC-24)', () => {
+  it("deletes users/{uid} with the app's Firestore", async () => {
+    const db = { kind: 'db' };
+    const ref = { path: 'users/u9' };
+    const { firestore, deleteCloudSaveDocument } = setup({ services: { db } });
+    firestore.doc.mockReturnValue(ref);
+    firestore.deleteDoc.mockResolvedValue(undefined);
+    await expect(deleteCloudSaveDocument('u9')).resolves.toBeUndefined();
+    expect(firestore.doc).toHaveBeenCalledWith(db, 'users', 'u9');
+    expect(firestore.deleteDoc).toHaveBeenCalledWith(ref);
+  });
+
+  it('rejects with code unavailable when Firebase is off', async () => {
+    const { firestore, deleteCloudSaveDocument } = setup({ services: null });
+    await expect(deleteCloudSaveDocument('u9')).rejects.toMatchObject({ code: 'unavailable' });
+    expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('hold, release and flush before start', () => {
+  it('do nothing and never throw while cloud save is idle', async () => {
+    const { firestore, holdCloudSave, releaseCloudSave, flushCloudSave } = setup({
+      services: { db: {} },
+    });
+    expect(() => holdCloudSave()).not.toThrow();
+    expect(() => releaseCloudSave({ rewrite: true })).not.toThrow();
+    await expect(flushCloudSave()).resolves.toBe(false);
+    expect(firestore.setDoc).not.toHaveBeenCalled();
   });
 });

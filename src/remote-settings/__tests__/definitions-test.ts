@@ -30,6 +30,24 @@ const TABLE_R = [
   ['first_interstitial_level', 'firstInterstitialLevel', economy.FIRST_INTERSTITIAL_LEVEL, 1, 9999],
   ['interstitial_min_seconds', 'interstitialMinSeconds', economy.INTERSTITIAL_MIN_SECONDS, 0, 3600],
   ['rewarded_coin_multiplier', 'rewardedCoinMultiplier', economy.REWARDED_COIN_MULTIPLIER, 1, 10],
+  [
+    'sign_in_prompt_first_level',
+    'signInPromptFirstLevel',
+    economy.SIGN_IN_PROMPT_FIRST_LEVEL,
+    1,
+    9999,
+  ],
+  [
+    'sign_in_prompt_every_levels',
+    'signInPromptEveryLevels',
+    economy.SIGN_IN_PROMPT_EVERY_LEVELS,
+    1,
+    1000,
+  ],
+  ['sign_in_prompt_max_shows', 'signInPromptMaxShows', economy.SIGN_IN_PROMPT_MAX_SHOWS, 0, 10],
+  ['rate_prompt_delay_wins', 'ratePromptDelayWins', economy.RATE_PROMPT_DELAY_WINS, 1, 1000],
+  ['rate_prompt_retry_wins', 'ratePromptRetryWins', economy.RATE_PROMPT_RETRY_WINS, 1, 1000],
+  ['rate_prompt_max_shows', 'ratePromptMaxShows', economy.RATE_PROMPT_MAX_SHOWS, 0, 10],
 ] as const;
 
 /** Reads a dotted field path such as `levelRewardCoins.easy`. */
@@ -69,6 +87,12 @@ describe('remote setting definitions (T8)', () => {
       first_interstitial_level: 6,
       interstitial_min_seconds: 180,
       rewarded_coin_multiplier: 2,
+      sign_in_prompt_first_level: 5,
+      sign_in_prompt_every_levels: 10,
+      sign_in_prompt_max_shows: 3,
+      rate_prompt_delay_wins: 3,
+      rate_prompt_retry_wins: 10,
+      rate_prompt_max_shows: 2,
     });
     expect(economy.INTERSTITIAL_EVERY_N_LEVELS).toBe(3);
     expect(economy.FIRST_INTERSTITIAL_LEVEL).toBe(6);
@@ -76,9 +100,9 @@ describe('remote setting definitions (T8)', () => {
     expect(economy.REWARDED_COIN_MULTIPLIER).toBe(2);
   });
 
-  it('have 13 unique keys', () => {
-    expect(REMOTE_SETTING_KEYS).toHaveLength(13);
-    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(13);
+  it('have 19 unique keys', () => {
+    expect(REMOTE_SETTING_KEYS).toHaveLength(19);
+    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(19);
     expect(Object.keys(REMOTE_SETTING_DEFAULTS)).toEqual(REMOTE_SETTING_KEYS);
   });
 
@@ -112,6 +136,12 @@ describe('remote setting definitions (T8)', () => {
       firstInterstitialLevel: economy.FIRST_INTERSTITIAL_LEVEL,
       interstitialMinSeconds: economy.INTERSTITIAL_MIN_SECONDS,
       rewardedCoinMultiplier: economy.REWARDED_COIN_MULTIPLIER,
+      signInPromptFirstLevel: economy.SIGN_IN_PROMPT_FIRST_LEVEL,
+      signInPromptEveryLevels: economy.SIGN_IN_PROMPT_EVERY_LEVELS,
+      signInPromptMaxShows: economy.SIGN_IN_PROMPT_MAX_SHOWS,
+      ratePromptDelayWins: economy.RATE_PROMPT_DELAY_WINS,
+      ratePromptRetryWins: economy.RATE_PROMPT_RETRY_WINS,
+      ratePromptMaxShows: economy.RATE_PROMPT_MAX_SHOWS,
     });
     expect(Object.isFrozen(DEFAULT_REMOTE_SETTINGS)).toBe(true);
     expect(Object.isFrozen(DEFAULT_REMOTE_SETTINGS.levelRewardCoins)).toBe(true);

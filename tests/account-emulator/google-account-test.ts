@@ -1,0 +1,140 @@
+import {
+  getAdditionalUserInfo,
+  GoogleAuthProvider,
+  signInAnonymously,
+  signInWithCredential,
+} from 'firebase/auth';
+
+import { applyCloudCopy } from '../../src/cloud-save/apply-cloud-copy';
+import {
+  deleteCloudDocument,
+  readCloudDocument,
+  writeCloudDocument,
+} from '../../src/cloud-save/cloud-document';
+import { mergePlayerData } from '../../src/cloud-save/merge';
+import { readCloudPlayerData } from '../../src/cloud-save/validate';
+import {
+  deleteCurrentUser,
+  linkGoogle,
+  signOutCurrentUser,
+} from '../../src/firebase/google-account';
+import { type PlayerData } from '../../src/player/types';
+
+import { fakeGoogleIdToken, newGoogleAccount, setupAccountEmulators } from './account-env';
+
+/** AC-52: the real account calls against the Auth and Firestore emulators. */
+
+const getServices = setupAccountEmulators();
+
+/** The account's cloud copy: changed later than LOCAL, with its own pop-up counters. */
+const ACCOUNT_DOC: PlayerData = {
+  schemaVersion: 2,
+  displayName: 'Account Name',
+  coins: 900,
+  currentLevel: 8,
+  bestStars: { '1': 1, '2': 3, '3': 2 },
+  lives: 4,
+  livesUpdatedAt: 3000,
+  settings: { sound: false, music: false, vibration: true },
+  noAds: true,
+  piggyCoins: 50,
+  prompts: { wins: 30, signInShown: 2, signInLastLevel: 15, rateShown: 1, rateDueWin: 28, rateDone: true },
+  createdAt: 500,
+  updatedAt: 6000,
+};
+
+/** This phone's copy, played as a guest before signing in. */
+const LOCAL: PlayerData = {
+  ...ACCOUNT_DOC,
+  displayName: 'Phone Name',
+  coins: 100,
+  currentLevel: 5,
+  bestStars: { '1': 3, '4': 2 },
+  noAds: false,
+  prompts: { wins: 12, signInShown: 3, signInLastLevel: 25, rateShown: 0, rateDueWin: 15, rateDone: false },
+  createdAt: 1000,
+  updatedAt: 5000,
+};
+
+describe('linking and switching (AC-52 cases 1 and 2)', () => {
+  it('linking an anonymous user keeps its uid and adds the Google provider', async () => {
+    const { auth } = getServices();
+    const { sub, email } = newGoogleAccount();
+    const guest = await signInAnonymously(auth);
+    await expect(linkGoogle(auth, fakeGoogleIdToken(sub, email))).resolves.toBe('linked');
+    const user = auth.currentUser;
+    expect(user?.uid).toBe(guest.user.uid);
+    expect(user?.isAnonymous).toBe(false);
+    expect(user?.providerData.map((info) => info.providerId)).toContain('google.com');
+  });
+
+  it('a second guest linking the same account switches to it and merges its cloud copy', async () => {
+    const { auth, db } = getServices();
+    const { sub, email } = newGoogleAccount();
+    const token = fakeGoogleIdToken(sub, email);
+    const first = await signInAnonymously(auth);
+    await linkGoogle(auth, token);
+    await writeCloudDocument(db, first.user.uid, ACCOUNT_DOC);
+    await signOutCurrentUser(auth);
+
+    const second = await signInAnonymously(auth);
+    expect(second.user.uid).not.toBe(first.user.uid);
+    await expect(linkGoogle(auth, token)).resolves.toBe('switched');
+    expect(auth.currentUser?.uid).toBe(first.user.uid);
+
+    const raw = await readCloudDocument(db, first.user.uid);
+    let local = LOCAL;
+    const result = applyCloudCopy((recipe) => {
+      const next = recipe(local, 7000);
+      const changed = next !== local;
+      local = next;
+      return changed;
+    }, raw);
+    expect(result).toMatchObject({ status: 'ok', ignoredFields: [] });
+    const cloud = readCloudPlayerData(raw, LOCAL, 7000);
+    if (cloud.status !== 'ok') {
+      throw new Error('expected an ok read');
+    }
+    expect(local).toEqual(mergePlayerData(LOCAL, cloud.data));
+    expect(local).toMatchObject({ coins: 900, currentLevel: 8, noAds: true, displayName: 'Account Name' });
+    expect(local.prompts).toEqual({
+      wins: 30,
+      signInShown: 3,
+      signInLastLevel: 15,
+      rateShown: 1,
+      rateDueWin: 28,
+      rateDone: true,
+    });
+  });
+});
+
+describe('deleting and signing out (AC-52 cases 3 and 4)', () => {
+  it('the owner deletes the cloud copy, then the user; neither exists afterwards', async () => {
+    const { auth, db } = getServices();
+    const { sub, email } = newGoogleAccount();
+    const token = fakeGoogleIdToken(sub, email);
+    const guest = await signInAnonymously(auth);
+    await linkGoogle(auth, token);
+    const { uid } = guest.user;
+    await writeCloudDocument(db, uid, LOCAL);
+    await expect(readCloudDocument(db, uid)).resolves.not.toBeNull();
+
+    await deleteCloudDocument(db, uid);
+    await expect(readCloudDocument(db, uid)).resolves.toBeNull();
+    await deleteCurrentUser(auth);
+    expect(auth.currentUser).toBeNull();
+
+    const again = await signInWithCredential(auth, GoogleAuthProvider.credential(token));
+    expect(again.user.uid).not.toBe(uid);
+    expect(getAdditionalUserInfo(again)?.isNewUser).toBe(true);
+  });
+
+  it('signOut leaves no current user', async () => {
+    const { auth } = getServices();
+    const { sub, email } = newGoogleAccount();
+    await signInAnonymously(auth);
+    await linkGoogle(auth, fakeGoogleIdToken(sub, email));
+    await signOutCurrentUser(auth);
+    expect(auth.currentUser).toBeNull();
+  });
+});

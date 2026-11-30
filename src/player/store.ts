@@ -192,6 +192,24 @@ export function startPlayerHydration(): void {
 }
 
 /**
+ * Replaces the document with a new player's (a new generated name, the starting coins and hearts,
+ * level 1, no stars, the default settings and pop-up counters, no No Ads, `createdAt` equal to
+ * `updatedAt`), notifies subscribers and queues a write at once, as `savePlayerNow` does. Returns
+ * false, changing nothing, before hydration or when saving is off for the session. Sign-out and
+ * account deletion use it, so this phone starts over as a fresh guest.
+ */
+export function resetPlayerData(): boolean {
+  if (!isReady || !canPersist) {
+    return false;
+  }
+  data = createDefaultPlayerData(Date.now(), Math.random);
+  notify();
+  cancelTimer();
+  flush();
+  return true;
+}
+
+/**
  * Commits the document `recipe` returns, stamped with `updatedAt: now`, notifies subscribers and
  * schedules a save. Returns false, changing nothing, before hydration or when the recipe returns
  * `current` itself.

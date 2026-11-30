@@ -1,5 +1,6 @@
 import { L } from '@/cloud-save/__fixtures__/player-data';
 import {
+  deleteCloudDocument,
   readCloudDocument,
   USERS_COLLECTION,
   writeCloudDocument,
@@ -7,6 +8,7 @@ import {
 import { type PlayerData } from '@/player/types';
 
 jest.mock('firebase/firestore', () => ({
+  deleteDoc: jest.fn(),
   doc: jest.fn(),
   getDoc: jest.fn(),
   getDocFromServer: jest.fn(),
@@ -15,6 +17,7 @@ jest.mock('firebase/firestore', () => ({
 }));
 
 type FirestoreMocks = {
+  deleteDoc: jest.Mock;
   doc: jest.Mock;
   getDoc: jest.Mock;
   getDocFromServer: jest.Mock;
@@ -62,7 +65,7 @@ describe('readCloudDocument', () => {
 });
 
 describe('writeCloudDocument', () => {
-  it('F2: sets the 12 player fields plus a server timestamp, and returns the promise', () => {
+  it('F2: sets the 13 player fields plus a server timestamp, and returns the promise', () => {
     const promise = Promise.resolve();
     firestore.setDoc.mockReturnValue(promise);
     expect(writeCloudDocument(db, 'u1', L)).toBe(promise);
@@ -72,7 +75,7 @@ describe('writeCloudDocument', () => {
     expect(args).toHaveLength(2);
     expect(args[0]).toBe(ref);
     expect(args[1]).toEqual({ ...L, serverUpdatedAt: SERVER_TIME });
-    expect(Object.keys(args[1] as object)).toHaveLength(13);
+    expect(Object.keys(args[1] as object)).toHaveLength(14);
   });
 
   it('F2: never sends other properties of the document', () => {
@@ -82,5 +85,31 @@ describe('writeCloudDocument', () => {
     const payload: unknown = firestore.setDoc.mock.calls[0]?.[1];
     expect(payload).not.toHaveProperty('extra');
     expect(payload).toEqual({ ...L, serverUpdatedAt: SERVER_TIME });
+  });
+
+  it('F2: copies prompts key by key, never sending other properties on it', () => {
+    firestore.setDoc.mockReturnValue(Promise.resolve());
+    const withExtra = { ...L, prompts: { ...L.prompts, email: 'a@b.c' } } as PlayerData;
+    void writeCloudDocument(db, 'u1', withExtra);
+    const payload = firestore.setDoc.mock.calls[0]?.[1] as { prompts: object };
+    expect(payload.prompts).toEqual(L.prompts);
+    expect(payload.prompts).not.toBe(withExtra.prompts);
+    expect(Object.keys(payload.prompts)).toEqual(Object.keys(L.prompts));
+  });
+});
+
+describe('deleteCloudDocument', () => {
+  it('F3: deletes users/{uid} and returns the promise', () => {
+    const promise = Promise.resolve();
+    firestore.deleteDoc.mockReturnValue(promise);
+    expect(deleteCloudDocument(db, 'u1')).toBe(promise);
+    expect(firestore.doc).toHaveBeenCalledWith(db, 'users', 'u1');
+    expect(firestore.deleteDoc).toHaveBeenCalledWith(ref);
+  });
+
+  it('F3: passes a rejection through unchanged', async () => {
+    const error = { code: 'permission-denied' };
+    firestore.deleteDoc.mockRejectedValue(error);
+    await expect(deleteCloudDocument(db, 'u1')).rejects.toBe(error);
   });
 });

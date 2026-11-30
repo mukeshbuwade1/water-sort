@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { clearAccountNotice } from '@/account';
 import { showPrivacyOptions, useIsPrivacyOptionsRequired } from '@/ads';
 import { logEvent, settingValueParam } from '@/analytics';
+import { SettingsAccountSection } from '@/components/account/settings-account-section';
 import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
@@ -50,14 +52,23 @@ const CAPTION_MIN_FONT_SCALE = 0.7;
  * Sound and Music take effect at once. Off is shown by the red disc, the "-off" icon and the OFF
  * badge together, never by colour alone. On the game screen, HOME and (once the level has loaded)
  * REPLAY stack under the switches, each the full card width, since two pills do not fit side by
- * side on a small phone. PRIVACY OPTIONS comes last, only when Google's UMP requires it.
+ * side on a small phone. On Android, the account row (SIGN IN WITH GOOGLE, or the signed-in line)
+ * and RATE US follow. PRIVACY OPTIONS comes last, only when Google's UMP requires it. The content
+ * scrolls when it is taller than the screen.
  */
 export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPanelProps) {
   const settings = usePlayerSettings();
   const isPrivacyOptionsRequired = useIsPrivacyOptionsRequired();
 
+  // A notice from an earlier visit (such as a failed sign-in) does not show again.
+  useEffect(() => {
+    if (visible) {
+      clearAccountNotice();
+    }
+  }, [visible]);
+
   return (
-    <GamePanel visible={visible} title="SETTINGS" onClose={onClose}>
+    <GamePanel visible={visible} title="SETTINGS" scrollable onClose={onClose}>
       <View style={styles.row}>
         {TOGGLES.map((toggle) => (
           <SettingToggle key={toggle.key} toggle={toggle} isOn={settings[toggle.key]} />
@@ -85,6 +96,7 @@ export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPa
           )}
         </View>
       )}
+      {Platform.OS === 'android' ? <SettingsAccountSection /> : null}
       {isPrivacyOptionsRequired ? <PrivacyOptionsButton /> : null}
     </GamePanel>
   );

@@ -1,6 +1,6 @@
 /**
  * The analytics events (Table E) and their parameters. Every parameter is a number or one of a few
- * fixed strings: never a display name, a uid or other free-form text.
+ * fixed strings: never a display name, an email, a uid, a token or other free-form text.
  */
 import type { ShopProductId } from '@/constants/shop';
 import type { Tier } from '@/game';
@@ -32,6 +32,22 @@ export type ShopProductParam = ShopProductId;
 export type PurchaseFailReasonParam =
   'cancelled' | 'already_owned' | 'network' | 'unavailable' | 'verification' | 'other';
 
+/** Where an account or rating action started: the pop-up, Settings or Profile. */
+export type AccountPlacementParam = 'prompt' | 'settings' | 'profile';
+
+/** The only sign-in method. */
+export type SignInMethodParam = 'google';
+
+/** `linked`: the guest kept its uid; `switched`: the Google account belonged to another user. */
+export type SignInResultParam = 'linked' | 'switched';
+
+export type SignInFailReasonParam =
+  'cancelled' | 'no_account' | 'network' | 'unavailable' | 'other';
+
+export type SignInPromptResultParam = 'signed_in' | 'not_now';
+
+export type RatePromptResultParam = 'rate' | 'later';
+
 /** Each event's parameters, all required; `null` for an event that takes none. */
 export type AnalyticsEvents = {
   level_start: { level: number; tier: Tier };
@@ -55,6 +71,23 @@ export type AnalyticsEvents = {
   purchase_started: { product: ShopProductParam };
   purchase_completed: { product: ShopProductParam };
   purchase_failed: { product: ShopProductParam; reason: PurchaseFailReasonParam };
+  sign_in_prompt_shown: { level: number };
+  sign_in_prompt_result: { result: SignInPromptResultParam };
+  sign_in_success: {
+    method: SignInMethodParam;
+    result: SignInResultParam;
+    placement: AccountPlacementParam;
+  };
+  sign_in_failed: {
+    method: SignInMethodParam;
+    reason: SignInFailReasonParam;
+    placement: AccountPlacementParam;
+  };
+  sign_out: null;
+  account_deleted: null;
+  rate_prompt_shown: { level: number };
+  rate_prompt_result: { result: RatePromptResultParam };
+  play_store_opened: { placement: AccountPlacementParam };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

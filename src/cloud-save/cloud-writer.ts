@@ -50,7 +50,22 @@ export class CloudWriter {
     this.liveUid = uid;
     this.cancelTimers();
     const doc = this.deps.getLocal();
-    this.send(uid, doc, playerContentJson(doc));
+    void this.send(uid, doc, playerContentJson(doc));
+  }
+
+  /**
+   * Sends the current document to the live uid at once, even when nothing changed, cancelling the
+   * debounce. Resolves true once the server acknowledges that write, and false when not live or
+   * the write fails (which also goes through the normal failure handling). Never rejects.
+   */
+  flush(): Promise<boolean> {
+    const uid = this.liveUid;
+    if (uid === null) {
+      return Promise.resolve(false);
+    }
+    this.cancelTimers();
+    const doc = this.deps.getLocal();
+    return this.send(uid, doc, playerContentJson(doc));
   }
 
   /** Goes live again for the same, already synced uid, writing what changed in the meantime. */
@@ -103,17 +118,18 @@ export class CloudWriter {
     const doc = this.deps.getLocal();
     const json = playerContentJson(doc);
     if (json !== this.lastQueuedJson) {
-      this.send(uid, doc, json);
+      void this.send(uid, doc, json);
     }
   }
 
   /**
    * Hands the document to `writeCloud` without waiting for an earlier write: while offline the SDK
-   * queues writes, and their promises do not settle until the connection returns.
+   * queues writes, and their promises do not settle until the connection returns. The promise
+   * resolves true once the server has the write, false when it failed; it never rejects.
    */
-  private send(uid: string, doc: PlayerData, json: string): void {
+  private send(uid: string, doc: PlayerData, json: string): Promise<boolean> {
     this.lastQueuedJson = json;
-    void this.runWrite(uid, doc, json, this.generation);
+    return this.runWrite(uid, doc, json, this.generation);
   }
 
   private async runWrite(
@@ -121,14 +137,15 @@ export class CloudWriter {
     doc: PlayerData,
     json: string,
     generation: number,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       await this.deps.writeCloud(uid, doc);
     } catch (error: unknown) {
       this.hooks.guard(() => this.handleFailure(generation, json, error));
-      return;
+      return false;
     }
     this.hooks.guard(() => this.handleSuccess(generation));
+    return true;
   }
 
   private handleSuccess(generation: number): void {

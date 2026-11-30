@@ -31,8 +31,18 @@ export type CloudSyncDeps = {
  */
 export type CloudSyncStatus = 'idle' | 'off' | 'waiting' | 'reading' | 'live' | 'blocked';
 
+export type CloudReleaseOptions = {
+  /** For an already synced uid, write the whole document once even when unchanged. */
+  rewrite?: boolean;
+};
+
 export type CloudSyncController = {
   start(): void;
   stop(): void;
   getStatus(): CloudSyncStatus;
+  /** Stops every cloud read and write until `release`; see `holdCloudSave`. */
+  hold(): void;
+  release(options?: CloudReleaseOptions): void;
+  /** Writes the current document now; true once the server acknowledges it. Never rejects. */
+  flush(): Promise<boolean>;
 };

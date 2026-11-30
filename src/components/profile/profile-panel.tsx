@@ -1,6 +1,11 @@
 import { type Ref, useEffect, useRef, useState } from 'react';
-import { Keyboard, type PressableInstance, StyleSheet, View } from 'react-native';
+import { Keyboard, Platform, type PressableInstance, StyleSheet, View } from 'react-native';
 
+import { clearAccountNotice } from '@/account';
+import {
+  type ProfileAccountActions,
+  ProfileAccountSection,
+} from '@/components/account/profile-account-section';
 import { NameEditor, type NameEditorError } from '@/components/profile/name-editor';
 import { ProfileAvatar } from '@/components/profile/profile-avatar';
 import { ProfileStats } from '@/components/profile/profile-stats';
@@ -20,7 +25,7 @@ import { useDisplayName } from '@/hooks/use-player';
 import { setDisplayName } from '@/player/actions';
 import { validateDisplayName } from '@/player/display-name';
 
-type ProfilePanelProps = {
+type ProfilePanelProps = ProfileAccountActions & {
   visible: boolean;
   /** The close button, Android back and Escape; an unsaved name is discarded. */
   onClose: () => void;
@@ -35,19 +40,32 @@ const FOCUS_RETURN_DELAY_MS = 150;
 type FocusReturn = { announceSaved: boolean };
 
 /**
- * Home's PROFILE panel: the avatar, the display name with EDIT, and five progress stats. EDIT swaps
- * them for the name editor. The editor's state lives in the content, which the Modal unmounts once
- * the panel has closed, so every open starts in view mode.
+ * Home's PROFILE panel: the avatar, the display name with EDIT, and five progress stats, then (on
+ * Android) the ACCOUNT section and RATE US. EDIT swaps them for the name editor. The editor's state
+ * lives in the content, which the Modal unmounts once the panel has closed, so every open starts
+ * in view mode. The content scrolls when it is taller than the screen.
  */
-export function ProfilePanel({ visible, onClose }: ProfilePanelProps) {
+export function ProfilePanel({ visible, onClose, onSignOut, onDeleteAccount }: ProfilePanelProps) {
+  // A notice from an earlier visit (such as a failed sign-in) does not show again.
+  useEffect(() => {
+    if (visible) {
+      clearAccountNotice();
+    }
+  }, [visible]);
+
   function handleClose() {
     Keyboard.dismiss();
     onClose();
   }
 
   return (
-    <GamePanel visible={visible} title={PROFILE_PANEL_TITLE} avoidKeyboard onClose={handleClose}>
-      <ProfileContent />
+    <GamePanel
+      visible={visible}
+      title={PROFILE_PANEL_TITLE}
+      avoidKeyboard
+      scrollable
+      onClose={handleClose}>
+      <ProfileContent onSignOut={onSignOut} onDeleteAccount={onDeleteAccount} />
     </GamePanel>
   );
 }
@@ -56,7 +74,7 @@ export function ProfilePanel({ visible, onClose }: ProfilePanelProps) {
  * View or edit mode. SAVE stores the cleaned name only when it passes `validateDisplayName`; a
  * refused name stays in the field with its error shown and announced.
  */
-function ProfileContent() {
+function ProfileContent({ onSignOut, onDeleteAccount }: ProfileAccountActions) {
   const displayName = useDisplayName();
   const editRef = useRef<PressableInstance>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -121,16 +139,24 @@ function ProfileContent() {
       />
     );
   }
-  return <ProfileView name={displayName} editRef={editRef} onEdit={startEditing} />;
+  return (
+    <ProfileView
+      name={displayName}
+      editRef={editRef}
+      onEdit={startEditing}
+      onSignOut={onSignOut}
+      onDeleteAccount={onDeleteAccount}
+    />
+  );
 }
 
-type ProfileViewProps = {
+type ProfileViewProps = ProfileAccountActions & {
   name: string;
   editRef: Ref<PressableInstance>;
   onEdit: () => void;
 };
 
-function ProfileView({ name, editRef, onEdit }: ProfileViewProps) {
+function ProfileView({ name, editRef, onEdit, onSignOut, onDeleteAccount }: ProfileViewProps) {
   return (
     <>
       <ProfileAvatar />
@@ -155,6 +181,9 @@ function ProfileView({ name, editRef, onEdit }: ProfileViewProps) {
         />
       </View>
       <ProfileStats />
+      {Platform.OS === 'android' ? (
+        <ProfileAccountSection onSignOut={onSignOut} onDeleteAccount={onDeleteAccount} />
+      ) : null}
     </>
   );
 }

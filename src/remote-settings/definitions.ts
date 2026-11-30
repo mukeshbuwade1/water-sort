@@ -1,5 +1,5 @@
 /**
- * The 13 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
+ * The 19 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
  * sets, its in-code default (always the matching `@/constants/economy` constant) and the inclusive
  * range of whole numbers it accepts. Pure: constants and small builders only.
  */
@@ -11,13 +11,19 @@ import {
   INTERSTITIAL_EVERY_N_LEVELS,
   INTERSTITIAL_MIN_SECONDS,
   LEVEL_REWARD_COINS,
+  RATE_PROMPT_DELAY_WINS,
+  RATE_PROMPT_MAX_SHOWS,
+  RATE_PROMPT_RETRY_WINS,
   REFILL_LIVES_COST_COINS,
   REWARDED_COIN_MULTIPLIER,
+  SIGN_IN_PROMPT_EVERY_LEVELS,
+  SIGN_IN_PROMPT_FIRST_LEVEL,
+  SIGN_IN_PROMPT_MAX_SHOWS,
   UNDO_COST_COINS,
 } from '@/constants/economy';
 import type { Tier } from '@/game';
 
-/** The game and ad values the Firebase console can tune. Fixed for an app session. */
+/** The game, ad and pop-up values the Firebase console can tune. Fixed for an app session. */
 export type RemoteSettings = Readonly<{
   freeUndosPerAttempt: number;
   undoCostCoins: number;
@@ -29,6 +35,14 @@ export type RemoteSettings = Readonly<{
   firstInterstitialLevel: number;
   interstitialMinSeconds: number;
   rewardedCoinMultiplier: number;
+  signInPromptFirstLevel: number;
+  signInPromptEveryLevels: number;
+  /** 0 turns the sign-in pop-up off. */
+  signInPromptMaxShows: number;
+  ratePromptDelayWins: number;
+  ratePromptRetryWins: number;
+  /** 0 turns the rate pop-up off. */
+  ratePromptMaxShows: number;
 }>;
 
 /** A `RemoteSettings` field, or one tier of `levelRewardCoins`. */
@@ -139,6 +153,48 @@ export const REMOTE_SETTING_DEFINITIONS = [
     min: 1,
     max: 10,
   },
+  {
+    key: 'sign_in_prompt_first_level',
+    field: 'signInPromptFirstLevel',
+    defaultValue: SIGN_IN_PROMPT_FIRST_LEVEL,
+    min: 1,
+    max: 9999,
+  },
+  {
+    key: 'sign_in_prompt_every_levels',
+    field: 'signInPromptEveryLevels',
+    defaultValue: SIGN_IN_PROMPT_EVERY_LEVELS,
+    min: 1,
+    max: 1000,
+  },
+  {
+    key: 'sign_in_prompt_max_shows',
+    field: 'signInPromptMaxShows',
+    defaultValue: SIGN_IN_PROMPT_MAX_SHOWS,
+    min: 0,
+    max: 10,
+  },
+  {
+    key: 'rate_prompt_delay_wins',
+    field: 'ratePromptDelayWins',
+    defaultValue: RATE_PROMPT_DELAY_WINS,
+    min: 1,
+    max: 1000,
+  },
+  {
+    key: 'rate_prompt_retry_wins',
+    field: 'ratePromptRetryWins',
+    defaultValue: RATE_PROMPT_RETRY_WINS,
+    min: 1,
+    max: 1000,
+  },
+  {
+    key: 'rate_prompt_max_shows',
+    field: 'ratePromptMaxShows',
+    defaultValue: RATE_PROMPT_MAX_SHOWS,
+    min: 0,
+    max: 10,
+  },
 ] as const satisfies readonly RemoteSettingDefinition[];
 
 /** A Remote Config key from Table R. */
@@ -187,6 +243,12 @@ export function toRemoteSettings(values: RemoteSettingValues): RemoteSettings {
     firstInterstitialLevel: values.first_interstitial_level,
     interstitialMinSeconds: values.interstitial_min_seconds,
     rewardedCoinMultiplier: values.rewarded_coin_multiplier,
+    signInPromptFirstLevel: values.sign_in_prompt_first_level,
+    signInPromptEveryLevels: values.sign_in_prompt_every_levels,
+    signInPromptMaxShows: values.sign_in_prompt_max_shows,
+    ratePromptDelayWins: values.rate_prompt_delay_wins,
+    ratePromptRetryWins: values.rate_prompt_retry_wins,
+    ratePromptMaxShows: values.rate_prompt_max_shows,
   });
 }
 

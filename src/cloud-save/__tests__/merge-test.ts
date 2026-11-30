@@ -13,13 +13,19 @@ const CANONICAL_KEYS = [
   'settings',
   'noAds',
   'piggyCoins',
+  'prompts',
   'createdAt',
   'updatedAt',
 ];
 
 /** A deep copy, so freezing it leaves the shared fixture alone. */
 function copy(data: PlayerData): PlayerData {
-  return { ...data, bestStars: { ...data.bestStars }, settings: { ...data.settings } };
+  return {
+    ...data,
+    bestStars: { ...data.bestStars },
+    settings: { ...data.settings },
+    prompts: { ...data.prompts },
+  };
 }
 
 /** The fields M4 takes from the newer copy. */
@@ -48,7 +54,7 @@ describe('mergePlayerData', () => {
     expect(result.piggyCoins).toBe(10);
     expect(result.createdAt).toBe(500);
     expect(result.updatedAt).toBe(5000);
-    expect(result.schemaVersion).toBe(1);
+    expect(result.schemaVersion).toBe(2);
   });
 
   it('M2: takes the balances, lives, settings and name from a newer cloud copy', () => {
@@ -139,6 +145,69 @@ describe('mergePlayerData', () => {
     const result = mergePlayerData(L, C);
     expect(Object.keys(result)).toEqual(CANONICAL_KEYS);
     expect(Object.keys(result.settings)).toEqual(['sound', 'music', 'vibration']);
+  });
+});
+
+describe('mergePlayerData: prompts (M8)', () => {
+  const PROMPT_KEYS = [
+    'wins',
+    'signInShown',
+    'signInLastLevel',
+    'rateShown',
+    'rateDueWin',
+    'rateDone',
+  ];
+
+  it('M8: takes the counters from the newer (local) copy, with the larger shown counts', () => {
+    const result = mergePlayerData(L, C);
+    expect(result.prompts).toEqual({
+      wins: 12,
+      signInShown: 2,
+      signInLastLevel: 5,
+      rateShown: 1,
+      rateDueWin: 15,
+      rateDone: true,
+    });
+    expect(Object.keys(result.prompts)).toEqual(PROMPT_KEYS);
+  });
+
+  it('M8: takes the counters from a newer cloud copy, with the larger shown counts', () => {
+    const local = { ...L, prompts: { ...L.prompts, signInShown: 3, rateShown: 2 } };
+    const cloud = { ...C, updatedAt: 6000, prompts: { ...C.prompts, rateDone: false } };
+    expect(mergePlayerData(local, cloud).prompts).toEqual({
+      wins: 30,
+      signInShown: 3,
+      signInLastLevel: 15,
+      rateShown: 2,
+      rateDueWin: 28,
+      rateDone: false,
+    });
+  });
+
+  it.each([
+    [false, false, false],
+    [true, false, true],
+    [false, true, true],
+  ])('M8: rateDone local %p and cloud %p gives %p', (localDone, cloudDone, expected) => {
+    const result = mergePlayerData(
+      { ...L, prompts: { ...L.prompts, rateDone: localDone } },
+      { ...C, prompts: { ...C.prompts, rateDone: cloudDone } },
+    );
+    expect(result.prompts.rateDone).toBe(expected);
+  });
+
+  it("M8: an untouched local copy takes the account's counters (M0)", () => {
+    const result = mergePlayerData(U, C);
+    expect(result.prompts).toEqual(C.prompts);
+    expect(result.prompts).not.toBe(C.prompts);
+  });
+
+  it('M8: never mutates either copy', () => {
+    const local = deepFreeze(copy(L));
+    const cloud = deepFreeze(copy(C));
+    expect(() => mergePlayerData(local, cloud)).not.toThrow();
+    expect(local.prompts).toEqual(L.prompts);
+    expect(cloud.prompts).toEqual(C.prompts);
   });
 });
 

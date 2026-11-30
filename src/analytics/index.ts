@@ -5,6 +5,7 @@
  */
 export { logEvent, logScreenView } from '@/analytics/analytics';
 export {
+  type AccountPlacementParam,
   adFailReasonParam,
   type AdFailReasonParam,
   type AdFormatParam,
@@ -20,9 +21,14 @@ export {
   helperKindParam,
   type HelperKindParam,
   type PurchaseFailReasonParam,
+  type RatePromptResultParam,
   type RewardedPlacementParam,
   settingValueParam,
   type SettingValueParam,
   type ShopProductParam,
+  type SignInFailReasonParam,
+  type SignInMethodParam,
+  type SignInPromptResultParam,
+  type SignInResultParam,
 } from '@/analytics/events';
 export { useScreenView } from '@/analytics/use-screen-view';

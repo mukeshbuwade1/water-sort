@@ -1,4 +1,4 @@
-import { C, L, U } from '@/cloud-save/__fixtures__/player-data';
+import { C, L, NEWER_SCHEMA_VERSION, U } from '@/cloud-save/__fixtures__/player-data';
 import {
   createSyncHarness,
   HOUR_MS,
@@ -150,7 +150,7 @@ describe('cloud sync controller: initial sync', () => {
   it('S9: pauses for the session when the cloud copy has a newer schema', async () => {
     const h = startReading();
     const before = h.local();
-    await h.resolveRead({ ...C, schemaVersion: 2 });
+    await h.resolveRead({ ...C, schemaVersion: NEWER_SCHEMA_VERSION });
     expect(h.status()).toBe('blocked');
     expect(h.local()).toBe(before);
     h.changeLocal({ coins: 150 });

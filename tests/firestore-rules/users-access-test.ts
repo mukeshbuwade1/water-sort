@@ -2,7 +2,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 
 import { dbFor, seedUser, setupRulesTestEnvironment, validDoc } from './rules-env';
 
-/** Table R, R1 to R8 and R19: who may read and write which document. */
+/** Table R, R1 to R8 and R19: who may read, write and delete which document. */
 
 const getEnv = setupRulesTestEnvironment();
 
@@ -25,9 +25,9 @@ describe('users/{uid}: the owner', () => {
     await assertSucceeds(alice().doc('users/alice').get());
   });
 
-  it('R6: cannot delete their document', async () => {
+  it('R6: deletes their document (account deletion)', async () => {
     await seedUser(getEnv(), 'alice', validDoc());
-    await assertFails(alice().doc('users/alice').delete());
+    await assertSucceeds(alice().doc('users/alice').delete());
   });
 
   it('R7: cannot list the users collection', async () => {
@@ -62,6 +62,16 @@ describe('users/{uid}: anyone else', () => {
 
   it('R5: an unauthenticated user cannot create the document', async () => {
     await assertFails(dbFor(getEnv(), null).doc('users/alice').set(validDoc()));
+  });
+
+  it('R6: another user cannot delete the document', async () => {
+    await seedUser(getEnv(), 'alice', validDoc());
+    await assertFails(dbFor(getEnv(), 'bob').doc('users/alice').delete());
+  });
+
+  it('R6: an unauthenticated user cannot delete the document', async () => {
+    await seedUser(getEnv(), 'alice', validDoc());
+    await assertFails(dbFor(getEnv(), null).doc('users/alice').delete());
   });
 });
 
