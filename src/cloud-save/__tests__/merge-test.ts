@@ -211,6 +211,39 @@ describe('mergePlayerData: prompts (M8)', () => {
   });
 });
 
+describe('mergePlayerData: coins on an account switch (M9 in docs/firebase.md)', () => {
+  const guest = (coins: number, updatedAt = 9_500): PlayerData => ({ ...U, coins, updatedAt });
+
+  it("adds the guest's gain since its 200 starting coins to the account's coins", () => {
+    expect(mergePlayerData(guest(350), C, 'accountSwitch').coins).toBe(C.coins + 150);
+  });
+
+  it("takes what the guest spent of its starting coins off the account's coins", () => {
+    expect(mergePlayerData(guest(50), C, 'accountSwitch').coins).toBe(C.coins - 150);
+  });
+
+  it("keeps the account's coins for a fresh guest, newer or not", () => {
+    expect(mergePlayerData(U, C, 'accountSwitch').coins).toBe(C.coins);
+    expect(mergePlayerData(guest(200), C, 'accountSwitch').coins).toBe(C.coins);
+  });
+
+  it('never goes below 0 or above the coin cap', () => {
+    expect(mergePlayerData(guest(0), { ...C, coins: 100 }, 'accountSwitch').coins).toBe(0);
+    expect(mergePlayerData(guest(999_999_999), C, 'accountSwitch').coins).toBe(999_999_999);
+  });
+
+  it('changes only the coins: everything else follows the normal rules', () => {
+    const local = guest(350);
+    const { coins: _switched, ...rest } = mergePlayerData(local, C, 'accountSwitch');
+    const { coins: _normal, ...normal } = mergePlayerData(local, C);
+    expect(rest).toEqual(normal);
+  });
+
+  it('the default mode is a plain sync, where the newer copy wins the coins', () => {
+    expect(mergePlayerData(guest(350), C).coins).toBe(350);
+  });
+});
+
 describe('playerContentJson', () => {
   it('leaves out updatedAt only', () => {
     expect(playerContentJson({ ...L, updatedAt: 1 })).toBe(playerContentJson(L));

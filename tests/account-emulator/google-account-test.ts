@@ -1,3 +1,4 @@
+import { deleteApp } from 'firebase/app';
 import {
   getAdditionalUserInfo,
   GoogleAuthProvider,
@@ -14,13 +15,19 @@ import {
 import { mergePlayerData } from '../../src/cloud-save/merge';
 import { readCloudPlayerData } from '../../src/cloud-save/validate';
 import {
+  checkCurrentUser,
   deleteCurrentUser,
   linkGoogle,
   signOutCurrentUser,
 } from '../../src/firebase/google-account';
 import { type PlayerData } from '../../src/player/types';
 
-import { fakeGoogleIdToken, newGoogleAccount, setupAccountEmulators } from './account-env';
+import {
+  connectOtherAuth,
+  fakeGoogleIdToken,
+  newGoogleAccount,
+  setupAccountEmulators,
+} from './account-env';
 
 /** AC-52: the real account calls against the Auth and Firestore emulators. */
 
@@ -89,14 +96,15 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
       const changed = next !== local;
       local = next;
       return changed;
-    }, raw);
+    }, raw, 'accountSwitch');
     expect(result).toMatchObject({ status: 'ok', ignoredFields: [] });
     const cloud = readCloudPlayerData(raw, LOCAL, 7000);
     if (cloud.status !== 'ok') {
       throw new Error('expected an ok read');
     }
-    expect(local).toEqual(mergePlayerData(LOCAL, cloud.data));
-    expect(local).toMatchObject({ coins: 900, currentLevel: 8, noAds: true, displayName: 'Account Name' });
+    expect(local).toEqual(mergePlayerData(LOCAL, cloud.data, 'accountSwitch'));
+    // M9: the account's 900 coins, less the 100 the guest spent of the 200 it started with.
+    expect(local).toMatchObject({ coins: 800, currentLevel: 8, noAds: true, displayName: 'Account Name' });
     expect(local.prompts).toEqual({
       wins: 30,
       signInShown: 3,
@@ -136,5 +144,30 @@ describe('deleting and signing out (AC-52 cases 3 and 4)', () => {
     await linkGoogle(auth, fakeGoogleIdToken(sub, email));
     await signOutCurrentUser(auth);
     expect(auth.currentUser).toBeNull();
+  });
+});
+
+describe('asking whether the user still exists (a delete whose answer was lost)', () => {
+  it('is exists for a live user, and gone once the user was deleted from another app', async () => {
+    const { auth } = getServices();
+    const { sub, email } = newGoogleAccount();
+    const token = fakeGoogleIdToken(sub, email);
+    await signInAnonymously(auth);
+    await linkGoogle(auth, token);
+    await expect(checkCurrentUser(auth)).resolves.toBe('exists');
+
+    const other = connectOtherAuth(`other-${sub}`);
+    try {
+      await signInWithCredential(other.auth, GoogleAuthProvider.credential(token));
+      await deleteCurrentUser(other.auth);
+    } finally {
+      await deleteApp(other.app);
+    }
+    await expect(checkCurrentUser(auth)).resolves.toBe('gone');
+  });
+
+  it('is gone when nobody is signed in', async () => {
+    const { auth } = getServices();
+    await expect(checkCurrentUser(auth)).resolves.toBe('gone');
   });
 });

@@ -4,6 +4,7 @@
  */
 export { type AuthStatus, type AuthUserState } from '@/firebase/auth-types';
 export {
+  checkCurrentUser,
   type CurrentUserInfo,
   deleteCurrentUser,
   describeCurrentUser,
@@ -12,6 +13,7 @@ export {
   reauthenticateGoogle,
   signOutCurrentUser,
   subscribeIdToken,
+  type UserPresence,
 } from '@/firebase/google-account';
 export { getAuthUserSnapshot, startGuestAuth, subscribeAuthUser } from '@/firebase/guest-auth';
 export { getFirebaseServices, type FirebaseServices } from '@/firebase/services';

@@ -14,6 +14,7 @@ import {
   releaseCloudSave,
 } from '@/cloud-save';
 import {
+  checkCurrentUser,
   deleteCurrentUser,
   describeCurrentUser,
   getAuthUserSnapshot,
@@ -41,6 +42,7 @@ function getAccountFirebase(): AccountFirebase | null {
     linkGoogle: (idToken) => linkGoogle(auth, idToken),
     reauthenticateGoogle: (idToken) => reauthenticateGoogle(auth, idToken),
     deleteCurrentUser: () => deleteCurrentUser(auth),
+    checkCurrentUser: () => checkCurrentUser(auth),
     signOut: () => signOutCurrentUser(auth),
   };
 }

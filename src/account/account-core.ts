@@ -10,7 +10,11 @@ import { ACCOUNT_WARNINGS, type AccountWarning, warningDetail } from '@/account/
 import { type logEvent } from '@/analytics/analytics';
 import { type CloudReleaseOptions } from '@/cloud-save/types';
 import { type AuthUserState } from '@/firebase/auth-types';
-import { type CurrentUserInfo, type GoogleLinkResult } from '@/firebase/google-account';
+import {
+  type CurrentUserInfo,
+  type GoogleLinkResult,
+  type UserPresence,
+} from '@/firebase/google-account';
 
 export type TimeoutHandle = ReturnType<typeof setTimeout>;
 
@@ -21,6 +25,8 @@ export type AccountFirebase = {
   linkGoogle(idToken: string): Promise<GoogleLinkResult>;
   reauthenticateGoogle(idToken: string): Promise<void>;
   deleteCurrentUser(): Promise<void>;
+  /** Asks the server whether the current user still exists. Never rejects. */
+  checkCurrentUser(): Promise<UserPresence>;
   signOut(): Promise<void>;
 };
 
@@ -160,16 +166,16 @@ export class AccountCore {
    * document can never be written to the account that was left. That is normally already true when
    * this runs; otherwise it waits for the auth change.
    */
-  releaseAfterUidChange(oldUid: string | null): void {
+  releaseAfterUidChange(oldUid: string | null, options?: CloudReleaseOptions): void {
     const { deps } = this;
     if (oldUid === null || deps.getAuthUser().uid !== oldUid) {
-      deps.releaseCloudSave();
+      deps.releaseCloudSave(options);
       return;
     }
     const unsubscribe = deps.subscribeAuthUser(() => {
       if (deps.getAuthUser().uid !== oldUid) {
         unsubscribe();
-        deps.releaseCloudSave();
+        deps.releaseCloudSave(options);
       }
     });
   }

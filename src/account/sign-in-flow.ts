@@ -22,6 +22,35 @@ export type SignInJob = Readonly<{
 }>;
 
 /**
+ * Links with cloud save held, so nothing is read for or written to the new uid until it is known
+ * whether this was a switch. A switch then releases once the guest auth state has the new uid,
+ * and its first read merges this phone's guest copy into the account by the account-switch rule
+ * (M9); a link or a failure releases at once. Every path releases.
+ */
+async function linkHeld(
+  core: AccountCore,
+  firebase: AccountFirebase,
+  idToken: string,
+  guestUid: string,
+): Promise<GoogleLinkResult> {
+  const { deps } = core;
+  deps.holdCloudSave();
+  let result: GoogleLinkResult;
+  try {
+    result = await firebase.linkGoogle(idToken);
+  } catch (error: unknown) {
+    deps.releaseCloudSave();
+    throw error;
+  }
+  if (result === 'switched') {
+    core.releaseAfterUidChange(guestUid, { accountSwitch: true });
+  } else {
+    deps.releaseCloudSave();
+  }
+  return result;
+}
+
+/**
  * AC-14 steps 1 to 4: a Google ID token from Credential Manager (within 120 s), a check that the
  * current user is still the anonymous guest, then a link, or a switch to the user who already owns
  * the Google account. Nothing here writes the player document.
@@ -38,7 +67,7 @@ async function linkWithGoogle(core: AccountCore, job: SignInJob): Promise<Google
   if (user === null || !user.isAnonymous) {
     throw codedError('not-a-guest');
   }
-  return job.firebase.linkGoogle(idToken);
+  return linkHeld(core, job.firebase, idToken, user.uid);
 }
 
 /** AC-16 and AC-17: a cancel shows nothing; any other failure leaves a notice and warns G2. */

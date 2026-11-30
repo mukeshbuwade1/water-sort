@@ -1,8 +1,13 @@
 import { createAccountController } from '@/account/account-controller';
 import { type AccountDeps, type AccountFirebase } from '@/account/account-core';
 import { type GoogleSignInLoad, type NativeGoogleSignIn } from '@/account/types';
+import { type CloudReleaseOptions } from '@/cloud-save/types';
 import { type AuthStatus, type AuthUserState } from '@/firebase/auth-types';
-import { type CurrentUserInfo, type GoogleLinkResult } from '@/firebase/google-account';
+import {
+  type CurrentUserInfo,
+  type GoogleLinkResult,
+  type UserPresence,
+} from '@/firebase/google-account';
 
 /**
  * Fakes for the account controller tests: the native module, Firebase Auth, guest auth, cloud
@@ -101,6 +106,7 @@ function createWorld(options: AccountHarnessOptions) {
     links: queue<GoogleLinkResult>(),
     reauths: queue<void>(),
     deleteUsers: queue<void>(),
+    checks: queue<UserPresence>(),
     signOuts: queue<void>(),
     flushes: queue<boolean>(),
     deleteDocs: queue<void>(),
@@ -126,9 +132,18 @@ function createFakes(world: World) {
     linkGoogle: jest.fn((_idToken: string) => world.links.next()),
     reauthenticateGoogle: jest.fn((_idToken: string) => world.reauths.next()),
     deleteCurrentUser: jest.fn(() => recorded(world, 'deleteUser', world.deleteUsers)),
+    checkCurrentUser: jest.fn(() => recorded(world, 'checkUser', world.checks)),
     signOut: jest.fn(() => recorded(world, 'signOut', world.signOuts)),
   } satisfies AccountFirebase;
   return { native, firebase };
+}
+
+/** How a release shows in `order`. */
+function releaseName(options: CloudReleaseOptions | undefined): string {
+  if (options?.rewrite === true) {
+    return 'release:rewrite';
+  }
+  return options?.accountSwitch === true ? 'release:switch' : 'release';
 }
 
 function createDeps(
@@ -149,8 +164,8 @@ function createDeps(
     subscribePlayer: world.playerListeners.add,
     flushCloudSave: jest.fn(() => recorded(world, 'flush', world.flushes)),
     holdCloudSave: jest.fn(() => world.order.push('hold')),
-    releaseCloudSave: jest.fn((release?: { rewrite?: boolean }) =>
-      world.order.push(release?.rewrite === true ? 'release:rewrite' : 'release'),
+    releaseCloudSave: jest.fn((release?: CloudReleaseOptions) =>
+      world.order.push(releaseName(release)),
     ),
     deleteCloudSaveDocument: jest.fn((uid: string) =>
       recorded(world, `deleteDoc:${uid}`, world.deleteDocs),
@@ -214,6 +229,7 @@ function controls(world: World) {
       return settle(world.deleteUsers, undefined);
     },
     rejectDeleteUser: (error: unknown) => fail(world.deleteUsers, error),
+    resolveCheckUser: (presence: UserPresence) => settle(world.checks, presence),
     resolveReauth: () => settle(world.reauths, undefined),
     rejectReauth: (error: unknown) => fail(world.reauths, error),
   };

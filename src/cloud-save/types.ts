@@ -34,6 +34,11 @@ export type CloudSyncStatus = 'idle' | 'off' | 'waiting' | 'reading' | 'live' | 
 export type CloudReleaseOptions = {
   /** For an already synced uid, write the whole document once even when unchanged. */
   rewrite?: boolean;
+  /**
+   * A Google sign-in just switched this phone's guest to an existing account: the next cloud read
+   * for the new uid merges by the account-switch rule (M9).
+   */
+  accountSwitch?: boolean;
 };
 
 export type CloudSyncController = {

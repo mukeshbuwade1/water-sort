@@ -142,6 +142,10 @@ export function createSyncHarness(options: HarnessOptions = {}) {
       auth = { status, uid };
       notifyAll(authListeners);
     },
+    /** Changes the auth state before its listeners have run. */
+    setAuthQuietly: (status: AuthStatus, uid: string | null = null) => {
+      auth = { status, uid };
+    },
     changeLocal: (patch: Partial<PlayerData>) =>
       updateLocal((current) => ({ ...current, ...patch })),
     setActive: (value: boolean) => {

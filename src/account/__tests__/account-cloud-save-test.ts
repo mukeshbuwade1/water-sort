@@ -63,7 +63,7 @@ describe('switching to the account that owns the Google account (AC-15)', () => 
     expect(h.state()).toMatchObject({ kind: 'google', email: 'player@example.com' });
     expect(sync.deps.readCloud).toHaveBeenLastCalledWith('account');
     await sync.resolveRead(RAW);
-    const expected = mergePlayerData(local, C);
+    const expected = mergePlayerData(local, C, 'accountSwitch');
     expect(playerContentJson(sync.local())).toBe(playerContentJson(expected));
     expect(sync.local().prompts).toEqual(expected.prompts);
     await sync.resolveWrite();
@@ -86,6 +86,37 @@ describe('switching to the account that owns the Google account (AC-15)', () => 
     const merged: PlayerData = sync.local();
     expect(merged).toMatchObject({ coins: C.coins, displayName: C.displayName, noAds: true });
     expect(merged.prompts).toEqual({ ...C.prompts, signInShown: 2, rateShown: 1, rateDone: true });
+  });
+});
+
+describe('coins after a switch (M9)', () => {
+  it('keeps the account’s coins and adds what the guest gained on this phone', async () => {
+    // The guest's copy is newer than the account's and 150 coins above the 200 it started with.
+    const sync = await startLive({ local: { ...L, coins: 350 } }, 'guest');
+    const h = connect(sync, { uid: 'guest', isAnonymous: true, hasGoogle: false, email: null });
+    const readsBefore = sync.deps.readCloud.mock.calls.length;
+    h.controller.signInWithGoogle('prompt');
+    await h.resolveToken();
+    await h.resolveLink('switched', { ...GOOGLE, uid: 'account' });
+    // Held: nothing is read for the account before the switch is known.
+    expect(sync.deps.readCloud.mock.calls.length).toBe(readsBefore);
+    sync.setAuth('signedIn', 'account');
+    await sync.resolveRead(RAW);
+    expect(sync.local().coins).toBe(C.coins + 150);
+    await sync.resolveWrite();
+    expect(sync.lastWrite()).toMatchObject({ uid: 'account' });
+  });
+
+  it('takes off what the guest spent of the coins it started with', async () => {
+    const sync = await startLive({ local: { ...L, coins: 50 } }, 'guest');
+    const h = connect(sync, { uid: 'guest', isAnonymous: true, hasGoogle: false, email: null });
+    h.controller.signInWithGoogle('prompt');
+    await h.resolveToken();
+    await h.resolveLink('switched', { ...GOOGLE, uid: 'account' });
+    sync.setAuth('signedIn', 'account');
+    await sync.resolveRead(RAW);
+    expect(sync.local().coins).toBe(C.coins - 150);
+    expect(sync.status()).toBe('live');
   });
 });
 

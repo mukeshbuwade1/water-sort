@@ -6,6 +6,7 @@ import {
   linkWithCredential,
   onIdTokenChanged,
   reauthenticateWithCredential,
+  reload,
   signInWithCredential,
   signOut,
   type User,
@@ -20,6 +21,9 @@ import {
 /** `linked`: the guest kept its uid; `switched`: the Google account belonged to another user. */
 export type GoogleLinkResult = 'linked' | 'switched';
 
+/** Whether the server still has the current user; `unknown` when it could not be asked. */
+export type UserPresence = 'exists' | 'gone' | 'unknown';
+
 /** What the account state reads about the current user: never a token, name or photo. */
 export type CurrentUserInfo = Readonly<{
   uid: string;
@@ -33,6 +37,11 @@ export type CurrentUserInfo = Readonly<{
 export const GOOGLE_PROVIDER_ID = 'google.com';
 const CREDENTIAL_ALREADY_IN_USE = 'auth/credential-already-in-use';
 const NO_CURRENT_USER = 'auth/no-current-user';
+/** What a reload of a deleted user rejects with (its ID token may be revoked first). */
+const USER_GONE_CODES: ReadonlySet<string> = new Set([
+  'auth/user-not-found',
+  'auth/user-token-expired',
+]);
 
 function isAuthError(error: unknown): error is AuthError {
   return (
@@ -100,6 +109,29 @@ export async function reauthenticateGoogle(auth: Auth, idToken: string): Promise
 /** Deletes the current user's Auth account. Rejects with `auth/requires-recent-login` when due. */
 export async function deleteCurrentUser(auth: Auth): Promise<void> {
   await deleteUser(requireUser(auth));
+}
+
+/** The error says the user no longer exists on the server (deleted, or its token revoked). */
+export function isUserGoneError(error: unknown): boolean {
+  return isAuthError(error) && USER_GONE_CODES.has(error.code);
+}
+
+/**
+ * Reloads the current user from the server: `exists` when that works, `gone` when Firebase says the
+ * user was deleted (or nobody is signed in any more), `unknown` on any other failure, such as no
+ * network. Never rejects.
+ */
+export async function checkCurrentUser(auth: Auth): Promise<UserPresence> {
+  const user = auth.currentUser;
+  if (user === null) {
+    return 'gone';
+  }
+  try {
+    await reload(user);
+    return 'exists';
+  } catch (error: unknown) {
+    return isUserGoneError(error) ? 'gone' : 'unknown';
+  }
 }
 
 export function signOutCurrentUser(auth: Auth): Promise<void> {

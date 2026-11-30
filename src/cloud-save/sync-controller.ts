@@ -46,6 +46,8 @@ class CloudSyncMachine {
   private isBlocked = false;
   /** While held (an account action is running), no cloud read starts and no write is sent. */
   private isHeld = false;
+  /** The next read result for the tracked uid merges by the account-switch rule (M9). */
+  private isSwitchMergeDue = false;
 
   constructor(private readonly resolveDeps: () => CloudSyncDeps | null) {}
 
@@ -94,19 +96,28 @@ class CloudSyncMachine {
     });
   }
 
-  /** Resumes for the signed-in uid: a synced uid writes (all, with `rewrite`), else reads first. */
+  /**
+   * Resumes for the signed-in uid: a synced uid writes (all, with `rewrite`), else reads first (by
+   * the account-switch rule, with `accountSwitch`). The auth state is read again first, so a uid
+   * change whose listener has not run yet is never written to as the old uid.
+   */
   release(options: CloudReleaseOptions = {}): void {
     this.guard(() => {
       const { writer } = this;
       if (!this.started || this.isOff || writer === null || !this.isHeld) {
         return;
       }
+      // Still held here, so a changed uid starts over without reading yet.
+      this.handleAuth();
       this.isHeld = false;
       const uid = this.authUid;
-      if (uid === null) {
+      if (this.isOff || uid === null) {
         return;
       }
       if (!this.isSynced) {
+        if (options.accountSwitch === true) {
+          this.isSwitchMergeDue = true;
+        }
         this.readIfDue();
       } else if (options.rewrite === true) {
         writer.start(uid);
@@ -216,6 +227,7 @@ class CloudSyncMachine {
     this.trackedUid = uid;
     this.isSynced = false;
     this.isBlocked = false;
+    this.isSwitchMergeDue = false;
   }
 
   private handleAppActive(isActive: boolean): void {
@@ -250,8 +262,10 @@ class CloudSyncMachine {
     if (this.isOff || deps === null || writer === null || authUid === null) {
       return;
     }
+    const mode = this.isSwitchMergeDue ? 'accountSwitch' : 'sync';
+    this.isSwitchMergeDue = false;
     if (raw !== null) {
-      const result = applyCloudCopy(deps.updateLocal, raw);
+      const result = applyCloudCopy(deps.updateLocal, raw, mode);
       if (result === null) {
         // The store refused the commit; an unmerged document must never overwrite the cloud copy.
         this.turnOff();

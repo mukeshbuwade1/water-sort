@@ -40,6 +40,14 @@ export function newGoogleAccount(): { sub: string; email: string } {
   return { sub: `google-${id}`, email: `player${id}@example.com` };
 }
 
+/** Auth for another Firebase app on the same emulator, such as a second phone; delete its app. */
+export function connectOtherAuth(name: string): { app: FirebaseApp; auth: Auth } {
+  const app = initializeApp({ projectId: PROJECT_ID, apiKey: 'demo-api-key' }, name);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, `http://${HOST}:${AUTH_PORT}`, { disableWarnings: true });
+  return { app, auth };
+}
+
 /**
  * Loads the rules for the project and clears its Firestore before the file's tests, gives each
  * test a fresh Firebase app connected to both emulators, and cleans up afterwards.

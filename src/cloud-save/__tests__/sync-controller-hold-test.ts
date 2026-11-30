@@ -1,4 +1,4 @@
-import { C } from '@/cloud-save/__fixtures__/player-data';
+import { C, L, RAW } from '@/cloud-save/__fixtures__/player-data';
 import {
   createSyncHarness,
   DENIED,
@@ -156,6 +156,58 @@ describe('cloud sync controller: release (AC-22)', () => {
     expect(h.readCount()).toBe(1);
     h.setAuth('signedIn', 'u3');
     expect(h.deps.readCloud).toHaveBeenLastCalledWith('u3');
+  });
+});
+
+describe('cloud sync controller: release after an account switch (M9)', () => {
+  it('R5: with accountSwitch, the new uid’s first read adds the guest’s coin gain to the account', async () => {
+    const h = await startLive({ local: L }, 'guest');
+    h.controller.hold();
+    h.setAuth('signedIn', 'account');
+    expect(h.readCount()).toBe(1);
+    h.controller.release({ accountSwitch: true });
+    expect(h.deps.readCloud).toHaveBeenLastCalledWith('account');
+    await h.resolveRead(RAW);
+    // C has 900 coins; the newer guest copy has 100, which is 100 below the 200 it started with.
+    expect(h.local().coins).toBe(800);
+    await h.resolveWrite();
+    expect(h.lastWrite()).toMatchObject({ uid: 'account' });
+    expect(h.status()).toBe('live');
+  });
+
+  it('R6: reads the auth state again, so a uid change not yet reported is never written as the old uid', async () => {
+    const h = await startLive({ local: L }, 'guest');
+    const writesBefore = h.writeCount();
+    h.controller.hold();
+    h.setAuthQuietly('signedIn', 'account');
+    h.controller.release({ accountSwitch: true });
+    expect(h.deps.readCloud).toHaveBeenLastCalledWith('account');
+    expect(h.writeCount()).toBe(writesBefore);
+    await h.resolveRead(RAW);
+    expect(h.local().coins).toBe(800);
+  });
+
+  it('R7: a further uid change before the read merges that uid normally', async () => {
+    const h = await startLive({ local: L }, 'guest');
+    h.controller.hold();
+    h.setAuth('signedIn', 'account');
+    h.controller.release({ accountSwitch: true });
+    h.controller.hold();
+    h.setAuth('signedIn', 'other');
+    h.controller.release();
+    expect(h.deps.readCloud).toHaveBeenLastCalledWith('other');
+    await h.resolveRead(RAW);
+    // The plain rule: the newer (local) copy keeps its 100 coins.
+    expect(h.local().coins).toBe(100);
+  });
+
+  it('R8: without accountSwitch, a new uid merges by the plain rule', async () => {
+    const h = await startLive({ local: L }, 'guest');
+    h.controller.hold();
+    h.setAuth('signedIn', 'account');
+    h.controller.release();
+    await h.resolveRead(RAW);
+    expect(h.local().coins).toBe(100);
   });
 });
 

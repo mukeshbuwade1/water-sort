@@ -111,7 +111,41 @@ describe('signInWithGoogle: success (AC-14, AC-18)', () => {
     expect(store.updatePlayer).not.toHaveBeenCalled();
     expect(store.resetPlayerData).not.toHaveBeenCalled();
     expect(h.deps.resetPlayerData).not.toHaveBeenCalled();
-    expect(h.deps.holdCloudSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('signInWithGoogle: cloud save around the link (M9)', () => {
+  it('holds cloud save only while linking, and releases at once after a link', async () => {
+    const h = startGuest();
+    h.controller.signInWithGoogle('prompt');
+    expect(h.order).toEqual([]);
+    await h.resolveToken();
+    expect(h.order).toEqual(['hold']);
+    await h.resolveLink('linked');
+    expect(h.order).toEqual(['hold', 'release']);
+  });
+
+  it('after a switch, releases for the account-switch merge once the uid has changed', async () => {
+    const h = startGuest();
+    h.controller.signInWithGoogle('settings');
+    await h.resolveToken();
+    await h.resolveLink('switched', { ...GOOGLE, uid: 'account' });
+    expect(h.order).toEqual(['hold']);
+    h.setAuth('signedIn', 'account');
+    expect(h.order).toEqual(['hold', 'release:switch']);
+  });
+
+  it('releases when the link fails, and never holds when no token came', async () => {
+    const failed = startGuest();
+    failed.controller.signInWithGoogle('prompt');
+    await failed.resolveToken();
+    await failed.rejectLink({ code: 'auth/network-request-failed' });
+    expect(failed.order).toEqual(['hold', 'release']);
+
+    const cancelled = startGuest();
+    cancelled.controller.signInWithGoogle('prompt');
+    await cancelled.rejectToken({ code: 'ERR_CANCELLED' });
+    expect(cancelled.deps.holdCloudSave).not.toHaveBeenCalled();
   });
 });
 

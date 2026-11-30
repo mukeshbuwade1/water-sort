@@ -9,6 +9,7 @@ import { accountErrorCode, classifyAccountError } from '@/account/errors';
 import { type DeleteFailureReason } from '@/account/types';
 import { warningDetail } from '@/account/warnings';
 import { CLOUD_FLUSH_TIMEOUT_MS } from '@/cloud-save/sync-policy';
+import { isUserGoneError, type UserPresence } from '@/firebase/google-account';
 
 /** Announced once sign-out finishes (Table M). */
 export const SIGNED_OUT_ANNOUNCEMENT = 'Signed out.';
@@ -97,9 +98,40 @@ function deleteFailureReason(error: unknown): DeleteFailureReason | 'cancelled' 
   return 'other';
 }
 
-/** AC-21 step 5: the phone's document goes back to the cloud, so a failed delete loses nothing. */
-function abortDelete(core: AccountCore, error: unknown): void {
-  core.deps.releaseCloudSave({ rewrite: true });
+/**
+ * After the user delete failed: whether the account is gone anyway. Firebase may say so directly;
+ * a network failure or timeout may have lost the answer to a delete that went through, so the
+ * server is asked (within 15 s). Any other failure means the account still exists.
+ */
+async function presenceAfterFailure(
+  core: AccountCore,
+  firebase: AccountFirebase,
+  error: unknown,
+): Promise<UserPresence> {
+  if (isUserGoneError(error)) {
+    return 'gone';
+  }
+  if (deleteFailureReason(error) !== 'network') {
+    return 'exists';
+  }
+  try {
+    return await core.withTimeout(() => firebase.checkCurrentUser(), CLOUD_FLUSH_TIMEOUT_MS);
+  } catch {
+    return 'unknown';
+  }
+}
+
+/**
+ * AC-21 step 5: the phone's document goes back to the cloud, so a failed delete loses nothing.
+ * When it is unknown whether the account still exists, cloud save stays held for the rest of the
+ * session instead: a re-upload could re-create the document of a deleted account, whose ID token
+ * stays valid for up to an hour. The next launch reads the cloud copy again, and a retried delete
+ * still works.
+ */
+function abortDelete(core: AccountCore, error: unknown, presence: 'exists' | 'unknown'): void {
+  if (presence === 'exists') {
+    core.deps.releaseCloudSave({ rewrite: true });
+  }
   const reason = deleteFailureReason(error);
   if (reason === 'cancelled') {
     core.finish(null);
@@ -109,28 +141,51 @@ function abortDelete(core: AccountCore, error: unknown): void {
   core.finish({ kind: 'deleteFailed', reason });
 }
 
-/**
- * AC-21: deletes the cloud copy first (only the signed-in owner may), then the Auth user, and only
- * then resets this phone. Never rejects.
- */
-export async function runDeleteAccount(core: AccountCore, job: AccountJob): Promise<void> {
+/** AC-21 step 4: the account is gone, so this phone starts over as a fresh guest. */
+async function completeDelete(core: AccountCore, uid: string): Promise<void> {
   const { deps } = core;
-  deps.holdCloudSave();
-  const uid = job.firebase.describeCurrentUser()?.uid ?? null;
-  try {
-    if (uid === null) {
-      throw codedError('auth/no-current-user');
-    }
-    await core.withTimeout(() => deps.deleteCloudSaveDocument(uid), CLOUD_FLUSH_TIMEOUT_MS);
-    await deleteUserWithReauth(core, job.firebase);
-  } catch (error: unknown) {
-    abortDelete(core, error);
-    return;
-  }
   deps.resetPlayerData();
   core.releaseAfterUidChange(uid);
   await core.clearCredentials();
   core.finish({ kind: 'deleted' });
   deps.logEvent('account_deleted');
   deps.announce(DELETED_ANNOUNCEMENT);
+}
+
+/**
+ * AC-21: deletes the cloud copy first (only the signed-in owner may), then the Auth user, and only
+ * then resets this phone. When the user delete fails, the account may still be gone (a lost
+ * answer); then the delete completes as if it had answered. Never rejects.
+ */
+export async function runDeleteAccount(core: AccountCore, job: AccountJob): Promise<void> {
+  const { deps } = core;
+  deps.holdCloudSave();
+  const uid = job.firebase.describeCurrentUser()?.uid ?? null;
+  if (uid === null) {
+    abortDelete(core, codedError('auth/no-current-user'), 'exists');
+    return;
+  }
+  try {
+    await core.withTimeout(() => deps.deleteCloudSaveDocument(uid), CLOUD_FLUSH_TIMEOUT_MS);
+  } catch (error: unknown) {
+    // The user delete never started, so the account still exists.
+    abortDelete(core, error, 'exists');
+    return;
+  }
+  try {
+    await deleteUserWithReauth(core, job.firebase);
+  } catch (error: unknown) {
+    const presence = await presenceAfterFailure(core, job.firebase, error);
+    if (presence !== 'gone') {
+      abortDelete(core, error, presence);
+      return;
+    }
+    // Firebase signs out by itself once it learns the user is gone; make sure of it.
+    try {
+      await job.firebase.signOut();
+    } catch {
+      // The guest auth controller still notices the deleted user at its next token refresh.
+    }
+  }
+  await completeDelete(core, uid);
 }
