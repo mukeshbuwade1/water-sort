@@ -193,6 +193,22 @@ module.exports = defineConfig([
     },
   },
 
+  {
+    // The website's plain JavaScript tests (__tests__/web) run in Jest
+    files: ['__tests__/web/**/*.js'],
+    languageOptions: {
+      globals: {
+        describe: 'readonly',
+        it: 'readonly',
+        expect: 'readonly',
+        beforeEach: 'readonly',
+        afterEach: 'readonly',
+        jest: 'readonly',
+        __dirname: 'readonly',
+      },
+    },
+  },
+
   // Must stay last: reports Prettier formatting as lint errors and turns off rules that conflict with it
   prettierRecommended,
 ]);
