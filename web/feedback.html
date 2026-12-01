@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Send feedback · Water Sort: Liquid Color</title>
+    <meta name="description" content="Tell us what you think of Water Sort: Liquid Color." />
+    <meta name="theme-color" content="#2a1170" />
+    <link rel="icon" href="/assets/img/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/img/icon-192.png" />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+    <script type="module" src="/assets/js/pages/report-page.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="/">
+          <img src="/assets/img/icon-96.png" alt="" width="44" height="44" />
+          <span class="brand-name">Water Sort<span class="brand-tagline">Liquid Color</span></span>
+        </a>
+      </div>
+      <nav aria-label="Main">
+        <ul class="container nav-list">
+          <li><a href="/">Help</a></li>
+          <li><a href="/feedback" aria-current="page">Feedback</a></li>
+          <li><a href="/report-bug">Report a bug</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/delete-account">Delete account</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container">
+        <h1>Send feedback</h1>
+        <p class="lead">
+          Tell us what you love, what you'd change, or what you'd like next. Something not working?
+          <a href="/report-bug">Report a bug</a> instead.
+        </p>
+
+        <section class="card" aria-labelledby="form-title">
+          <h2 id="form-title" class="visually-hidden">Feedback form</h2>
+
+          <div class="account-box" data-account-box>
+            <p data-account-status>
+              Signing in is optional. Sign in with Google if you'd like us to link this to your game
+              account.
+            </p>
+            <button type="button" class="btn btn-light" data-google-sign-in>
+              <svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true">
+                <path
+                  fill="#EA4335"
+                  d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path
+                  fill="#4285F4"
+                  d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path
+                  fill="#FBBC05"
+                  d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path
+                  fill="#34A853"
+                  d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>
+              Sign in with Google
+            </button>
+            <button type="button" class="btn-link" data-sign-out hidden>Sign out</button>
+          </div>
+
+          <noscript>
+            <p class="notice notice-error">
+              This form needs JavaScript. You can also email us at
+              <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a>.
+            </p>
+          </noscript>
+
+          <form data-report-form data-report-type="feedback" novalidate>
+            <fieldset>
+              <legend>How do you like the game? <span class="optional">(optional)</span></legend>
+              <div class="stars">
+                <input type="radio" id="rating-5" name="rating" value="5" />
+                <label for="rating-5" title="5 stars"
+                  >★<span class="visually-hidden">5 stars</span></label
+                >
+                <input type="radio" id="rating-4" name="rating" value="4" />
+                <label for="rating-4" title="4 stars"
+                  >★<span class="visually-hidden">4 stars</span></label
+                >
+                <input type="radio" id="rating-3" name="rating" value="3" />
+                <label for="rating-3" title="3 stars"
+                  >★<span class="visually-hidden">3 stars</span></label
+                >
+                <input type="radio" id="rating-2" name="rating" value="2" />
+                <label for="rating-2" title="2 stars"
+                  >★<span class="visually-hidden">2 stars</span></label
+                >
+                <input type="radio" id="rating-1" name="rating" value="1" />
+                <label for="rating-1" title="1 star"
+                  >★<span class="visually-hidden">1 star</span></label
+                >
+              </div>
+              <span class="field-error" id="rating-error"></span>
+            </fieldset>
+
+            <div class="form-row">
+              <label for="category">What is it about?</label>
+              <select id="category" name="category" aria-describedby="category-error" required>
+                <option value="">Choose one</option>
+                <option value="idea">An idea or suggestion</option>
+                <option value="praise">Something I like</option>
+                <option value="problem">Something I'd change</option>
+                <option value="other">Something else</option>
+              </select>
+              <span class="field-error" id="category-error"></span>
+            </div>
+
+            <div class="form-row">
+              <label for="message">Your feedback</label>
+              <textarea
+                id="message"
+                name="message"
+                minlength="10"
+                maxlength="2000"
+                required
+                aria-describedby="message-counter message-error"></textarea>
+              <span
+                class="counter"
+                id="message-counter"
+                data-counter-for="message"
+                aria-live="polite"
+                >0 / 2000</span
+              >
+              <span class="field-error" id="message-error"></span>
+            </div>
+
+            <div class="form-row">
+              <label for="email"
+                >Email <span class="optional">(optional, only if you'd like a reply)</span></label
+              >
+              <input
+                id="email"
+                name="email"
+                type="email"
+                maxlength="254"
+                autocomplete="email"
+                aria-describedby="email-error" />
+              <span class="field-error" id="email-error"></span>
+            </div>
+
+            <div class="trap" aria-hidden="true">
+              <label for="website">Leave this empty</label>
+              <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <p class="hint">
+              We also attach technical details such as the app version, device model and network
+              type, to help us understand your feedback. See our
+              <a href="/privacy">privacy policy</a>.
+            </p>
+
+            <div class="notice" data-form-notice role="alert" hidden></div>
+
+            <button type="submit" class="btn">Send feedback</button>
+          </form>
+
+          <div data-thanks hidden tabindex="-1">
+            <h2>Thank you!</h2>
+            <p>Your feedback reached us. We read every message.</p>
+            <ul class="next-links">
+              <li><a href="/feedback" data-send-another>Send more feedback</a></li>
+              <li><a href="/report-bug">Report a bug</a></li>
+              <li><a href="/">Back to help</a></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="/">Help</a></li>
+            <li><a href="/feedback">Feedback</a></li>
+            <li><a href="/report-bug">Report a bug</a></li>
+            <li><a href="/privacy">Privacy policy</a></li>
+            <li><a href="/terms">Terms and conditions</a></li>
+            <li><a href="/delete-account">Delete account</a></li>
+          </ul>
+        </nav>
+        <p>Contact: <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></p>
+        <p>© 2026 [PUBLISHER NAME]. Water Sort: Liquid Color.</p>
+      </div>
+    </footer>
+  </body>
+</html>

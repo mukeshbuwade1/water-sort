@@ -88,5 +88,160 @@ service cloud.firestore {
         && request.resource.data.schemaVersion >= resource.data.schemaVersion;
       allow delete: if isOwner(uid);
     }
+
+    // ---- Website (web/): feedback, bug reports, screenshots and guest deletion requests ----
+    //
+    // These collections are the exceptions to "everything else is denied" above. Visitors must be
+    // signed in (anonymously or with Google) to send anything, and every send is one batch that
+    // also stamps rateLimits/{uid}: one send per minute per account. Nobody can read reports from
+    // a browser, except their own (by uid or playerId) so account deletion can remove them.
+    //
+    // Keep the numbers below in step with web/assets/js/config.js (__tests__/web/config-test.js
+    // checks them):
+    //   10     = messageMin
+    //   2000   = messageMax
+    //   254    = emailMax
+    //   100    = detailMax
+    //   400    = userAgentMax
+    //   128    = playerIdMax
+    //   500    = reasonMax
+    //   700000 = screenshotMaxChars
+    //   4096   = screenshotMaxSide
+    //   60     = sendIntervalSeconds
+
+    function isVisitor() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider in ['anonymous', 'google.com'];
+    }
+
+    function isGoogleVisitor() {
+      return request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isOptionalText(value, max) {
+      return value == null || isText(value, 1, max);
+    }
+
+    function isOptionalEmail(value) {
+      return value == null || (isText(value, 3, 254) && value.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'));
+    }
+
+    function isOptionalDetail(m, key, max) {
+      return !(key in m) || isText(m[key], 1, max);
+    }
+
+    // Details the app puts in the link (web/assets/js/config.js, LAUNCH_DETAIL_KEYS).
+    function isValidAppDetails(m) {
+      return m is map
+        && m.keys().hasOnly(['pid', 'appVersion', 'build', 'os', 'osVersion', 'device', 'network', 'locale', 'level', 'screen'])
+        && isOptionalDetail(m, 'pid', 100) && isOptionalDetail(m, 'appVersion', 100)
+        && isOptionalDetail(m, 'build', 100) && isOptionalDetail(m, 'os', 100)
+        && isOptionalDetail(m, 'osVersion', 100) && isOptionalDetail(m, 'device', 100)
+        && isOptionalDetail(m, 'network', 100) && isOptionalDetail(m, 'locale', 100)
+        && isOptionalDetail(m, 'level', 100) && isOptionalDetail(m, 'screen', 100);
+    }
+
+    function isValidBrowser(m) {
+      return m is map
+        && m.keys().hasOnly(['userAgent', 'language', 'screen', 'timeZone'])
+        && isOptionalDetail(m, 'userAgent', 400) && isOptionalDetail(m, 'language', 100)
+        && isOptionalDetail(m, 'screen', 100) && isOptionalDetail(m, 'timeZone', 100);
+    }
+
+    // The same batch must stamp rateLimits/{uid} with this request's time.
+    function stampsRateLimit() {
+      return getAfter(/databases/$(database)/documents/rateLimits/$(request.auth.uid)).data.lastSubmitAt == request.time;
+    }
+
+    function isValidCategory(type, category) {
+      return (type == 'feedback' && category in ['idea', 'praise', 'problem', 'other'])
+        || (type == 'bug' && category in ['gameplay', 'visuals', 'sound', 'ads', 'purchases', 'account', 'crash', 'other']);
+    }
+
+    // playerId is verified only with Google sign-in, and then must be the visitor's own uid.
+    function isValidPlayerLink(d) {
+      return isOptionalText(d.playerId, 128)
+        && d.playerIdVerified == isGoogleVisitor()
+        && (!d.playerIdVerified || d.playerId == request.auth.uid);
+    }
+
+    function isValidReport(d, reportId) {
+      return d.keys().hasAll(['type', 'category', 'message', 'email', 'rating', 'uid', 'signInProvider', 'playerId', 'playerIdVerified', 'app', 'browser', 'hasScreenshot', 'createdAt'])
+        && d.keys().hasOnly(['type', 'category', 'message', 'email', 'rating', 'uid', 'signInProvider', 'playerId', 'playerIdVerified', 'app', 'browser', 'hasScreenshot', 'createdAt'])
+        && isValidCategory(d.type, d.category)
+        && isText(d.message, 10, 2000)
+        && isOptionalEmail(d.email)
+        && (d.rating == null || (d.type == 'feedback' && isCount(d.rating, 1, 5)))
+        && d.uid == request.auth.uid
+        && d.signInProvider == request.auth.token.firebase.sign_in_provider
+        && isValidPlayerLink(d)
+        && isValidAppDetails(d.app)
+        && isValidBrowser(d.browser)
+        && d.hasScreenshot is bool
+        && (!d.hasScreenshot || (d.type == 'bug' && existsAfter(/databases/$(database)/documents/reportScreenshots/$(reportId))))
+        && d.createdAt == request.time;
+    }
+
+    // A screenshot belongs to a bug report created in the same batch by the same visitor.
+    function isValidScreenshot(d, reportId) {
+      let report = getAfter(/databases/$(database)/documents/reports/$(reportId)).data;
+      return d.keys().hasAll(['uid', 'playerId', 'mimeType', 'data', 'width', 'height', 'createdAt'])
+        && d.keys().hasOnly(['uid', 'playerId', 'mimeType', 'data', 'width', 'height', 'createdAt'])
+        && d.uid == request.auth.uid
+        && report.uid == request.auth.uid
+        && report.hasScreenshot == true
+        && d.playerId == report.playerId
+        && d.mimeType in ['image/jpeg', 'image/webp']
+        && isText(d.data, 1, 700000)
+        && isCount(d.width, 1, 4096)
+        && isCount(d.height, 1, 4096)
+        && d.createdAt == request.time;
+    }
+
+    function isValidDeletionRequest(d) {
+      return d.keys().hasAll(['playerId', 'email', 'reason', 'uid', 'app', 'browser', 'createdAt'])
+        && d.keys().hasOnly(['playerId', 'email', 'reason', 'uid', 'app', 'browser', 'createdAt'])
+        && d.playerId is string && d.playerId.matches('^[A-Za-z0-9]{10,128}$')
+        && isOptionalEmail(d.email)
+        && isOptionalText(d.reason, 500)
+        && d.uid == request.auth.uid
+        && isValidAppDetails(d.app)
+        && isValidBrowser(d.browser)
+        && d.createdAt == request.time;
+    }
+
+    // Sent by this account, or naming it as the player.
+    function ownsReport(d) {
+      return request.auth != null && (d.uid == request.auth.uid || d.playerId == request.auth.uid);
+    }
+
+    match /reports/{reportId} {
+      allow create: if isVisitor() && isValidReport(request.resource.data, reportId) && stampsRateLimit();
+      allow list, delete: if ownsReport(resource.data);
+    }
+
+    match /reportScreenshots/{reportId} {
+      allow create: if isVisitor() && isValidScreenshot(request.resource.data, reportId);
+      allow list, delete: if ownsReport(resource.data);
+    }
+
+    match /deletionRequests/{requestId} {
+      allow create: if isVisitor() && isValidDeletionRequest(request.resource.data) && stampsRateLimit();
+    }
+
+    match /rateLimits/{uid} {
+      allow create: if isOwner(uid) && isVisitor()
+        && request.resource.data.keys().hasOnly(['lastSubmitAt'])
+        && request.resource.data.lastSubmitAt == request.time;
+      allow update: if isOwner(uid) && isVisitor()
+        && request.resource.data.keys().hasOnly(['lastSubmitAt'])
+        && request.resource.data.lastSubmitAt == request.time
+        && request.time > resource.data.lastSubmitAt + duration.value(60, 's');
+      allow delete: if isOwner(uid);
+    }
   }
 }

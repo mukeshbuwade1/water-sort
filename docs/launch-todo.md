@@ -61,7 +61,7 @@ Players start as anonymous guests and can link their progress to a Google accoun
    npx firebase-tools deploy --only firestore:rules --project <your-project-id>
    ```
 
-5. [ ] Host a web page where players can request account deletion (for players who no longer have the app), and enter its URL in Play Console (App content, Data safety, data deletion). In the app, Profile, DELETE ACCOUNT deletes the account and its saved progress.
+5. [ ] Host a web page where players can request account deletion (for players who no longer have the app), and enter its URL in Play Console (App content, Data safety, data deletion). In the app, Profile, DELETE ACCOUNT deletes the account and its saved progress. The page is built (`web/delete-account.html`, served at `/delete-account`); fill in its placeholders and deploy it with the rest of the site as described in [docs/web-pages.md](web-pages.md), "Before going live" and "Deploy". Its Google sign-in needs `https://water-sort-517af.web.app/__/auth/handler` in the OAuth client's redirect URIs.
 6. [ ] Check the SIGN IN WITH GOOGLE button against Google's Sign in with Google branding guidelines; it uses the game's green button with the Google "G" glyph.
 7. [ ] Test on a real device with the internal-testing build:
    - link a guest from the pop-up, Settings and Profile;

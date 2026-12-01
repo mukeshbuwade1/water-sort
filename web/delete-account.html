@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Delete your account · Water Sort: Liquid Color</title>
+    <meta
+      name="description"
+      content="Delete your Water Sort: Liquid Color account and saved progress, or ask us to delete a guest save." />
+    <meta name="theme-color" content="#2a1170" />
+    <link rel="icon" href="/assets/img/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/img/icon-192.png" />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+    <script type="module" src="/assets/js/pages/delete-account-page.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="/">
+          <img src="/assets/img/icon-96.png" alt="" width="44" height="44" />
+          <span class="brand-name">Water Sort<span class="brand-tagline">Liquid Color</span></span>
+        </a>
+      </div>
+      <nav aria-label="Main">
+        <ul class="container nav-list">
+          <li><a href="/">Help</a></li>
+          <li><a href="/feedback">Feedback</a></li>
+          <li><a href="/report-bug">Report a bug</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/delete-account" aria-current="page">Delete account</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container">
+        <h1>Delete your account</h1>
+        <p class="lead">
+          You can delete your Water Sort: Liquid Color account and saved progress at any time. You
+          don't need the app installed to do it.
+        </p>
+
+        <section class="card prose" aria-labelledby="what-title">
+          <h2 id="what-title">What gets deleted</h2>
+          <ul>
+            <li>
+              Your saved progress in the cloud: player name, levels, stars, coins, hearts and
+              settings.
+            </li>
+            <li>Your sign-in account, including the link to your Google account.</li>
+            <li>Feedback and bug reports you sent while signed in, or from the game.</li>
+          </ul>
+          <h3>What we keep, and why</h3>
+          <ul>
+            <li>
+              Google Play keeps its own record of purchases. We can't delete it; see
+              <a href="https://support.google.com/googleplay/answer/2850369" rel="noopener"
+                >Google Play's help</a
+              >. A No Ads purchase can't be restored once your account is gone.
+            </li>
+            <li>
+              Usage statistics we already collected are not linked to your account and are deleted
+              automatically under our analytics retention settings. See the
+              <a href="/privacy#retention">privacy policy</a>.
+            </li>
+          </ul>
+          <p class="muted">
+            Deleting from this page removes your account immediately and can't be undone. The game
+            on your phone starts again as a new guest.
+          </p>
+        </section>
+
+        <section class="card" aria-labelledby="google-title">
+          <h2 id="google-title">Signed in with Google in the game?</h2>
+          <p>
+            Delete everything right now. In the app: <strong>Profile → Delete account</strong>. Or
+            here: sign in with the same Google account you use in the game.
+          </p>
+
+          <div class="notice" data-delete-notice role="alert" hidden></div>
+
+          <div data-step="start">
+            <button type="button" class="btn btn-light" data-delete-sign-in>
+              <svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true">
+                <path
+                  fill="#EA4335"
+                  d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path
+                  fill="#4285F4"
+                  d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path
+                  fill="#FBBC05"
+                  d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path
+                  fill="#34A853"
+                  d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>
+              Sign in with Google
+            </button>
+          </div>
+
+          <div data-step="confirm" hidden>
+            <div class="account-summary">
+              <dl>
+                <dt>Google account</dt>
+                <dd data-summary-email>—</dd>
+                <dt>Player name</dt>
+                <dd data-summary-name>—</dd>
+                <dt>Level</dt>
+                <dd data-summary-level>—</dd>
+              </dl>
+            </div>
+            <p class="notice notice-info" data-no-save hidden>
+              We found a sign-in account for this Google account, but no saved game. You can still
+              delete the sign-in account.
+            </p>
+            <div class="form-row">
+              <label class="checkbox" for="confirm-delete">
+                <input type="checkbox" id="confirm-delete" data-delete-check />
+                I understand this permanently deletes my account and saved progress.
+              </label>
+            </div>
+            <p>
+              <button type="button" class="btn btn-danger" data-delete-confirm disabled>
+                Delete my account
+              </button>
+            </p>
+            <p>
+              <button type="button" class="btn-link" data-delete-cancel>Cancel and sign out</button>
+            </p>
+          </div>
+
+          <div data-step="done" hidden tabindex="-1">
+            <p class="notice notice-success">
+              Your account and saved progress are deleted. Thanks for playing.
+            </p>
+            <ul class="next-links">
+              <li><a href="/feedback">Tell us why you left</a></li>
+              <li><a href="/">Back to help</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="guest-title">
+          <h2 id="guest-title">Playing as a guest?</h2>
+          <p>
+            Guest progress is saved under a random player ID, without a name or email, so we need
+            that ID to find it. When you open this page from the game, we fill it in for you. Then
+            send the request and we'll delete the save within 30 days.
+          </p>
+          <p class="muted">
+            Can't open the game any more? Email
+            <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a> with your player name and roughly
+            what level you reached, and we'll do our best to find it.
+          </p>
+
+          <noscript>
+            <p class="notice notice-error">
+              This form needs JavaScript. Please email us at
+              <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a> instead.
+            </p>
+          </noscript>
+
+          <form data-guest-form novalidate>
+            <div class="form-row">
+              <label for="player-id">Player ID</label>
+              <input
+                id="player-id"
+                name="playerId"
+                type="text"
+                maxlength="128"
+                autocomplete="off"
+                spellcheck="false"
+                required
+                aria-describedby="player-id-error" />
+              <span class="field-error" id="player-id-error"></span>
+            </div>
+
+            <div class="form-row">
+              <label for="guest-email"
+                >Email <span class="optional">(optional, if you'd like a confirmation)</span></label
+              >
+              <input
+                id="guest-email"
+                name="email"
+                type="email"
+                maxlength="254"
+                autocomplete="email"
+                aria-describedby="guest-email-error" />
+              <span class="field-error" id="guest-email-error"></span>
+            </div>
+
+            <div class="form-row">
+              <label for="reason"
+                >Anything you'd like to tell us? <span class="optional">(optional)</span></label
+              >
+              <textarea
+                id="reason"
+                name="reason"
+                maxlength="500"
+                aria-describedby="reason-error"></textarea>
+              <span class="field-error" id="reason-error"></span>
+            </div>
+
+            <div class="trap" aria-hidden="true">
+              <label for="guest-website">Leave this empty</label>
+              <input
+                id="guest-website"
+                name="website"
+                type="text"
+                tabindex="-1"
+                autocomplete="off" />
+            </div>
+
+            <div class="notice" data-guest-notice role="alert" hidden></div>
+
+            <button type="submit" class="btn btn-danger">Request deletion</button>
+          </form>
+
+          <div data-guest-done hidden tabindex="-1">
+            <p class="notice notice-success">
+              Request received. We'll delete that guest save within 30 days.
+            </p>
+            <ul class="next-links">
+              <li><a href="/feedback">Tell us why you left</a></li>
+              <li><a href="/">Back to help</a></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="/">Help</a></li>
+            <li><a href="/feedback">Feedback</a></li>
+            <li><a href="/report-bug">Report a bug</a></li>
+            <li><a href="/privacy">Privacy policy</a></li>
+            <li><a href="/terms">Terms and conditions</a></li>
+            <li><a href="/delete-account">Delete account</a></li>
+          </ul>
+        </nav>
+        <p>Contact: <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></p>
+        <p>© 2026 [PUBLISHER NAME]. Water Sort: Liquid Color.</p>
+      </div>
+    </footer>
+  </body>
+</html>
