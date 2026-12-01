@@ -51,14 +51,17 @@ export function createAppConfig({
       icon: './assets/expo.icon',
     },
     android: {
-      package: 'com.water.sort.puzzle.game',
+      package: 'com.water.sort.game.puzzle',
+      // The images are rendered from assets/brand by scripts/render-brand.mjs.
       adaptiveIcon: {
-        backgroundColor: '#E6F4FE',
+        backgroundColor: '#2A1170',
         foregroundImage: './assets/images/android-icon-foreground.png',
         backgroundImage: './assets/images/android-icon-background.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
+      // The prebuild template asks for drawing over other apps; the game never does.
+      blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
       ...(hasGoogleServicesFile ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     },
     web: {
@@ -70,9 +73,9 @@ export function createAppConfig({
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#208AEF',
+          backgroundColor: '#2A1170',
           image: './assets/images/splash-icon.png',
-          imageWidth: 76,
+          imageWidth: 160,
         },
       ],
       [

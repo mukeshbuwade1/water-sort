@@ -2,7 +2,10 @@ import { type ExpoConfig } from 'expo/config';
 
 import { ADMOB_SAMPLE_ANDROID_APP_ID, createAppConfig, resolveAdmobAndroidAppId } from '../app.config';
 
-/** Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3). */
+/**
+ * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
+ * the game's own icon and splash colours and the overlay permission blocked.
+ */
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
   slug: 'water-sort',
@@ -15,14 +18,15 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
     icon: './assets/expo.icon',
   },
   android: {
-    package: 'com.water.sort.puzzle.game',
+    package: 'com.water.sort.game.puzzle',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#2A1170',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
   },
   web: {
     output: 'single',
@@ -33,9 +37,9 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
+        backgroundColor: '#2A1170',
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        imageWidth: 160,
       },
     ],
     [

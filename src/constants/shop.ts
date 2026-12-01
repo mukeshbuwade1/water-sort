@@ -38,7 +38,7 @@ export const COIN_PACKS: Readonly<Record<CoinPackId, CoinPack>> = Object.freeze(
 });
 
 /** The Android package name; Google Play reports it on each purchase. */
-export const ANDROID_PACKAGE_NAME = 'com.water.sort.puzzle.game';
+export const ANDROID_PACKAGE_NAME = 'com.water.sort.game.puzzle';
 
 const SHOP_PRODUCT_ID_SET: ReadonlySet<unknown> = new Set<unknown>(SHOP_PRODUCT_IDS);
 const COIN_PACK_ID_SET: ReadonlySet<unknown> = new Set<unknown>(COIN_PACK_IDS);

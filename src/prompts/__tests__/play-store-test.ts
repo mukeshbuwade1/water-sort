@@ -23,9 +23,9 @@ afterEach(() => {
 
 describe('openPlayStoreListing (AC-42)', () => {
   it('has the listing URLs for the package', () => {
-    expect(PLAY_STORE_MARKET_URL).toBe('market://details?id=com.water.sort.puzzle.game');
+    expect(PLAY_STORE_MARKET_URL).toBe('market://details?id=com.water.sort.game.puzzle');
     expect(PLAY_STORE_WEB_URL).toBe(
-      'https://play.google.com/store/apps/details?id=com.water.sort.puzzle.game',
+      'https://play.google.com/store/apps/details?id=com.water.sort.game.puzzle',
     );
   });
 

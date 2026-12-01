@@ -5,7 +5,7 @@ The console, store and server work that code cannot do, in order. Tick each item
 ## 1. Firebase project
 
 - [ ] Create the Firebase project.
-- [ ] Register the Android app with package `com.water.sort.puzzle.game`.
+- [ ] Register the Android app with package `com.water.sort.game.puzzle`.
 - [ ] Register a Web app (Project settings, General, Your apps).
 - [ ] Copy `.env.example` to `.env.local` and fill in the Web app's six `EXPO_PUBLIC_FIREBASE_*` values (see `docs/firebase.md` section 6):
 
@@ -76,7 +76,7 @@ Players start as anonymous guests and can link their progress to a Google accoun
 - [ ] DebugView: turn on debug mode for the app, open DebugView in the Firebase console, play a level and check the events in the table below.
 
   ```sh
-  adb shell setprop debug.firebase.analytics.app com.water.sort.puzzle.game
+  adb shell setprop debug.firebase.analytics.app com.water.sort.game.puzzle
   ```
 
   Turn debug mode off afterwards:
@@ -194,14 +194,14 @@ The game shows a banner on the game screen, paced interstitials after COMPLETED!
 Testing notes:
 
 - Emulators are test devices automatically.
-- To force the consent form in a development build, put `EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY=EEA` in `.env.local`, restart Metro with `--clear`, and reset consent with `adb shell pm clear com.water.sort.puzzle.game`.
+- To force the consent form in a development build, put `EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY=EEA` in `.env.local`, restart Metro with `--clear`, and reset consent with `adb shell pm clear com.water.sort.game.puzzle`.
 - Release builds ignore the variable.
 
 ## 6. Google Play
 
 The Shop sells four coin packs and No Ads through Google Play Billing, on Android only. Until step 4 is done, the Shop shows every item as "Unavailable" (expected on the emulator and in Expo Go).
 
-1. [ ] Create the app in Play Console with package `com.water.sort.puzzle.game` (free app; complete the App content declarations from sections 5 and 8).
+1. [ ] Create the app in Play Console with package `com.water.sort.game.puzzle` (free app; complete the App content declarations from sections 5 and 8).
 2. [ ] Set up a payments profile (merchant account), which Play needs before paid products.
 3. [ ] Upload a signed release build (AAB) to the Internal testing track. Create `eas.json`, then build:
 
@@ -222,7 +222,7 @@ The Shop sells four coin packs and No Ads through Google Play Billing, on Androi
 6. [ ] Test real purchases on a physical device, or a Play-enabled emulator signed in to Play Store as a tester, with the build installed from the internal testing link:
    - each coin pack adds its coins once, and the same pack can be bought again;
    - No Ads shows OWNED and stops the banner and interstitials, while reward ads stay;
-   - after `adb shell pm clear com.water.sort.puzzle.game`, RESTORE PURCHASES brings back No Ads;
+   - after `adb shell pm clear com.water.sort.game.puzzle`, RESTORE PURCHASES brings back No Ads;
    - cancelling does nothing;
    - the "slow test card" shows "Purchase pending" and then grants;
    - the "declined" test card shows the error panel.

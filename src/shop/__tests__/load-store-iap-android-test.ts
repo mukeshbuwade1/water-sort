@@ -63,7 +63,7 @@ const RAW_PURCHASE = {
   purchaseState: 'purchased',
   quantity: 2,
   isAcknowledgedAndroid: false,
-  packageNameAndroid: 'com.water.sort.puzzle.game',
+  packageNameAndroid: 'com.water.sort.game.puzzle',
   platform: 'android',
 };
 
@@ -151,7 +151,7 @@ describe('the adapter calls (AC-6)', () => {
         purchaseState: 'purchased',
         quantity: 2,
         isAcknowledged: false,
-        packageName: 'com.water.sort.puzzle.game',
+        packageName: 'com.water.sort.game.puzzle',
         raw: RAW_PURCHASE,
       },
       {
