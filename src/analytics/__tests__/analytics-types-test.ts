@@ -27,9 +27,28 @@ function typeChecks() {
   logEvent('purchase_started', { product: 'coins_100' });
   // @ts-expect-error unknown purchase failure reason
   logEvent('purchase_failed', { product: 'no_ads', reason: 'refunded' });
+  logEvent('sign_in_success', {
+    method: 'google',
+    result: 'linked',
+    placement: 'prompt',
+    // @ts-expect-error no event carries an email
+    email: 'a@b.c',
+  });
+  // @ts-expect-error google is the only sign-in method
+  logEvent('sign_in_failed', { method: 'apple', reason: 'cancelled', placement: 'settings' });
+  // @ts-expect-error unknown sign-in failure reason
+  logEvent('sign_in_failed', { method: 'google', reason: 'timeout', placement: 'settings' });
+  // @ts-expect-error unknown placement: `source` names are not used
+  logEvent('play_store_opened', { placement: 'home' });
+  // @ts-expect-error sign_out takes no parameters
+  logEvent('sign_out', { uid: 'abc' });
+  // @ts-expect-error unknown rate pop-up result
+  logEvent('rate_prompt_result', { result: 'dismissed' });
+  // @ts-expect-error level must be a number
+  logEvent('sign_in_prompt_shown', { level: '5' });
 }
 
-/** All 14 events and every screen, called validly. */
+/** All 23 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -50,6 +69,19 @@ function validCalls() {
   logEvent('purchase_completed', { product: 'no_ads' });
   logEvent('purchase_failed', { product: 'coins_6500', reason: 'already_owned' });
   logEvent('purchase_failed', { product: 'coins_1200', reason: 'verification' });
+  logEvent('sign_in_prompt_shown', { level: 5 });
+  logEvent('sign_in_prompt_result', { result: 'not_now' });
+  logEvent('sign_in_prompt_result', { result: 'signed_in' });
+  logEvent('sign_in_success', { method: 'google', result: 'linked', placement: 'prompt' });
+  logEvent('sign_in_success', { method: 'google', result: 'switched', placement: 'profile' });
+  logEvent('sign_in_failed', { method: 'google', reason: 'cancelled', placement: 'settings' });
+  logEvent('sign_in_failed', { method: 'google', reason: 'no_account', placement: 'prompt' });
+  logEvent('sign_out');
+  logEvent('account_deleted');
+  logEvent('rate_prompt_shown', { level: 8 });
+  logEvent('rate_prompt_result', { result: 'rate' });
+  logEvent('rate_prompt_result', { result: 'later' });
+  logEvent('play_store_opened', { placement: 'settings' });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');

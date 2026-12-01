@@ -39,10 +39,14 @@ export function ensureFullScreenAdsLoaded(): void {
 
 /**
  * COMPLETED!'s CONTINUE: shows an interstitial when the pacing allows and one is loaded, and runs
- * `onContinue` exactly once, after it closes (or fails, or does not open within 2 s). Otherwise it
- * runs `onContinue` at once, before returning.
+ * `onContinue(true)` exactly once, after it closes (or fails, or does not open within 2 s).
+ * Otherwise it runs `onContinue(false)` at once, before returning (not due, none loaded, ads off or
+ * No Ads).
  */
-export function continueWithInterstitial(completedLevel: number, onContinue: () => void): void {
+export function continueWithInterstitial(
+  completedLevel: number,
+  onContinue: (interstitialShown: boolean) => void,
+): void {
   controller.continueWithInterstitial(completedLevel, onContinue);
 }
 

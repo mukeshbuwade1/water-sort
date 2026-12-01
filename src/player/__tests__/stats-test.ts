@@ -1,3 +1,4 @@
+import { DEFAULT_PROMPTS } from '@/player/prompts';
 import { getPlayerStats } from '@/player/stats';
 import { type PlayerData } from '@/player/types';
 
@@ -67,7 +68,7 @@ describe('getPlayerStats (Table T2)', () => {
 
   it('accepts a player document', () => {
     const data: PlayerData = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       displayName: 'Player 4821',
       coins: 320,
       currentLevel: 3,
@@ -77,6 +78,7 @@ describe('getPlayerStats (Table T2)', () => {
       settings: { sound: true, music: true, vibration: true },
       noAds: false,
       piggyCoins: 0,
+      prompts: { ...DEFAULT_PROMPTS },
       createdAt: 0,
       updatedAt: 0,
     };

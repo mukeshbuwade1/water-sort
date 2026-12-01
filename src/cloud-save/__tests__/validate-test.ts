@@ -14,6 +14,7 @@ const ALL_FIELDS = [
   'settings',
   'noAds',
   'piggyCoins',
+  'prompts',
   'createdAt',
   'updatedAt',
 ];
@@ -52,17 +53,17 @@ describe('readCloudPlayerData: document and scalar fields', () => {
 
   it.each([null, undefined, [], 'x', 42])('V2: falls back to local for %p', (raw) => {
     const result = readOk(raw);
-    expect(result.data).toEqual({ ...L, schemaVersion: 1 });
+    expect(result.data).toEqual({ ...L, schemaVersion: 2 });
     expect(result.ignoredFields).toEqual(ALL_FIELDS);
   });
 
-  it.each([2, 1.5])('V3: reports schemaVersion %p as newer', (schemaVersion) => {
+  it.each([3, 2.5])('V3: reports schemaVersion %p as newer', (schemaVersion) => {
     expect(read(withField('schemaVersion', schemaVersion))).toEqual({ status: 'newer' });
   });
 
-  it.each(['2', undefined, Infinity])('V4: reads schemaVersion %p as version 1', (version) => {
+  it.each(['3', undefined, Infinity])('V4: reads schemaVersion %p as version 2', (version) => {
     const result = readOk(withField('schemaVersion', version));
-    expect(result.data.schemaVersion).toBe(1);
+    expect(result.data.schemaVersion).toBe(2);
     expect(result.ignoredFields).toEqual([]);
   });
 
@@ -203,5 +204,76 @@ describe('readCloudPlayerData: maps, pairs and safety', () => {
   it('returns keys in canonical order', () => {
     const data: PlayerData = readOk({ ...RAW, coins: -1 }).data;
     expect(Object.keys(data)).toEqual(['schemaVersion', ...ALL_FIELDS]);
+  });
+});
+
+describe('readCloudPlayerData: prompts (schema 2)', () => {
+  it('V19: reads valid prompts as a new object in canonical order', () => {
+    const result = readOk(RAW);
+    expect(result.data.prompts).toEqual(C.prompts);
+    expect(Object.keys(result.data.prompts)).toEqual([
+      'wins',
+      'signInShown',
+      'signInLastLevel',
+      'rateShown',
+      'rateDueWin',
+      'rateDone',
+    ]);
+  });
+
+  it.each([
+    ['wins', -1],
+    ['wins', 1_000_000_000],
+    ['signInShown', 11],
+    ['signInLastLevel', 10_000],
+    ['rateShown', '1'],
+    ['rateDueWin', null],
+  ])("V20: ignores %s %p and takes local's value, unclamped", (key, value) => {
+    const result = readOk(withField('prompts', { ...C.prompts, [key]: value }));
+    expect(result.data.prompts).toEqual({ ...C.prompts, [key]: L.prompts[key as 'wins'] });
+    expect(result.ignoredFields).toEqual(['prompts']);
+  });
+
+  it('V20: floors a fractional counter, at the boundaries', () => {
+    const prompts = { ...C.prompts, wins: 999_999_999.7, signInShown: 10, signInLastLevel: 9999 };
+    const result = readOk(withField('prompts', prompts));
+    expect(result.data.prompts.wins).toBe(999_999_999);
+    expect(result.data.prompts.signInShown).toBe(10);
+    expect(result.data.prompts.signInLastLevel).toBe(9999);
+    expect(result.ignoredFields).toEqual([]);
+  });
+
+  it('V21: ignores a non-boolean rateDone', () => {
+    const result = readOk(withField('prompts', { ...C.prompts, rateDone: 'yes' }));
+    expect(result.data.prompts).toEqual({ ...C.prompts, rateDone: false });
+    expect(result.ignoredFields).toEqual(['prompts']);
+  });
+
+  it.each(['x', 5, null, undefined])("V22: takes local's whole prompts for %p", (prompts) => {
+    const result = readOk(withField('prompts', prompts));
+    expect(result.data.prompts).toBe(L.prompts);
+    expect(result.ignoredFields).toEqual(['prompts']);
+  });
+
+  it("V23: a schema 1 copy without prompts takes local's value without listing it", () => {
+    const raw = withField('prompts', undefined);
+    raw.schemaVersion = 1;
+    const result = readOk(raw);
+    expect(result.data.prompts).toBe(L.prompts);
+    expect(result.data.schemaVersion).toBe(2);
+    expect(result.ignoredFields).toEqual([]);
+  });
+
+  it('V23: a schema 1 copy with invalid prompts still lists them', () => {
+    const raw = withField('prompts', 'x');
+    raw.schemaVersion = 1;
+    expect(readOk(raw).ignoredFields).toEqual(['prompts']);
+  });
+
+  it('V24: drops unknown keys inside prompts', () => {
+    const result = readOk(withField('prompts', { ...C.prompts, extra: 1 }));
+    expect(result.data.prompts).toEqual(C.prompts);
+    expect(result.data.prompts).not.toHaveProperty('extra');
+    expect(result.ignoredFields).toEqual([]);
   });
 });

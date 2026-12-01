@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useScreenView } from '@/analytics';
+import { AccountConfirmPanel } from '@/components/account/account-confirm-panel';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
 import { ProfilePanel } from '@/components/profile/profile-panel';
@@ -22,8 +23,8 @@ import { getPlayerSnapshot } from '@/player/store';
 /** Largest width of the PLAY button on Home. */
 const PLAY_MAX_WIDTH = 300;
 
-/** Home's panels; at most one is open. */
-type HomePanel = 'settings' | 'hearts' | 'profile';
+/** Home's panels; at most one is open. SIGN OUT and DELETE ACCOUNT open from Profile. */
+type HomePanel = 'settings' | 'hearts' | 'profile' | 'signOut' | 'deleteAccount';
 
 /**
  * The open panel, and the hearts panel's mode. They share one value so the out-of-hearts request
@@ -139,7 +140,24 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <ProfilePanel visible={panels.open === 'profile'} onClose={closePanel} />
+      <ProfilePanel
+        visible={panels.open === 'profile'}
+        onClose={closePanel}
+        onSignOut={() => openPanel('signOut')}
+        onDeleteAccount={() => openPanel('deleteAccount')}
+      />
+      <AccountConfirmPanel
+        visible={panels.open === 'signOut'}
+        mode="signOut"
+        onCancel={() => openPanel('profile')}
+        onDone={closePanel}
+      />
+      <AccountConfirmPanel
+        visible={panels.open === 'deleteAccount'}
+        mode="delete"
+        onCancel={() => openPanel('profile')}
+        onDone={closePanel}
+      />
       <SettingsPanel visible={panels.open === 'settings'} onClose={closePanel} />
       <HeartsPanel
         visible={panels.open === 'hearts'}

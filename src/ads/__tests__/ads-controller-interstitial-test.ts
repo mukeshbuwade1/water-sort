@@ -206,6 +206,49 @@ describe('showing the interstitial (T2, AC-20)', () => {
   });
 });
 
+describe('onContinue reports whether the interstitial showed (AC-35)', () => {
+  it('passes false when no interstitial is due', async () => {
+    const harness = await ready();
+    expect(tapContinue(harness, 3)).toHaveBeenCalledWith(false);
+  });
+
+  it('passes false when one is due but none is loaded', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    harness.interstitial().emit({ type: 'error', phase: 'load', reason: 'no-fill' });
+    expect(tapContinue(harness, 8)).toHaveBeenCalledWith(false);
+  });
+
+  it('passes false with No Ads, and when ads are off', async () => {
+    const noAds = await ready({ settings: EVERY_LEVEL, noAds: true });
+    expect(tapContinue(noAds, 10)).toHaveBeenCalledWith(false);
+    const off = createHarness({ settings: EVERY_LEVEL });
+    expect(tapContinue(off, 10)).toHaveBeenCalledWith(false);
+  });
+
+  it('passes true, only after show(), once the ad closes', async () => {
+    const harness = await ready({ settings: EVERY_LEVEL });
+    const onContinue = tapContinue(harness, 10);
+    expect(harness.interstitial().showCalls).toBe(1);
+    expect(onContinue).not.toHaveBeenCalled();
+    harness.interstitial().emit({ type: 'opened' });
+    harness.interstitial().emit({ type: 'closed' });
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(onContinue).toHaveBeenCalledWith(true);
+  });
+
+  it('passes true when show() was called but the ad failed or timed out', async () => {
+    const failed = await ready({ settings: EVERY_LEVEL });
+    const onFailed = tapContinue(failed, 10);
+    failed.interstitial().emit({ type: 'error', phase: 'show', reason: 'network-error' });
+    expect(onFailed).toHaveBeenCalledWith(true);
+
+    const late = await ready({ settings: EVERY_LEVEL });
+    const onLate = tapContinue(late, 10);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS);
+    expect(onLate).toHaveBeenCalledWith(true);
+  });
+});
+
 describe('No Ads (T4, AC-11, AC-13, AC-18)', () => {
   it('never loads or shows an interstitial and gives no banner', async () => {
     const harness = createHarness({ settings: EVERY_LEVEL, noAds: true });

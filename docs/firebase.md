@@ -5,9 +5,10 @@ How the game connects to Firebase, how to run it against local emulators, and wh
 ## 1. Overview
 
 - Auth and Firestore use the Firebase JS SDK (the `firebase` package), which works in Expo Go and needs no native code or config plugin.
-- Every player is signed in as an anonymous guest. The guest's uid is saved on the device, so it survives app restarts. There is no account UI.
+- Every player starts as an anonymous guest, with no sign-in at launch. The guest's uid is saved on the device, so it survives app restarts.
+- On Android, a guest can link their progress to a Google account: from the SAVE YOUR PROGRESS pop-up between levels, or from the account options in Settings and Profile. Profile also has SIGN OUT and DELETE ACCOUNT. See section 10, "Google sign-in".
 - The game never waits for Firebase. It works offline, and it works with no Firebase config at all: Firebase then stays off for the session and Metro shows one warning.
-- The player document is backed up to Firestore for the signed-in guest. The backup runs in the background, never blocks the game and works offline; see section 7, "Cloud save".
+- The player document is backed up to Firestore for the signed-in player (guest or Google account). The backup runs in the background, never blocks the game and works offline; see section 7, "Cloud save".
 - Code reads the auth state with `useAuthUser()`, or with `getAuthUserSnapshot()` and `subscribeAuthUser()`, from `@/firebase`. The status is one of:
 
 | Status        | Meaning                                                                                                                                   |
@@ -121,8 +122,9 @@ The player document is backed up to Cloud Firestore for the signed-in guest. The
 
 ### The document
 
-- Path: `users/{uid}`, where `uid` is the guest's anonymous uid.
-- Fields: the 12 player document fields (`schemaVersion`, `displayName`, `coins`, `currentLevel`, `bestStars`, `lives`, `livesUpdatedAt`, `settings`, `noAds`, `piggyCoins`, `createdAt`, `updatedAt`), plus `serverUpdatedAt`, a server timestamp.
+- Path: `users/{uid}`, where `uid` is the player's uid (a guest's, or a linked Google account's, which is the same uid).
+- Fields: the 13 player document fields (`schemaVersion`, `displayName`, `coins`, `currentLevel`, `bestStars`, `lives`, `livesUpdatedAt`, `settings`, `noAds`, `piggyCoins`, `prompts`, `createdAt`, `updatedAt`), plus `serverUpdatedAt`, a server timestamp.
+- `prompts` (schema 2) holds the between-level pop-up counters: `wins`, `signInShown`, `signInLastLevel`, `rateShown`, `rateDueWin` and `rateDone`. A schema 1 cloud copy has none, and takes the local counters.
 - The app writes the whole document each time.
 
 ### When it syncs
@@ -140,10 +142,12 @@ The player document is backed up to Cloud Firestore for the signed-in guest. The
 | M1   | `currentLevel`                                                                 | The higher of the two.                                                                                                                                                                                                        |
 | M2   | `bestStars`                                                                    | Both maps together, with the higher stars for a level in both.                                                                                                                                                                |
 | M3   | `noAds`                                                                        | On if either copy has it on.                                                                                                                                                                                                  |
-| M4   | `coins`, `lives` and `livesUpdatedAt`, `settings`, `displayName`, `piggyCoins` | From the newer copy.                                                                                                                                                                                                          |
+| M4   | `coins`, `lives` and `livesUpdatedAt`, `settings`, `displayName`, `piggyCoins` | From the newer copy (but see M9 for `coins` on an account switch).                                                                                                                                                            |
 | M5   | `createdAt`                                                                    | The earlier of the two.                                                                                                                                                                                                       |
 | M6   | `updatedAt`                                                                    | The later of the two.                                                                                                                                                                                                         |
 | M7   | `schemaVersion`                                                                | The app's current version.                                                                                                                                                                                                    |
+| M8   | `prompts`                                                                      | From the newer copy, except `signInShown` and `rateShown` (the larger of the two) and `rateDone` (on if either copy has it), so a player who rated on one phone is not asked on another.                                      |
+| M9   | `coins` on an account switch                                                   | Only when a Google sign-in switches this phone's guest to an existing account: the account's coins plus what the guest gained or spent since it started with 200 (kept between 0 and the cap). Nothing bought or earned on either side is lost, and signing out and in again adds nothing. |
 
 ### Bad data and paused sync
 
@@ -157,9 +161,20 @@ The player document is backed up to Cloud Firestore for the signed-in guest. The
 - If the app is closed before they are sent, the next launch's sync sends the local progress.
 - The Firestore cache is in memory only; nothing new is stored on the device.
 
-### The guest limitation
+### Guests, linking and switching
 
-Cloud save follows the anonymous uid stored on the device. Clearing the app's data, reinstalling or moving to a new phone creates a new guest with a new uid, and the old progress is not restored: it stays in `users/{oldUid}`. Restoring progress across installs needs account linking, which is not in this release.
+Cloud save follows the uid of the signed-in player.
+
+- A guest who never signs in keeps the anonymous uid stored on the device. Clearing the app's data, reinstalling or moving to a new phone creates a new guest with a new uid, and the old progress stays in `users/{oldUid}`.
+- **Linking:** a guest who signs in with a Google account no other user has keeps the same uid, so `users/{uid}` and cloud save carry on unchanged. After a reinstall or on a new phone, signing in with that Google account brings the progress back.
+- **Switching:** when the Google account already belongs to another user (it was linked on another phone, or before a reinstall), the app signs in as that user instead. Cloud save is held during the link and starts over for the new uid: it reads that account's cloud copy, merges this phone's document into it with the rules above (M0 to M8, with M9 for the coins), writes the result there and keeps syncing to it. A fresh install that was never played counts as older (M0), so the account's balances win; coins the guest earned or bought on this phone are added to the account's (M9). The abandoned anonymous user and its `users/{oldUid}` copy are left behind, as after a reinstall.
+
+### Sign-out and account deletion
+
+- **Hold:** while an account action runs, cloud save can be held: pending timers and a read in flight are cancelled, and nothing is read or written until it is released. Auth changes are still tracked.
+- **Flush:** sign-out first sends the current document to the account and waits up to 15 s for the server to acknowledge it. Without that (offline, or cloud save not live), sign-out is refused with a message, so no progress is lost.
+- **Sign-out:** after the flush, cloud save is held, Firebase signs out and the phone resets to a fresh guest. The release comes once the guest controller has dropped the old uid, so the reset document is never written to the account. A new anonymous guest is then created and synced.
+- **Delete:** cloud save is held, `users/{uid}` is deleted (only its owner may), then the Auth user (re-authenticating with Google first when Firebase asks for a recent sign-in). Only then does the phone reset to a fresh guest. If anything fails or is cancelled, the hold is released with a rewrite, so this phone's document goes back to `users/{uid}` and nothing is lost. The one exception is a user delete that fails with a network error or a timeout, whose answer may have been lost after the delete went through: the app first asks the server whether the user still exists. If it is gone, the delete completes as normal; if it exists, the copy is rewritten; if the server cannot be reached, cloud save stays held for the rest of the session, so the document of a deleted account is never re-created (its ID token stays valid for up to an hour), and the next launch reads the cloud copy again.
 
 ### Checking it
 
@@ -179,14 +194,15 @@ The `owner` token bypasses the rules and works only on the emulator.
 
 ## 8. Security rules and rules tests
 
-`firestore.rules` allows a signed-in guest to get, create and update only their own document, `users/{uid}`. Every write must be the whole document:
+`firestore.rules` allows a signed-in player to get, create, update and delete only their own document, `users/{uid}`; the delete is for account deletion. Every write must be the whole document:
 
-- exactly the 12 player fields plus `serverUpdatedAt`, which must be the server's request time (`serverTimestamp()`);
+- the 12 player fields from schema 1 plus `serverUpdatedAt`, which must be the server's request time (`serverTimestamp()`), and `prompts` as the only other key;
+- `prompts` must be present when `schemaVersion` is 2 or more, may be missing below 2 (so schema 1 builds can still write), and must be valid whenever it is present: a map of exactly six keys, with `wins` and `rateDueWin` 0 to 999999999, `signInShown` and `rateShown` 0 to 10, `signInLastLevel` 0 to 9999, and a bool `rateDone`;
 - whole numbers in the app's ranges: `coins` and `piggyCoins` 0 to 999999999, `currentLevel` 1 to 9999, `lives` 0 to 5, and times of at least 0;
 - `bestStars` values of 1, 2 or 3 (at most 9999 entries), booleans for `noAds` and the three settings (and no other settings keys), and a `displayName` of 1 to 20 characters;
 - `schemaVersion` must be a number, and an update may not lower it, so an older app cannot overwrite a newer app's document.
 
-Everything else is denied: deletes, list queries on `users`, other users' documents, subcollections and every other path. The numbers must stay in step with `MAX_COINS`, `MAX_LEVEL`, `MAX_LIVES` and `DISPLAY_NAME_MAX_LENGTH` in `src/`; the rules tests import those constants, so drift fails them.
+Everything else is denied: list queries on `users`, other users' documents, subcollections and every other path. The numbers must stay in step with `MAX_COINS`, `MAX_LEVEL`, `MAX_LIVES`, `DISPLAY_NAME_MAX_LENGTH`, `MAX_PROMPT_WINS` and `MAX_PROMPT_SHOWS` in `src/`; the rules tests import those constants, so drift fails them.
 
 The display-name rule uses the regex `^.{1,20}$` rather than `size()`: on Firestore, `size()` counts UTF-16 code units, so a valid name of 20 emoji would be rejected, while `.` counts code points, as the app does.
 
@@ -222,7 +238,25 @@ npx expo run:android --port 8082
 - When a console change applies: each launch uses the values fetched and activated on an earlier launch, and fetches new ones in the background for the next launch. Release builds fetch at most every 12 hours, development builds every minute. The values never change during a session.
 - Everything still to do in the consoles, Play Console and on a server is in [docs/launch-todo.md](launch-todo.md).
 
-## 10. Troubleshooting
+## 10. Google sign-in
+
+Google sign-in is Android only. A Google ID token comes from Android Credential Manager (the Sign in with Google button flow), and the app signs in with it through the Firebase Auth JS SDK it already uses, so the uid and cloud save carry on.
+
+- **The native part** is a small local Expo module, `modules/water-sort-google-sign-in` (Kotlin, Expo Modules API, no npm package). Expo autolinking finds it in `modules/`. It depends on `androidx.credentials:credentials` and `androidx.credentials:credentials-play-services-auth` 1.6.0, and `com.google.android.libraries.identity.googleid:googleid` 1.2.0 (1.2.1 is built with Kotlin 2.4, which this project's Kotlin 2.2 compiler cannot read). It returns only the ID token, and never logs.
+- **It needs a development build** (section 9): `npx expo run:android --port 8082`. Expo Go, iOS and web run the game with sign-in shown as unavailable.
+- **When sign-in is offered** (checked top to bottom): it is unavailable off Android (`unsupportedPlatform`), in Expo Go (`expoGo`), in a build without the module (`notInBuild`), without a well-formed `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`noClientId`), and without `google-services.json` (`notConfigured`); these are decided once per launch, and Metro shows warning G1 with the reason. It is also unavailable while Firebase is off (`firebaseOff`) or the local save is off (`localSaveOff`). While the guest is not signed in to Firebase yet it shows as connecting ("Not connected yet"); otherwise it is available.
+- **The pop-ups** between levels (SAVE YOUR PROGRESS and RATE WATER SORT) are timed by Remote Config ([docs/launch-todo.md](launch-todo.md), section 4), and their counters live in the player document (`prompts`, M8).
+- **Setup** (the Google provider, the web client ID, SHA-1 fingerprints, rules and the deletion page) is in [docs/launch-todo.md](launch-todo.md), section 2. A fake but well-formed client ID in `.env.local` turns the button on for checking the error path; signing in then fails with a notice.
+
+### Account emulator tests
+
+`tests/account-emulator/` runs the real linking, switching, deletion and sign-out calls (`src/firebase/google-account.ts` and the cloud document functions) against the Auth and Firestore emulators, with fake, unsigned Google ID tokens. They use their own project id, `demo-water-sort-account`, load `firestore.rules` for it, and never clear `demo-water-sort`. `pnpm test` neither runs nor needs them. Run them in one shot (no emulators already running):
+
+```sh
+npx -y firebase-tools@14.27.0 emulators:exec --only auth,firestore --project demo-water-sort "pnpm jest --config jest.emulator.config.js --runInBand"
+```
+
+## 11. Troubleshooting
 
 - **Metro shows "Firebase is not configured" or "Firebase config is incomplete".** The config is missing or partial. Check the six keys in `.env.local` (the warning names the bad ones), then restart Metro with `--clear`. The game keeps working offline in the meantime.
 - **firebase-tools says the Firestore emulator needs Java 21.** That is firebase-tools 15 or later. Use `npx firebase-tools@14.27.0` as in section 3, or install JDK 21 or later.
@@ -237,4 +271,7 @@ npx expo run:android --port 8082
 - **Metro shows "An analytics event could not be logged" (A1).** The Firebase SDK rejected an event or screen view (the detail names it). Analytics errors never reach the player; it is logged once per session.
 - **Metro shows "Remote settings could not be read" (R1).** The activated values could not be loaded, so this session uses the built-in settings. The fetch still runs, so the next launch may have values.
 - **Metro shows "Remote settings could not be fetched" (R2).** Offline, or Remote Config is not set up in the project. The next launch tries again; until then the last activated values (or the defaults) apply.
+- **Metro shows "Google sign-in is off in this build" (G1).** The detail is the reason: `expoGo` (use the development build), `notInBuild` (rebuild it, section 9), `unsupportedPlatform` (iOS or web), `noClientId` (set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and restart Metro with `--clear`) or `notConfigured` (add `google-services.json` and rebuild).
+- **Sign-in fails with `ERR_PROVIDER_CONFIG` or `ERR_GET_CREDENTIAL` (warning G2), or logcat shows `[28444] Developer console is not set up correctly`.** The app's SHA-1 fingerprint is not registered on the Firebase Android app, or the web client ID is wrong. Check both ([docs/launch-todo.md](launch-todo.md), section 2), then download `google-services.json` again and rebuild.
+- **Sign-in fails with `auth/operation-not-allowed`.** The Google provider is off in Firebase Authentication; turn it on.
 - **Metro shows "Remote settings had invalid values, which were ignored" (R3).** A console value is not a whole number in its range; the warning names the keys, and each uses its default. Fix the values in the console (ranges in [docs/launch-todo.md](launch-todo.md), section 4).

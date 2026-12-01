@@ -1,9 +1,10 @@
 rules_version = '2';
 
-// Cloud save rules. A signed-in guest may get, create and update only their own player document,
-// users/{uid}. Every write must be the whole document: exactly the 12 player fields plus
-// serverUpdatedAt (set by the server), with the right types and ranges, and schemaVersion may never
-// go down. Everything else is denied: deletes, list queries, subcollections and every other path.
+// Cloud save rules. A signed-in player may get, create, update and delete only their own player
+// document, users/{uid} (the delete is for account deletion). Every write must be the whole
+// document: the 12 player fields plus serverUpdatedAt (set by the server), and prompts (required
+// from schemaVersion 2), with the right types and ranges, and schemaVersion may never go down.
+// Everything else is denied: list queries, subcollections and every other path.
 //
 // Deploy to the real project (this file only protects the local emulators until then):
 //   npx firebase-tools deploy --only firestore:rules
@@ -14,6 +15,8 @@ rules_version = '2';
 //   9999      = MAX_LEVEL (src/utils/level.ts)
 //   5         = MAX_LIVES (src/player/lives.ts)
 //   20        = DISPLAY_NAME_MAX_LENGTH (src/player/display-name.ts)
+//   999999999 = MAX_PROMPT_WINS (src/player/prompts.ts), for prompts.wins and prompts.rateDueWin
+//   10        = MAX_PROMPT_SHOWS (src/player/prompts.ts), for prompts.signInShown and rateShown
 // The rules tests (pnpm test:rules) import those constants, so drift fails them.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -38,12 +41,32 @@ service cloud.firestore {
         && s.sound is bool && s.music is bool && s.vibration is bool;
     }
 
+    // The between-level pop-up counters (schema 2): exactly these six keys.
+    function isValidPrompts(p) {
+      return p is map
+        && p.keys().hasAll(['wins', 'signInShown', 'signInLastLevel', 'rateShown', 'rateDueWin', 'rateDone'])
+        && p.keys().hasOnly(['wins', 'signInShown', 'signInLastLevel', 'rateShown', 'rateDueWin', 'rateDone'])
+        && isCount(p.wins, 0, 999999999)
+        && isCount(p.signInShown, 0, 10)
+        && isCount(p.signInLastLevel, 0, 9999)
+        && isCount(p.rateShown, 0, 10)
+        && isCount(p.rateDueWin, 0, 999999999)
+        && p.rateDone is bool;
+    }
+
+    // prompts must be present from schemaVersion 2, may be missing before (documents written by
+    // schema 1 builds stay writable), and must be valid whenever it is present.
+    function hasValidPrompts(d) {
+      return 'prompts' in d ? isValidPrompts(d.prompts) : d.schemaVersion < 2;
+    }
+
     // The display name is checked with a regex, not size(): size() counts UTF-16 code units, while
     // "." counts code points, as the app does (twenty emoji are a valid name).
     function isValidPlayer(d) {
       return d.keys().hasAll(['schemaVersion', 'displayName', 'coins', 'currentLevel', 'bestStars', 'lives', 'livesUpdatedAt', 'settings', 'noAds', 'piggyCoins', 'createdAt', 'updatedAt', 'serverUpdatedAt'])
-        && d.keys().hasOnly(['schemaVersion', 'displayName', 'coins', 'currentLevel', 'bestStars', 'lives', 'livesUpdatedAt', 'settings', 'noAds', 'piggyCoins', 'createdAt', 'updatedAt', 'serverUpdatedAt'])
+        && d.keys().hasOnly(['schemaVersion', 'displayName', 'coins', 'currentLevel', 'bestStars', 'lives', 'livesUpdatedAt', 'settings', 'noAds', 'piggyCoins', 'prompts', 'createdAt', 'updatedAt', 'serverUpdatedAt'])
         && d.schemaVersion is number
+        && hasValidPrompts(d)
         && d.displayName is string && d.displayName.matches('^.{1,20}$')
         && isCount(d.coins, 0, 999999999)
         && isCount(d.currentLevel, 1, 9999)

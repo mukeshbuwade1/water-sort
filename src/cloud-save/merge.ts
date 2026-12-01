@@ -1,3 +1,5 @@
+import { MAX_COINS, STARTING_COINS } from '@/player/coins';
+import { type PlayerPrompts } from '@/player/prompts';
 import { CURRENT_SCHEMA_VERSION, type PlayerData, type StarRating } from '@/player/types';
 
 /**
@@ -6,6 +8,13 @@ import { CURRENT_SCHEMA_VERSION, type PlayerData, type StarRating } from '@/play
  */
 
 type BestStars = PlayerData['bestStars'];
+
+/**
+ * `sync`: both copies belong to the same uid. `accountSwitch`: a Google sign-in switched this
+ * phone's guest to an existing account, so the local copy is the guest's and the cloud copy the
+ * account's (M9).
+ */
+export type MergeMode = 'sync' | 'accountSwitch';
 
 /**
  * M0: the cloud copy is newer when it was changed later, or when the local copy is untouched
@@ -38,16 +47,52 @@ function mergeBestStars(local: BestStars, cloud: BestStars): BestStars {
 }
 
 /**
+ * M8: the counters come from the newer copy, except that the shown counts take the larger of the
+ * two and `rateDone` is on if either copy has it, so a player who rated on one phone is not asked
+ * on another. A new object in canonical key order.
+ */
+function mergePrompts(
+  local: Readonly<PlayerPrompts>,
+  cloud: Readonly<PlayerPrompts>,
+  newer: Readonly<PlayerPrompts>,
+): PlayerPrompts {
+  return {
+    wins: newer.wins,
+    signInShown: Math.max(local.signInShown, cloud.signInShown),
+    signInLastLevel: newer.signInLastLevel,
+    rateShown: Math.max(local.rateShown, cloud.rateShown),
+    rateDueWin: newer.rateDueWin,
+    rateDone: local.rateDone || cloud.rateDone,
+  };
+}
+
+/**
+ * M9: on an account switch the coins are the account's balance plus what the guest gained or spent
+ * on this phone since it started with `STARTING_COINS`, kept between 0 and `MAX_COINS`. Coins
+ * bought or earned on either side are never dropped for the other's, and signing out and in again
+ * adds nothing, because a fresh guest has gained nothing.
+ */
+function switchCoins(guest: PlayerData, account: PlayerData): number {
+  const total = account.coins + (guest.coins - STARTING_COINS);
+  return Math.min(Math.max(total, 0), MAX_COINS);
+}
+
+/**
  * Merges the two copies into a new document in canonical key order, never mutating either:
  * progress (level, stars, no-ads) is the union, the balances, lives, settings and name come from
- * the newer copy (M0), `createdAt` is the earlier and `updatedAt` the later of the two.
+ * the newer copy (M0), except the coins on an account switch (M9), the pop-up counters follow M8,
+ * `createdAt` is the earlier and `updatedAt` the later of the two.
  */
-export function mergePlayerData(local: PlayerData, cloud: PlayerData): PlayerData {
+export function mergePlayerData(
+  local: PlayerData,
+  cloud: PlayerData,
+  mode: MergeMode = 'sync',
+): PlayerData {
   const newer = isCloudNewer(local, cloud) ? cloud : local;
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     displayName: newer.displayName,
-    coins: newer.coins,
+    coins: mode === 'accountSwitch' ? switchCoins(local, cloud) : newer.coins,
     currentLevel: Math.max(local.currentLevel, cloud.currentLevel),
     bestStars: mergeBestStars(local.bestStars, cloud.bestStars),
     lives: newer.lives,
@@ -55,6 +100,7 @@ export function mergePlayerData(local: PlayerData, cloud: PlayerData): PlayerDat
     settings: newer.settings,
     noAds: local.noAds || cloud.noAds,
     piggyCoins: newer.piggyCoins,
+    prompts: mergePrompts(local.prompts, cloud.prompts, newer.prompts),
     createdAt: Math.min(local.createdAt, cloud.createdAt),
     updatedAt: Math.max(local.updatedAt, cloud.updatedAt),
   };

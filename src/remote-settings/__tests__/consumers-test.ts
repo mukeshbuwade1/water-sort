@@ -9,6 +9,7 @@ import {
 import { getLevelReward, getWinCoins, stuckAddBottleOption } from '@/game-ui/level-outcome';
 import { getFreeUndosLeft, getUndoCost } from '@/game-ui/session';
 import { buyLivesRefill } from '@/player/actions';
+import { DEFAULT_PROMPTS } from '@/player/prompts';
 import { type PlayerData } from '@/player/types';
 import { type RemoteSettings } from '@/remote-settings';
 
@@ -24,6 +25,12 @@ const MOCK_SETTINGS: RemoteSettings = {
   firstInterstitialLevel: 8,
   interstitialMinSeconds: 60,
   rewardedCoinMultiplier: 3,
+  signInPromptFirstLevel: 5,
+  signInPromptEveryLevels: 10,
+  signInPromptMaxShows: 3,
+  ratePromptDelayWins: 3,
+  ratePromptRetryWins: 10,
+  ratePromptMaxShows: 2,
 };
 
 jest.mock('@/remote-settings', () => ({ getRemoteSettings: () => MOCK_SETTINGS }));
@@ -46,7 +53,7 @@ jest.mock('@/player/store', () => ({
 
 function player(coins: number, lives: number): PlayerData {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     displayName: 'Tester',
     coins,
     currentLevel: 1,
@@ -56,6 +63,7 @@ function player(coins: number, lives: number): PlayerData {
     settings: { sound: false, music: false, vibration: false },
     noAds: false,
     piggyCoins: 0,
+    prompts: { ...DEFAULT_PROMPTS },
     createdAt: 0,
     updatedAt: 0,
   };

@@ -1,11 +1,11 @@
 import { createDefaultPlayerData } from '@/player/defaults';
-import { type PlayerData } from '@/player/types';
+import { CURRENT_SCHEMA_VERSION, type PlayerData } from '@/player/types';
 
 /** Shared player documents for the cloud save tests (spec Table M). Not a test suite. */
 
 /** The local copy: changed at 5000, after the cloud copy. */
 export const L: PlayerData = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   displayName: 'Local Name',
   coins: 100,
   currentLevel: 5,
@@ -15,13 +15,21 @@ export const L: PlayerData = {
   settings: { sound: true, music: true, vibration: false },
   noAds: false,
   piggyCoins: 10,
+  prompts: {
+    wins: 12,
+    signInShown: 1,
+    signInLastLevel: 5,
+    rateShown: 0,
+    rateDueWin: 15,
+    rateDone: false,
+  },
   createdAt: 1000,
   updatedAt: 5000,
 };
 
 /** The cloud copy: changed at 4000. */
 export const C: PlayerData = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   displayName: 'Cloud Name',
   coins: 900,
   currentLevel: 8,
@@ -31,6 +39,14 @@ export const C: PlayerData = {
   settings: { sound: false, music: false, vibration: true },
   noAds: true,
   piggyCoins: 50,
+  prompts: {
+    wins: 30,
+    signInShown: 2,
+    signInLastLevel: 15,
+    rateShown: 1,
+    rateDueWin: 28,
+    rateDone: true,
+  },
   createdAt: 500,
   updatedAt: 4000,
 };
@@ -46,11 +62,14 @@ export const U: PlayerData = {
   updatedAt: 9000,
 };
 
-/** C's 12 fields plus the server timestamp, as `snapshot.data()` returns it. */
+/** C's 13 fields plus the server timestamp, as `snapshot.data()` returns it. */
 export const RAW: Readonly<Record<string, unknown>> = {
   ...C,
   serverUpdatedAt: { seconds: 1, nanoseconds: 0 },
 };
+
+/** A schema version newer than the app's, as a newer app version would write. */
+export const NEWER_SCHEMA_VERSION = CURRENT_SCHEMA_VERSION + 1;
 
 /** Freezes a value and everything inside it. */
 export function deepFreeze<T>(value: T): T {
