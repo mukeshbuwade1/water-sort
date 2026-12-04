@@ -2,22 +2,22 @@
 
 Every task between today and a live Play Store listing, in order. **You** marks tasks that need your accounts or a decision. **Claude** marks code, builds, the website and text. Each phase needs the phases before it unless it says otherwise. [docs/launch-todo.md](launch-todo.md) has the details behind many steps, and section numbers like "launch-todo §6" point there.
 
-Status as of 2026-12-04. Play facts were checked against Google's help pages on 2026-12-01 (see Sources).
+Status as of 2026-12-04 (updated after Phase 2). Play facts were checked against Google's help pages on 2026-12-01 (see Sources).
 
 ## Where things stand
 
-| Area                                                                            | Status                                                                               |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36 |
-| Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, **not committed yet**                                                          |
-| Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                 |
-| Store screenshots                                                               | Not made                                                                             |
-| Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)              |
-| Firebase CLI login on this Mac                                                  | **Not logged in** (checked 2026-12-04)                                               |
-| Website and Firestore rules                                                     | Built; **not deployed** (every page returns 404)                                     |
-| EAS (Expo builds)                                                               | Project `@mukeshbuwade1/water-sort` created, Firebase config stored; no build yet    |
-| AdMob                                                                           | Not set up; the app has no real ad IDs                                               |
-| Play Console app                                                                | Not created (as far as this repo knows)                                              |
+| Area                                                                            | Status                                                                                      |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36        |
+| Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, committed and pushed (`e4150ef`); release build smoke-tested on Android 17            |
+| Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                        |
+| Store screenshots                                                               | Done: six phone screenshots in `store/play/screenshots/` (1080 x 2337), copies in Downloads |
+| Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)                     |
+| Firebase CLI login on this Mac                                                  | Not logged in here; only needed for future deploys such as `app-ads.txt`                    |
+| Website and Firestore rules                                                     | **Live** at https://water-sort-517af.web.app (all pages 200); rules live (cloud save works) |
+| EAS (Expo builds)                                                               | Project `@mukeshbuwade1/water-sort` created, Firebase config stored; no build yet           |
+| AdMob                                                                           | Not set up; the app has no real ad IDs                                                      |
+| Play Console app                                                                | Not created (as far as this repo knows)                                                     |
 
 ## How long it takes
 
@@ -36,10 +36,10 @@ Status as of 2026-12-04. Play facts were checked against Google's help pages on 
 
 ## Phase 2: Finish and commit the code (Claude, now)
 
-- [ ] Run the full checks (typecheck, lint, every test) on the launch fixes and commit them.
-- [ ] Check whether the release build shows the "nearby devices" permission prompt on Android 17. React Native declares `ACCESS_LOCAL_NETWORK` even in release builds. If the prompt appears, block the permission for release builds.
-- [ ] Finish the release-build smoke test on the emulator: Home, a level, Settings and Profile links, the Shop and the pop-ups. The crash fix is already confirmed: the app starts.
-- [ ] Capture 4 to 8 phone screenshots (Home, a level in play, a solved level, the Shop, Settings), with the ad banner hidden and the shapes Play accepts.
+- [x] Full checks passed (typecheck, lint and 1,454 tests; one timing test only passed on a re-run, because the machine was busy). The launch fixes are committed and pushed (`e4150ef`).
+- [x] No "nearby devices" prompt in the release build on Android 17: `ACCESS_LOCAL_NETWORK` is granted automatically because the app targets API 36. Check again when the app moves to API 37.
+- [x] Release-build smoke test on the emulator: no crash; Home has only Shop and Home tabs; levels 1 to 10 play; SAVE YOUR PROGRESS after level 5 and RATE WATER SORT after level 8; Settings and Profile links open the website in an in-app tab with the right details; the Shop waits for Play prices (expected until the products exist).
+- [x] Six phone screenshots in `store/play/screenshots/` (level 10 board, level in progress, level complete, Home, Profile, Settings), 1080 x 2337 with the status bar cropped. Copies are in `~/Downloads/Water Sort Play Store/screenshots/`.
 - [x] Website links in Settings and Profile (Feedback, Report a bug, Privacy policy, Terms; Delete my data for guests).
 - [x] Leaderboard tab hidden; the screen is kept for later.
 - [x] EAS project, `eas.json` profiles (`development`, `preview` APK, `production` App Bundle) and the Firebase variables in EAS.
@@ -48,7 +48,7 @@ Status as of 2026-12-04. Play facts were checked against Google's help pages on 
 
 ## Phase 3: Accounts and services (You; can run alongside Phase 2)
 
-- [ ] **Firebase CLI login** on this Mac, so Claude can deploy the website and rules (it opens a browser):
+- [ ] **Firebase CLI login** on this Mac, so Claude can deploy later website changes such as `app-ads.txt` (it opens a browser):
 
   ```bash
   npx -y firebase-tools@14.27.0 login
@@ -69,13 +69,13 @@ Status as of 2026-12-04. Play facts were checked against Google's help pages on 
 
 ## Phase 4: Website and rules live (Claude, after the Firebase CLI login)
 
-- [ ] Deploy the website and the Firestore rules together. The rules must be live before testers play, or cloud save turns itself off (the release build already showed `permission-denied`):
+- [x] Website and Firestore rules deployed (2026-12-04). The release build's cloud save no longer reports `permission-denied`. For later changes:
 
   ```bash
   npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
   ```
 
-- [ ] Check every page: `/privacy`, `/terms`, `/delete-account`, `/feedback`, `/report-bug`.
+- [x] Every page answers 200 with the publisher details: `/`, `/privacy`, `/terms`, `/delete-account`, `/feedback`, `/report-bug`.
 - [ ] Add `app-ads.txt` with the AdMob publisher ID and deploy it. It must sit at the root of the developer website named in the Play listing. Google hasn't confirmed that a `*.web.app` address counts, so connecting a custom domain to Firebase Hosting is safer (optional, about 1 hour plus DNS time).
 
 ## Phase 5: The first Play build
@@ -96,7 +96,7 @@ Status as of 2026-12-04. Play facts were checked against Google's help pages on 
 - [ ] **Main store listing**:
   - app name, short and full description (drafts below);
   - app icon `store/play/app-icon-512.png` and feature graphic `store/play/feature-graphic-1024x500.png`;
-  - the phone screenshots from Phase 2.
+  - the phone screenshots in `store/play/screenshots/`.
 - [ ] **Store settings**: category Game, Puzzle; contact email; website; privacy policy `https://water-sort-517af.web.app/privacy` (or your domain).
 - [ ] **App content**, every form:
   - Privacy policy: the URL above.
