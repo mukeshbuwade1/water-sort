@@ -9,6 +9,7 @@ import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
 import { type IconName, RoundIconButton } from '@/components/ui/round-icon-button';
+import { WebsiteLinks } from '@/components/website/website-links';
 import { Layout, Spacing } from '@/constants/theme';
 import { usePlayerSettings } from '@/hooks/use-player';
 import { toggleSetting } from '@/player/actions';
@@ -53,8 +54,9 @@ const CAPTION_MIN_FONT_SCALE = 0.7;
  * badge together, never by colour alone. On the game screen, HOME and (once the level has loaded)
  * REPLAY stack under the switches, each the full card width, since two pills do not fit side by
  * side on a small phone. On Android, the account row (SIGN IN WITH GOOGLE, or the signed-in line)
- * and RATE US follow. PRIVACY OPTIONS comes last, only when Google's UMP requires it. The content
- * scrolls when it is taller than the screen.
+ * and RATE US follow. PRIVACY OPTIONS follows, only when Google's UMP requires it, and the website
+ * links (feedback, bug report, privacy policy, terms) come last. The content scrolls when it is
+ * taller than the screen.
  */
 export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPanelProps) {
   const settings = usePlayerSettings();
@@ -98,6 +100,7 @@ export function SettingsPanel({ visible, onClose, onHome, onReplay }: SettingsPa
       )}
       {Platform.OS === 'android' ? <SettingsAccountSection /> : null}
       {isPrivacyOptionsRequired ? <PrivacyOptionsButton /> : null}
+      <WebsiteLinks screen="settings" />
     </GamePanel>
   );
 }

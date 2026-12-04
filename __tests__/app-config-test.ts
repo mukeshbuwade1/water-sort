@@ -1,6 +1,11 @@
 import { type ExpoConfig } from 'expo/config';
 
-import { ADMOB_SAMPLE_ANDROID_APP_ID, createAppConfig, resolveAdmobAndroidAppId } from '../app.config';
+import {
+  ADMOB_SAMPLE_ANDROID_APP_ID,
+  createAppConfig,
+  resolveAdmobAndroidAppId,
+  ROOM_KEEP_RULE,
+} from '../app.config';
 
 /**
  * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
@@ -9,6 +14,7 @@ import { ADMOB_SAMPLE_ANDROID_APP_ID, createAppConfig, resolveAdmobAndroidAppId 
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
   slug: 'water-sort',
+  owner: 'mukeshbuwade1',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -46,10 +52,21 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
       'react-native-google-mobile-ads',
       { androidAppId: 'ca-app-pub-3940256099942544~3347511713', delayAppMeasurementInit: true },
     ],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
+  },
+  extra: {
+    eas: { projectId: 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420' },
   },
 };
 
@@ -74,6 +91,7 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
       'expo-router',
       'expo-splash-screen',
       'react-native-google-mobile-ads',
+      'expo-build-properties',
     ]);
   });
 
@@ -104,8 +122,17 @@ describe('createAppConfig with google-services.json (AC-4)', () => {
 
   it('adds no analytics plugin and no iOS key', () => {
     expect(pluginNames(config)).not.toContain('@react-native-firebase/analytics');
-    expect(pluginNames(config)).not.toContain('expo-build-properties');
     expect(config.ios).toEqual({ icon: './assets/expo.icon' });
+  });
+
+  it('sets build properties for Android only (the R8 keep rule)', () => {
+    const buildProperties = config.plugins?.find(
+      (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties',
+    );
+    expect(buildProperties).toEqual([
+      'expo-build-properties',
+      { android: { extraProguardRules: ROOM_KEEP_RULE } },
+    ]);
   });
 });
 
@@ -153,7 +180,30 @@ describe('createAppConfig with a custom AdMob app ID (AC-2)', () => {
           'react-native-google-mobile-ads',
           { androidAppId: 'ca-app-pub-1234567890123456~1234567890', delayAppMeasurementInit: true },
         ],
+        ...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []).slice(3),
       ],
+    });
+  });
+});
+
+describe('createAppConfig on EAS', () => {
+  it('points React Native Firebase at the file from GOOGLE_SERVICES_JSON', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: true,
+      googleServicesFile: '/home/expo/workingdir/google-services.json',
+      admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+    });
+    expect(config.android?.googleServicesFile).toBe('/home/expo/workingdir/google-services.json');
+  });
+
+  it('belongs to the EAS project', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: false,
+      admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+    });
+    expect(config).toMatchObject({
+      owner: 'mukeshbuwade1',
+      extra: { eas: { projectId: 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420' } },
     });
   });
 });

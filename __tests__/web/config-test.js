@@ -7,6 +7,7 @@ import {
   LAUNCH_DETAIL_KEYS,
   LIMITS,
 } from '../../web/assets/js/config.js';
+import { LINK_DETAIL_KEYS, MAX_DETAIL_LENGTH } from '../../src/website/links';
 
 const rules = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8');
 
@@ -43,5 +44,10 @@ describe('firestore.rules matches web/assets/js/config.js', () => {
 
   it('allows the same launch details', () => {
     expect(rules).toContain(`hasOnly([${LAUNCH_DETAIL_KEYS.map((k) => `'${k}'`).join(', ')}])`);
+  });
+
+  it('reads the details the game sends, cut to the same length (src/website/links.ts)', () => {
+    expect([...LINK_DETAIL_KEYS]).toEqual([...LAUNCH_DETAIL_KEYS]);
+    expect(MAX_DETAIL_LENGTH).toBe(LIMITS.detailMax);
   });
 });

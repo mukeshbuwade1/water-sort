@@ -1,7 +1,7 @@
 import { type Ref, useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, type PressableInstance, StyleSheet, View } from 'react-native';
 
-import { clearAccountNotice } from '@/account';
+import { clearAccountNotice, useAccount } from '@/account';
 import {
   type ProfileAccountActions,
   ProfileAccountSection,
@@ -12,6 +12,7 @@ import { ProfileStats } from '@/components/profile/profile-stats';
 import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
+import { WebsiteLinks } from '@/components/website/website-links';
 import { Spacing } from '@/constants/theme';
 import { announceAfterCurrentSpeech, moveAccessibilityFocus } from '@/game-ui/accessibility';
 import {
@@ -41,7 +42,8 @@ type FocusReturn = { announceSaved: boolean };
 
 /**
  * Home's PROFILE panel: the avatar, the display name with EDIT, and five progress stats, then (on
- * Android) the ACCOUNT section and RATE US. EDIT swaps them for the name editor. The editor's state
+ * Android) the ACCOUNT section and RATE US, then the website links (with "Delete my data" for a
+ * guest, whose player ID the deletion request needs). EDIT swaps them for the name editor. The editor's state
  * lives in the content, which the Modal unmounts once the panel has closed, so every open starts
  * in view mode. The content scrolls when it is taller than the screen.
  */
@@ -157,6 +159,7 @@ type ProfileViewProps = ProfileAccountActions & {
 };
 
 function ProfileView({ name, editRef, onEdit, onSignOut, onDeleteAccount }: ProfileViewProps) {
+  const account = useAccount();
   return (
     <>
       <ProfileAvatar />
@@ -184,6 +187,7 @@ function ProfileView({ name, editRef, onEdit, onSignOut, onDeleteAccount }: Prof
       {Platform.OS === 'android' ? (
         <ProfileAccountSection onSignOut={onSignOut} onDeleteAccount={onDeleteAccount} />
       ) : null}
+      <WebsiteLinks screen="profile" showDeleteData={account.kind === 'guest'} />
     </>
   );
 }

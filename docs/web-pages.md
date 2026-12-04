@@ -56,7 +56,8 @@ https://water-sort-517af.web.app/report-bug#appVersion=1.0.0&build=7&os=android&
   `level`, `screen`. Anything else is dropped. URL-encode values; each is cut to 100 characters.
 - Open `/delete-account#pid=<uid>` from the game so guests get their player ID filled in. The game
   never shows the player ID, so without this link guests can only email you.
-- The app has no links to these pages yet (no Settings or Profile entries).
+- Settings and Profile link to the feedback, bug report, privacy and terms pages, and Profile adds
+  "Delete my data" (with the player ID) for guests (`src/website`, `src/components/website`).
 
 ## Preview locally
 
@@ -70,8 +71,9 @@ Emulator UI at <http://127.0.0.1:4000/firestore>.
 
 ## Before going live
 
-1. **Fill in the placeholders** `[PUBLISHER NAME]`, `[CONTACT EMAIL]` and `[COUNTRY]`:
-   `grep -rn "\[PUBLISHER NAME\]\|\[CONTACT EMAIL\]\|\[COUNTRY\]" web`
+1. **Publisher details** (done 2026-12-01): publisher Mukesh Buwade, contact
+   mukeshbuwade2017@gmail.com, laws of India. Keep the publisher name the same as the developer
+   name on the Play listing (Google asks the deletion page to show it).
 2. **Review the privacy policy and terms**, ideally with a lawyer. Check especially:
    - the retention periods in section 8 of the privacy policy (24 months for unused guest saves and
      for reports, 14 months for analytics: set Google Analytics data retention to match, 12 months

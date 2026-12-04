@@ -15,11 +15,15 @@ const PODIUM_SIZE = 3;
 const TITLE_MIN_FONT_SCALE = 0.6;
 
 /**
- * The Leaderboard tab: the title, then the podium and the other ranks in a scroll view, then the
+ * The Leaderboard screen: the title, then the podium and the other ranks in a scroll view, then the
  * player's YOUR RANK bar pinned above the tab bar. A new board remounts the scroll view, so every
  * visit starts at the top. The tab bar pads for the bottom safe area, so the column does not.
+ *
+ * Not a route for the first release: the board is made up (src/leaderboard), so its tab is hidden
+ * until real rankings exist. To bring it back, add `src/app/(tabs)/leaderboard.tsx` that renders
+ * this screen and a `leaderboard` TabTrigger in `src/app/(tabs)/_layout.tsx`.
  */
-export default function LeaderboardScreen() {
+export function LeaderboardScreen() {
   const { width } = useWindowDimensions();
   const padding = useScreenPadding({ bottomInset: false });
   const { rows, playerRow, boardKey } = useLeaderboard();

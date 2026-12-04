@@ -2,8 +2,18 @@ import { existsSync } from 'node:fs';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-/** The Firebase Android config. The product owner supplies it; it stays gitignored. */
+/**
+ * The Firebase Android config. The product owner supplies it; it stays gitignored. EAS builds get
+ * it from the `GOOGLE_SERVICES_JSON` file environment variable, whose value is the file's path.
+ */
 const GOOGLE_SERVICES_FILE = './google-services.json';
+
+/** Keeps Room databases' constructors through R8; see the expo-build-properties plugin below. */
+export const ROOM_KEEP_RULE = '-keep class * extends androidx.room.RoomDatabase { <init>(); }';
+
+/** The game's EAS project (`eas init`), owned by the Expo account below. */
+export const EAS_PROJECT_ID = 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420';
+export const EXPO_OWNER = 'mukeshbuwade1';
 
 /**
  * Google's documented sample AdMob app ID, used until the real app ID is supplied in
@@ -34,14 +44,18 @@ export function resolveAdmobAndroidAppId(raw: string | undefined): string {
  */
 export function createAppConfig({
   hasGoogleServicesFile,
+  googleServicesFile = GOOGLE_SERVICES_FILE,
   admobAndroidAppId,
 }: {
   hasGoogleServicesFile: boolean;
+  /** The file's path, when it is not `./google-services.json` (EAS builds). */
+  googleServicesFile?: string;
   admobAndroidAppId: string;
 }): ExpoConfig {
   return {
     name: 'Water Sort: Liquid Color',
     slug: 'water-sort',
+    owner: EXPO_OWNER,
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
@@ -62,7 +76,7 @@ export function createAppConfig({
       predictiveBackGestureEnabled: false,
       // The prebuild template asks for drawing over other apps; the game never does.
       blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
-      ...(hasGoogleServicesFile ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
+      ...(hasGoogleServicesFile ? { googleServicesFile } : {}),
     },
     web: {
       output: 'single',
@@ -83,11 +97,25 @@ export function createAppConfig({
         // App measurement waits for `initialize()`, which the app calls only once consent allows ads.
         { androidAppId: admobAndroidAppId, delayAppMeasurementInit: true },
       ],
+      [
+        'expo-build-properties',
+        {
+          android: {
+            // Google Mobile Ads brings WorkManager 2.7, which creates its Room database by class
+            // name. R8 (on in release builds) drops that constructor without this rule, and the
+            // release app crashes at launch.
+            extraProguardRules: ROOM_KEEP_RULE,
+          },
+        },
+      ],
       ...(hasGoogleServicesFile ? ['@react-native-firebase/app'] : []),
     ],
     experiments: {
       typedRoutes: true,
       reactCompiler: true,
+    },
+    extra: {
+      eas: { projectId: EAS_PROJECT_ID },
     },
   };
 }
@@ -98,8 +126,12 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
   if (trimmedAdmobAppId !== '' && !ADMOB_APP_ID_PATTERN.test(trimmedAdmobAppId)) {
     console.warn(INVALID_ADMOB_APP_ID_WARNING);
   }
+  const easGoogleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim() || undefined;
   return createAppConfig({
-    hasGoogleServicesFile: existsSync(`${projectRoot}/google-services.json`),
+    hasGoogleServicesFile: existsSync(
+      easGoogleServicesFile ?? `${projectRoot}/google-services.json`,
+    ),
+    googleServicesFile: easGoogleServicesFile,
     admobAndroidAppId: resolveAdmobAndroidAppId(rawAdmobAppId),
   });
 };
