@@ -45,7 +45,14 @@ const ACCOUNT_DOC: PlayerData = {
   settings: { sound: false, music: false, vibration: true },
   noAds: true,
   piggyCoins: 50,
-  prompts: { wins: 30, signInShown: 2, signInLastLevel: 15, rateShown: 1, rateDueWin: 28, rateDone: true },
+  prompts: {
+    wins: 30,
+    signInShown: 2,
+    signInLastLevel: 15,
+    rateShown: 1,
+    rateDueWin: 28,
+    rateDone: true,
+  },
   createdAt: 500,
   updatedAt: 6000,
 };
@@ -58,7 +65,14 @@ const LOCAL: PlayerData = {
   currentLevel: 5,
   bestStars: { '1': 3, '4': 2 },
   noAds: false,
-  prompts: { wins: 12, signInShown: 3, signInLastLevel: 25, rateShown: 0, rateDueWin: 15, rateDone: false },
+  prompts: {
+    wins: 12,
+    signInShown: 3,
+    signInLastLevel: 25,
+    rateShown: 0,
+    rateDueWin: 15,
+    rateDone: false,
+  },
   createdAt: 1000,
   updatedAt: 5000,
 };
@@ -91,12 +105,16 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
 
     const raw = await readCloudDocument(db, first.user.uid);
     let local = LOCAL;
-    const result = applyCloudCopy((recipe) => {
-      const next = recipe(local, 7000);
-      const changed = next !== local;
-      local = next;
-      return changed;
-    }, raw, 'accountSwitch');
+    const result = applyCloudCopy(
+      (recipe) => {
+        const next = recipe(local, 7000);
+        const changed = next !== local;
+        local = next;
+        return changed;
+      },
+      raw,
+      'accountSwitch',
+    );
     expect(result).toMatchObject({ status: 'ok', ignoredFields: [] });
     const cloud = readCloudPlayerData(raw, LOCAL, 7000);
     if (cloud.status !== 'ok') {
@@ -104,7 +122,12 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
     }
     expect(local).toEqual(mergePlayerData(LOCAL, cloud.data, 'accountSwitch'));
     // M9: the account's 900 coins, less the 100 the guest spent of the 200 it started with.
-    expect(local).toMatchObject({ coins: 800, currentLevel: 8, noAds: true, displayName: 'Account Name' });
+    expect(local).toMatchObject({
+      coins: 800,
+      currentLevel: 8,
+      noAds: true,
+      displayName: 'Account Name',
+    });
     expect(local.prompts).toEqual({
       wins: 30,
       signInShown: 3,

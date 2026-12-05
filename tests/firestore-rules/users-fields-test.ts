@@ -57,9 +57,12 @@ describe('users/{uid}: exact keys', () => {
     await expectDenied({ extra: true });
   });
 
-  it.each([5, new Date(5000)])('R10: denies serverUpdatedAt set by the client (%p)', async (time) => {
-    await expectDenied({ serverUpdatedAt: time });
-  });
+  it.each([5, new Date(5000)])(
+    'R10: denies serverUpdatedAt set by the client (%p)',
+    async (time) => {
+      await expectDenied({ serverUpdatedAt: time });
+    },
+  );
 });
 
 describe('users/{uid}: counts', () => {
@@ -89,12 +92,14 @@ describe('users/{uid}: counts', () => {
 });
 
 describe('users/{uid}: names, stars and versions', () => {
-  it.each(['', 'a'.repeat(DISPLAY_NAME_MAX_LENGTH + 1), '😀'.repeat(DISPLAY_NAME_MAX_LENGTH + 1), 42])(
-    'R13: denies displayName %p',
-    async (displayName) => {
-      await expectDenied({ displayName });
-    },
-  );
+  it.each([
+    '',
+    'a'.repeat(DISPLAY_NAME_MAX_LENGTH + 1),
+    '😀'.repeat(DISPLAY_NAME_MAX_LENGTH + 1),
+    42,
+  ])('R13: denies displayName %p', async (displayName) => {
+    await expectDenied({ displayName });
+  });
 
   it.each(['A', 'a'.repeat(DISPLAY_NAME_MAX_LENGTH), '😀'.repeat(DISPLAY_NAME_MAX_LENGTH)])(
     'R13: allows displayName %p',

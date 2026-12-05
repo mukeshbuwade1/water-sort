@@ -61,7 +61,9 @@ export function setupRulesTestEnvironment(): () => RulesTestEnvironment {
 
   function getEnv(): RulesTestEnvironment {
     if (env === null) {
-      throw new Error(`The rules test environment did not start. Start the emulators with: ${START_COMMAND}`);
+      throw new Error(
+        `The rules test environment did not start. Start the emulators with: ${START_COMMAND}`,
+      );
     }
     return env;
   }
