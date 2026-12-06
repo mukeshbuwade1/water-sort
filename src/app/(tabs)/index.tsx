@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { type Dispatch, type SetStateAction, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -73,6 +73,7 @@ function useOutOfHeartsRequest(setPanels: Dispatch<SetStateAction<HomePanels>>):
 }
 
 export default function HomeScreen() {
+  const router = useRouter();
   const columnPadding = useScreenPadding({ bottomInset: false });
   const currentLevel = useCurrentLevel();
   const noAds = useNoAds();
