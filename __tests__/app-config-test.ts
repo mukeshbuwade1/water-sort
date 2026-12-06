@@ -109,14 +109,18 @@ describe('createAppConfig with google-services.json (AC-4)', () => {
     admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
   });
 
-  it('adds the Android google-services file and the RNFB app plugin last', () => {
+  it('adds the Android google-services file, then the RNFB app and Crashlytics plugins last', () => {
     expect(config).toEqual({
       ...CONFIG_WITHOUT_GOOGLE_SERVICES,
       android: {
         ...CONFIG_WITHOUT_GOOGLE_SERVICES.android,
         googleServicesFile: './google-services.json',
       },
-      plugins: [...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []), '@react-native-firebase/app'],
+      plugins: [
+        ...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []),
+        '@react-native-firebase/app',
+        '@react-native-firebase/crashlytics',
+      ],
     });
   });
 

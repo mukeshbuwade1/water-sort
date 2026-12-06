@@ -1,4 +1,8 @@
-import { ANALYTICS_FAILED_WARNING, createAnalytics } from '@/analytics/analytics';
+import {
+  ANALYTICS_FAILED_WARNING,
+  createAnalytics,
+  MIXPANEL_SCREEN_VIEW_EVENT,
+} from '@/analytics/analytics';
 import { type NativeFirebase } from '@/native-firebase/types';
 
 const A1 = 'An analytics event could not be logged; analytics errors are ignored.';
@@ -145,5 +149,69 @@ describe('analytics with native Firebase (T5)', () => {
     await flush();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(A1, 'level_fail');
+  });
+});
+
+describe('analytics with Mixpanel', () => {
+  function fakeMixpanel() {
+    return { track: jest.fn<void, [string, Readonly<Record<string, string | number>>]>() };
+  }
+
+  it('sends each event to Mixpanel too, with the same name and params', () => {
+    const { native, analytics } = fakeNative();
+    const mixpanel = fakeMixpanel();
+    const { logEvent } = createAnalytics({ getNative: () => native, mixpanel, warn: jest.fn() });
+    logEvent('level_start', { level: 2, tier: 'easy' });
+    logEvent('out_of_hearts');
+    expect(analytics.logEvent).toHaveBeenCalledTimes(2);
+    expect(mixpanel.track.mock.calls).toEqual([
+      ['level_start', { level: 2, tier: 'easy' }],
+      ['out_of_hearts', {}],
+    ]);
+  });
+
+  it('sends screen views to Mixpanel as screen_view with screen_name', () => {
+    const mixpanel = fakeMixpanel();
+    const { logScreenView } = createAnalytics({ getNative: () => null, mixpanel, warn: jest.fn() });
+    logScreenView('shop');
+    expect(MIXPANEL_SCREEN_VIEW_EVENT).toBe('screen_view');
+    expect(mixpanel.track).toHaveBeenCalledWith('screen_view', { screen_name: 'shop' });
+  });
+
+  it('still sends to Mixpanel when native Firebase is off or fails', () => {
+    const { native, analytics } = fakeNative();
+    analytics.logEvent.mockImplementation(() => {
+      throw new Error('invalid');
+    });
+    const mixpanel = fakeMixpanel();
+    const warn = jest.fn();
+    const off = createAnalytics({ getNative: () => null, mixpanel, warn });
+    off.logEvent('hearts_refill');
+    const failing = createAnalytics({ getNative: () => native, mixpanel, warn });
+    failing.logEvent('sign_out');
+    const throwing = createAnalytics({
+      getNative: () => {
+        throw new Error('boom');
+      },
+      mixpanel,
+      warn,
+    });
+    throwing.logScreenView('home');
+    expect(mixpanel.track.mock.calls.map(([name]) => name)).toEqual([
+      'hearts_refill',
+      'sign_out',
+      'screen_view',
+    ]);
+  });
+
+  it('sends nothing to Mixpanel without one', () => {
+    const { native, analytics } = fakeNative();
+    const { logEvent } = createAnalytics({
+      getNative: () => native,
+      mixpanel: null,
+      warn: jest.fn(),
+    });
+    logEvent('hearts_refill');
+    expect(analytics.logEvent).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,53 +1,57 @@
-import { StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { GameText } from '@/components/ui/game-text';
-import { GameColors, Shadows } from '@/constants/theme';
+import { CoinColors, GlossColors } from '@/constants/theme';
+import { useSvgId } from '@/hooks/use-svg-id';
 
 type CoinIconProps = {
-  /** Diameter in points. */
+  /** Width and height in points. */
   size: number;
 };
 
-const LETTER_RATIO = 0.44;
-const LINE_HEIGHT_RATIO = 1.3;
-/** From this size up the rim is 2pt wide; below it, 1pt. */
-const THICK_BORDER_FROM = 24;
+/** The embossed "C": an open circle centred on the coin face, gap to the right. */
+const C_PATH = 'M15.05 7.9A4.6 4.6 0 1 0 15.05 14.7';
 
 /**
- * The gold coin glyph: a gold disc with a darker rim and a "C". Decorative, so it is hidden from
- * screen readers; whatever shows it carries the label. At size 32 it matches the HUD coin.
+ * The candy gold coin: a domed gold disc on a darker edge, an inner ring, an embossed "C" and a
+ * white spark. Decorative, so it is hidden from screen readers; whatever shows it carries the label.
  */
 export function CoinIcon({ size }: CoinIconProps) {
-  const letterSize = Math.round(size * LETTER_RATIO);
-  const discStyle = {
-    width: size,
-    height: size,
-    borderRadius: size / 2,
-    borderWidth: size >= THICK_BORDER_FROM ? 2 : 1,
-  };
-  const letterStyle = {
-    fontSize: letterSize,
-    lineHeight: Math.round(letterSize * LINE_HEIGHT_RATIO),
-  };
-
+  const gradientId = useSvgId('coin');
   return (
-    <View aria-hidden style={[styles.disc, discStyle]}>
-      <GameText variant="label" tone="dark" style={[styles.letter, letterStyle]}>
-        C
-      </GameText>
-    </View>
+    <Svg aria-hidden width={size} height={size} viewBox="0 0 24 24">
+      <Defs>
+        <RadialGradient id={gradientId} cx="35%" cy="30%" r="80%">
+          <Stop offset="0" stopColor={CoinColors.light} />
+          <Stop offset="0.55" stopColor={CoinColors.mid} />
+          <Stop offset="1" stopColor={CoinColors.dark} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={12} cy={12.5} r={10} fill={CoinColors.edge} />
+      <Circle cx={12} cy={11.3} r={10} fill={`url(#${gradientId})`} />
+      <Circle cx={12} cy={11.3} r={6.8} fill="none" stroke={CoinColors.ring} strokeWidth={1} />
+      <Path
+        d={C_PATH}
+        fill="none"
+        stroke={CoinColors.embossLight}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        transform="translate(0.6 0.7)"
+      />
+      <Path
+        d={C_PATH}
+        fill="none"
+        stroke={CoinColors.emboss}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+      />
+      <Ellipse
+        cx={8.2}
+        cy={6.9}
+        rx={3}
+        ry={1.5}
+        transform="rotate(-32 8.2 6.9)"
+        fill={GlossColors.spark}
+      />
+    </Svg>
   );
 }
-
-const styles = StyleSheet.create({
-  disc: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderColor: GameColors.goldEdge,
-    backgroundColor: GameColors.gold,
-    boxShadow: Shadows.raised,
-  },
-  letter: {
-    color: GameColors.goldEdge,
-  },
-});

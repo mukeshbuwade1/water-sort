@@ -3,16 +3,13 @@ import { Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 
 import { GameText } from '@/components/ui/game-text';
-import { GameColors, Layout, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import { CounterColors, Layout, Radius, Spacing, Typography } from '@/constants/theme';
 import { usePressScale } from '@/hooks/use-press-scale';
 
 /** Size of the coin or heart that overlaps the left end of the pill. */
-export const COUNTER_ICON_SIZE = 32;
-const ICON_OVERLAP = 12;
-/** How far a trailing button's visible disc overlaps the right end of the pill. */
-export const TRAILING_OVERLAP = 8;
-const PILL_HEIGHT = 30;
-const PILL_BORDER = 2;
+export const COUNTER_ICON_SIZE = 38;
+const ICON_OVERLAP = 14;
+const PILL_HEIGHT = 32;
 /** The widest "MM:SS" countdown ("00:00") is about 2.84em wide in Lilita One. */
 const COUNTDOWN_WIDTH_EM = 2.9;
 /** Same cap as GameText's default `maxFontSizeMultiplier`. */
@@ -48,12 +45,12 @@ type CounterPillProps = {
   groupStyle?: AnimatedStyle<ViewStyle>;
   /** When set, the icon and pill are one button that runs this. */
   onPress?: () => void;
-  /** A button overlapping the right end of the pill; it stays its own accessible element. */
-  trailing?: ReactNode;
+  /** What pressing the counter does, read after the label. */
+  accessibilityHint?: string;
 };
 
 /**
- * Shared HUD counter: an icon overlapping the left end of a cream pill. Below the compact
+ * Shared HUD counter: a big icon overlapping the left end of a soft cream pill with a plum value. Below the compact
  * breakpoint the value drops to the `label` size so the Home top row fits 320pt. With `onPress`,
  * the icon and pill are one button; otherwise they are read as one text element.
  */
@@ -65,7 +62,7 @@ export function CounterPill({
   valueMinWidthEm,
   groupStyle,
   onPress,
-  trailing,
+  accessibilityHint,
 }: CounterPillProps) {
   const { width, fontScale } = useWindowDimensions();
   const variant = width < Layout.compactBreakpoint ? 'label' : 'body';
@@ -78,7 +75,7 @@ export function CounterPill({
   const content = (
     <>
       <View style={styles.icon}>{icon}</View>
-      <View style={[styles.pill, trailing ? styles.pillWithTrailing : null]}>
+      <View style={styles.pill}>
         <GameText
           variant={variant}
           tone="dark"
@@ -95,6 +92,7 @@ export function CounterPill({
       {onPress ? (
         <PressableGroup
           accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
           groupStyle={groupStyle}
           onPress={onPress}>
           {content}
@@ -108,13 +106,13 @@ export function CounterPill({
           {content}
         </Animated.View>
       )}
-      {trailing}
     </View>
   );
 }
 
 type PressableGroupProps = {
   accessibilityLabel: string;
+  accessibilityHint: string | undefined;
   groupStyle: AnimatedStyle<ViewStyle> | undefined;
   onPress: () => void;
   children: ReactNode;
@@ -123,6 +121,7 @@ type PressableGroupProps = {
 /** The icon and pill as one button, with the game buttons' press-scale feedback. */
 function PressableGroup({
   accessibilityLabel,
+  accessibilityHint,
   groupStyle,
   onPress,
   children,
@@ -133,6 +132,7 @@ function PressableGroup({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       hitSlop={HIT_SLOP}
       onPress={onPress}
       onPressIn={onPressIn}
@@ -170,18 +170,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: -ICON_OVERLAP,
     paddingLeft: ICON_OVERLAP,
-    paddingRight: Spacing.two,
+    paddingRight: Spacing.three,
     borderRadius: Radius.pill,
-    borderWidth: PILL_BORDER,
-    borderColor: GameColors.goldEdge,
-    backgroundColor: GameColors.cream,
-    boxShadow: Shadows.raised,
-  },
-  pillWithTrailing: {
-    paddingRight: TRAILING_OVERLAP + Spacing.half,
+    backgroundColor: CounterColors.pill,
+    boxShadow: `0px 3px 0px ${CounterColors.pillEdge}`,
   },
   value: {
     flexShrink: 1,
     textAlign: 'center',
+    color: CounterColors.value,
   },
 });

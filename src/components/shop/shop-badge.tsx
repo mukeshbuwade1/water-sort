@@ -1,25 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 
 import { GameText } from '@/components/ui/game-text';
-import { type CoinPackBadge } from '@/constants/shop';
-import { GameColors, Radius, Shadows, Spacing } from '@/constants/theme';
+import { Radius, ShopColors, Spacing } from '@/constants/theme';
 
 type ShopBadgeProps = {
-  badge: CoinPackBadge;
   text: string;
 };
 
 const BADGE_HEIGHT = 22;
-const BADGE_BORDER = 2;
+const TILT = '-3deg';
 
 /**
- * The POPULAR or BEST VALUE pill, centred over the top edge of its card (half above it). Hidden
- * from screen readers: the card's buy button says it.
+ * The POPULAR or BEST VALUE tag: a slightly tilted bubblegum pill centred over the top edge of its
+ * card (half above it). Hidden from screen readers: the card's buy button says it.
  */
-export function ShopBadge({ badge, text }: ShopBadgeProps) {
+export function ShopBadge({ text }: ShopBadgeProps) {
   return (
     <View aria-hidden style={styles.anchor}>
-      <View style={[styles.badge, badge === 'popular' ? styles.popular : styles.bestValue]}>
+      <View style={styles.badge}>
         <GameText variant="label" numberOfLines={1}>
           {text}
         </GameText>
@@ -35,20 +33,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
+    zIndex: 1,
   },
   badge: {
     minHeight: BADGE_HEIGHT,
     paddingHorizontal: Spacing.two,
     justifyContent: 'center',
-    borderRadius: Radius.pill,
-    borderWidth: BADGE_BORDER,
-    borderColor: GameColors.gold,
-    boxShadow: Shadows.raised,
-  },
-  popular: {
-    backgroundColor: GameColors.ink,
-  },
-  bestValue: {
-    backgroundColor: GameColors.redBottom,
+    borderRadius: Radius.sm,
+    backgroundColor: ShopColors.badge,
+    boxShadow: `0px 2px 0px ${ShopColors.badgeEdge}`,
+    transform: [{ rotate: TILT }],
   },
 });

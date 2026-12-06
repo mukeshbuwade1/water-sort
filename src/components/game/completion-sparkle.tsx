@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { GameColors } from '@/constants/theme';
+import { GlassColors } from '@/constants/theme';
 import { type BottleGeometry } from '@/game-ui/bottle-geometry';
 import { SPARKLE_MS } from '@/game-ui/constants';
 
@@ -56,7 +56,7 @@ export function CompletionSparkle({ token, geometry, reduceMotion }: CompletionS
   const size = Math.round(STAR_SIZE_RATIO * geometry.width);
   const travel = TRAVEL_RATIO * geometry.width;
   const centreX = geometry.width / 2;
-  const centreY = geometry.lip.height / 2;
+  const centreY = geometry.cap.centerY;
 
   return (
     <View pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
@@ -104,7 +104,7 @@ function SparkleStar({ progress, size, travel, origin }: SparkleStarProps) {
 
   return (
     <Animated.View style={[styles.star, position, animatedStyle]}>
-      <MaterialCommunityIcons name="star-four-points" size={size} color={GameColors.gold} />
+      <MaterialCommunityIcons name="star-four-points" size={size} color={GlassColors.sparkle} />
     </Animated.View>
   );
 }

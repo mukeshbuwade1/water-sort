@@ -42,11 +42,19 @@ const UNSUPPORTED_NOTE = "Purchases aren't available in this version of the game
 const STORE_ERROR_NOTE =
   "The store isn't available right now. Check your connection and come back to the Shop later.";
 
-export type PriceButtonView = Readonly<{
+type ButtonView = Readonly<{
   label: string;
   disabled: boolean;
   accessibilityLabel: string;
 }>;
+
+/**
+ * How a price button looks: `ready` to buy (dimmed while another purchase or a restore runs),
+ * `pending` while Google Play holds the purchase, `off` while loading or unavailable.
+ */
+export type PriceButtonTone = 'ready' | 'pending' | 'off';
+
+export type PriceButtonView = ButtonView & Readonly<{ tone: PriceButtonTone }>;
 
 export type CoinPackView = Readonly<{
   id: CoinPackId;
@@ -69,7 +77,7 @@ export type NoAdsView = Readonly<{
   button: PriceButtonView | null;
 }>;
 
-export type RestoreButtonView = PriceButtonView;
+export type RestoreButtonView = ButtonView;
 
 /** The art above a notice's message: a coin pack's pile, the No Ads icon, or none. */
 export type NoticeArt =
@@ -89,19 +97,35 @@ function priceButton(
   badgeSuffix: string,
 ): PriceButtonView {
   if (state.connection === 'idle' || state.connection === 'connecting') {
-    return { label: LOADING_LABEL, disabled: true, accessibilityLabel: `${name}, loading price` };
+    return {
+      label: LOADING_LABEL,
+      disabled: true,
+      accessibilityLabel: `${name}, loading price`,
+      tone: 'off',
+    };
   }
   const price = state.connection === 'ready' ? state.prices[id] : undefined;
   if (price === undefined) {
-    return { label: UNAVAILABLE_LABEL, disabled: true, accessibilityLabel: `${name}, unavailable` };
+    return {
+      label: UNAVAILABLE_LABEL,
+      disabled: true,
+      accessibilityLabel: `${name}, unavailable`,
+      tone: 'off',
+    };
   }
   if (state.pending.includes(id)) {
-    return { label: price, disabled: true, accessibilityLabel: `${name}, purchase pending` };
+    return {
+      label: price,
+      disabled: true,
+      accessibilityLabel: `${name}, purchase pending`,
+      tone: 'pending',
+    };
   }
   return {
     label: price,
     disabled: state.purchasing !== null || state.restoring,
     accessibilityLabel: `Buy ${name} for ${price}${badgeSuffix}`,
+    tone: 'ready',
   };
 }
 

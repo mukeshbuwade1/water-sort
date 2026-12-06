@@ -5,11 +5,12 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useScreenView } from '@/analytics';
 import { PlayerCoinCounter } from '@/components/player/player-coin-counter';
 import { CoinPackCard } from '@/components/shop/coin-pack-card';
+import { FreeCoinsCard } from '@/components/shop/free-coins-card';
 import { NoAdsCard } from '@/components/shop/no-ads-card';
+import { RestoreLink } from '@/components/shop/restore-link';
 import { ShopNoticePanel } from '@/components/shop/shop-notice-panel';
 import { StoreNote } from '@/components/shop/store-note';
 import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { NO_ADS_PRODUCT_ID } from '@/constants/shop';
 import { Layout, Spacing } from '@/constants/theme';
@@ -33,7 +34,6 @@ import {
 } from '@/shop';
 
 const TITLE_MIN_FONT_SCALE = 0.6;
-const RESTORE_MAX_WIDTH = 320;
 const CARDS_PER_ROW = 2;
 
 /** The coin cards in rows of two, in order. */
@@ -46,8 +46,8 @@ function toRows(views: readonly CoinPackView[]): CoinPackView[][] {
 }
 
 /**
- * The Shop tab: the title and balance, then the store note (when items are unavailable), the coin
- * packs, No Ads and RESTORE PURCHASES in a scroll view. The store connects on the first focus and
+ * The Shop tab: the title and balance, then FREE COINS (a rewarded video), the store note (when
+ * items are unavailable), the coin packs, No Ads and RESTORE PURCHASES in a scroll view. The store connects on the first focus and
  * stays connected while the tab stays mounted. The tab bar pads for the bottom safe area, so the
  * column does not.
  */
@@ -87,6 +87,7 @@ export default function ShopScreen() {
           <PlayerCoinCounter />
         </View>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+          <FreeCoinsCard />
           {note === null ? null : <StoreNote text={note} />}
           <View style={styles.grid}>
             {toRows(coinPackViews(state)).map((row) => (
@@ -98,17 +99,7 @@ export default function ShopScreen() {
             ))}
           </View>
           <NoAdsCard view={noAdsCard} onBuy={() => buyProduct(NO_ADS_PRODUCT_ID)} />
-          <View style={styles.restore}>
-            <PillButton
-              variant="violet"
-              size="md"
-              fitLabel
-              label={restore.label}
-              accessibilityLabel={restore.accessibilityLabel}
-              disabled={restore.disabled}
-              onPress={restoreShopPurchases}
-            />
-          </View>
+          <RestoreLink view={restore} onPress={restoreShopPurchases} />
         </ScrollView>
       </View>
       <ShopNoticePanel notice={state.notice} isFocused={isFocused} onDismiss={dismissShopNotice} />
@@ -143,11 +134,6 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  restore: {
-    width: '100%',
-    maxWidth: RESTORE_MAX_WIDTH,
-    alignSelf: 'center',
+    gap: Spacing.three,
   },
 });

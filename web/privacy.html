@@ -36,7 +36,7 @@
     <main id="main">
       <div class="container">
         <h1>Privacy policy</h1>
-        <p class="updated">Last updated: 30 November 2026</p>
+        <p class="updated">Last updated: 5 December 2026</p>
 
         <article class="card prose">
           <p>
@@ -82,8 +82,9 @@
             </li>
             <li>Signing in with Google is optional and keeps your progress on a new phone.</li>
             <li>
-              The game shows ads from Google AdMob and uses Google Analytics for Firebase to
-              understand how the game is played.
+              The game shows ads from Google AdMob, uses Google Analytics for Firebase and Mixpanel
+              to understand how the game is played, and uses Firebase Crashlytics to find and fix
+              crashes.
             </li>
             <li>Purchases go through Google Play. We never see your payment details.</li>
             <li>We don't sell your personal information.</li>
@@ -122,7 +123,7 @@
             put it in your saved progress or in analytics.
           </p>
 
-          <h3>3.4 How you use the game (Google Analytics for Firebase, Android)</h3>
+          <h3>3.4 How you use the game (Google Analytics for Firebase and Mixpanel, Android)</h3>
           <p>We record gameplay events to understand how the game is played and to improve it:</p>
           <ul>
             <li>
@@ -145,6 +146,12 @@
             instance ID, your device's advertising ID, device model, operating system and app
             version, language, approximate location (country or region, worked out from your IP
             address), and how often and how long you play.
+          </p>
+          <p>
+            We send the same events to Mixpanel, an analytics service. Mixpanel gives your copy of
+            the game its own random ID (not your player ID or advertising ID) and also receives your
+            device brand and model, operating system version, app version, and approximate location
+            worked out from your IP address.
           </p>
 
           <h3>3.5 Ads (Google AdMob, Android)</h3>
@@ -178,7 +185,16 @@
             not send your saved progress or personal details with these requests.
           </p>
 
-          <h3>3.8 Feedback, bug reports and deletion requests (this website)</h3>
+          <h3>3.8 Crash reports (Firebase Crashlytics, Android)</h3>
+          <p>
+            If the game crashes or hits a serious error, Firebase Crashlytics sends us a crash
+            report: what went wrong and where in the game's code, your device model, operating
+            system and app version, free memory and storage, whether the device is rooted, the time,
+            and a Crashlytics installation ID for your copy of the game. Crash reports don't include
+            your name, email, player ID or saved progress.
+          </p>
+
+          <h3>3.9 Feedback, bug reports and deletion requests (this website)</h3>
           <p>When you use the forms on this website, we collect:</p>
           <ul>
             <li>
@@ -231,8 +247,8 @@
             <li>to show ads and, with your consent where required, personalised ads;</li>
             <li>to process purchases and give you what you bought;</li>
             <li>
-              to understand how the game is played, fix problems and improve levels, prices and
-              pacing;
+              to understand how the game is played, find and fix crashes and other problems, and
+              improve levels, prices and pacing;
             </li>
             <li>to read and answer your feedback, bug reports and deletion requests;</li>
             <li>to prevent cheating, fraud, spam and abuse;</li>
@@ -249,8 +265,9 @@
               your consent. You can withdraw consent at any time.
             </li>
             <li>
-              <strong>Legitimate interests:</strong> analytics to improve the game, keeping the game
-              and website secure, preventing abuse, and answering your messages.
+              <strong>Legitimate interests:</strong> analytics and crash reports to improve the
+              game, keeping the game and website secure, preventing abuse, and answering your
+              messages.
             </li>
             <li>
               <strong>Legal obligation:</strong> keeping records the law requires, such as for
@@ -261,13 +278,20 @@
           <h2 id="share">6. Who we share it with</h2>
           <p>
             We use Google services to run the game and website: Firebase (Authentication, Cloud
-            Firestore, Analytics, Remote Config, Hosting and App Check), Google AdMob, Google Play
-            and Google reCAPTCHA. Google processes information on our behalf and, for ads and
-            analytics, also for its own purposes as described in
+            Firestore, Analytics, Crashlytics, Remote Config, Hosting and App Check), Google AdMob,
+            Google Play and Google reCAPTCHA. Google processes information on our behalf and, for
+            ads and analytics, also for its own purposes as described in
             <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>
             and
             <a href="https://firebase.google.com/support/privacy" rel="noopener"
               >Firebase's privacy information</a
+            >.
+          </p>
+          <p>
+            We also use Mixpanel for analytics. Mixpanel processes the game's analytics events on
+            our behalf as our service provider; see
+            <a href="https://mixpanel.com/legal/privacy-policy" rel="noopener"
+              >Mixpanel's privacy policy</a
             >.
           </p>
           <p>
@@ -278,9 +302,9 @@
 
           <h2 id="transfers">7. International transfers</h2>
           <p>
-            Google may process information in countries other than yours, including the United
-            States. Where required, these transfers are protected by safeguards such as the European
-            Commission's standard contractual clauses.
+            Google and Mixpanel may process information in countries other than yours, including the
+            United States. Where required, these transfers are protected by safeguards such as the
+            European Commission's standard contractual clauses.
           </p>
 
           <h2 id="retention">8. How long we keep it</h2>
@@ -292,7 +316,11 @@
             </li>
             <li>
               <strong>Analytics data:</strong> kept by Google Analytics for up to 14 months, then
-              deleted automatically.
+              deleted automatically. Mixpanel keeps analytics events for up to 24 months.
+            </li>
+            <li>
+              <strong>Crash reports:</strong> kept by Firebase Crashlytics for 90 days, then deleted
+              automatically.
             </li>
             <li>
               <strong>Feedback and bug reports:</strong> up to 24 months, unless you ask us to

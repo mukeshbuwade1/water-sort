@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Renders the logo (assets/brand/logo.mjs) and the Play Store feature graphic
- * (assets/brand/feature-graphic.mjs) to PNG with headless Google Chrome, which must be installed.
+ * Renders the logo (assets/brand/logo.mjs), the Home title art (assets/brand/home-logo.mjs) and
+ * the Play Store feature graphic (assets/brand/feature-graphic.mjs) to PNG with headless Google
+ * Chrome, which must be installed.
  *
- *   node scripts/render-brand.mjs            # every app, website and store image
- *   node scripts/render-brand.mjs --preview  # previews only, into the folder given by --out
+ *   node scripts/render-brand.mjs              # every app, website and store image
+ *   node scripts/render-brand.mjs --home-logo  # only assets/images/home-logo.png
+ *   node scripts/render-brand.mjs --preview    # previews only, into the folder given by --out
  *
  * App images go to assets/images, website icons to web/assets/img, and the Play Store graphics to
  * store/play. Run it again after changing the logo, then rebuild the app (the launcher icon and
@@ -19,6 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
 import { featureGraphicHtml } from '../assets/brand/feature-graphic.mjs';
+import { HOME_LOGO, homeLogoSvg } from '../assets/brand/home-logo.mjs';
 import { iconSvg } from '../assets/brand/logo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -163,6 +166,15 @@ function toRgba(file) {
   );
 }
 
+/** The Home title art, with Lilita One embedded so headless Chrome draws the game's font. */
+function homeLogo(out) {
+  const font = readFileSync(join(ROOT, 'web/assets/fonts/lilita-one.ttf')).toString('base64');
+  const width = HOME_LOGO.width * HOME_LOGO.scale;
+  const height = HOME_LOGO.height * HOME_LOGO.scale;
+  const page = `<!doctype html><html><head><style>@font-face{font-family:'Lilita One';src:url(data:font/ttf;base64,${font}) format('truetype')}html,body{margin:0;background:transparent}svg{display:block}</style></head><body>${homeLogoSvg({ fontFamily: 'Lilita One', pixelWidth: width })}</body></html>`;
+  render(page, width, height, out);
+}
+
 function icon(options, size, out) {
   render(svgPage(iconSvg({ ...options, size })), size, size, out);
 }
@@ -195,6 +207,7 @@ function renderAll() {
     500,
     join(store, 'feature-graphic-1024x500.png'),
   );
+  homeLogo(join(images, 'home-logo.png'));
 }
 
 function renderPreviews(outDir) {
@@ -208,11 +221,14 @@ function renderPreviews(outDir) {
   icon({ fitSafeZone: true, transparent: true, monochrome: true }, 1024, join(outDir, 'mono.png'));
   const font = readFileSync(join(ROOT, 'web/assets/fonts/lilita-one.ttf')).toString('base64');
   render(featureGraphicHtml({ fontBase64: font }), 1024, 500, join(outDir, 'feature.png'));
+  homeLogo(join(outDir, 'home-logo.png'));
 }
 
 try {
   const outIndex = process.argv.indexOf('--out');
-  if (process.argv.includes('--preview')) {
+  if (process.argv.includes('--home-logo')) {
+    homeLogo(join(ROOT, 'assets/images/home-logo.png'));
+  } else if (process.argv.includes('--preview')) {
     renderPreviews(resolve(process.argv[outIndex + 1] ?? join(work, 'preview')));
   } else {
     renderAll();

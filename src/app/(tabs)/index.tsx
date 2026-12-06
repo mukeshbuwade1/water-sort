@@ -1,18 +1,18 @@
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useScreenView } from '@/analytics';
 import { AccountConfirmPanel } from '@/components/account/account-confirm-panel';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
 import { HomeTopBar } from '@/components/home/home-top-bar';
+import { PlayCta } from '@/components/home/play-cta';
 import { ProfilePanel } from '@/components/profile/profile-panel';
 import { SettingsPanel } from '@/components/settings/settings-panel';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { Layout, Spacing, Typography } from '@/constants/theme';
+import { Layout, Spacing } from '@/constants/theme';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
@@ -22,6 +22,10 @@ import { getPlayerSnapshot } from '@/player/store';
 
 /** Largest width of the PLAY button on Home. */
 const PLAY_MAX_WIDTH = 300;
+/** The title art, rendered from assets/brand/home-logo.mjs by scripts/render-brand.mjs. */
+const HOME_LOGO = require('@/assets/images/home-logo.png');
+
+const LOGO_MAX_WIDTH = 440;
 
 /** Home's panels; at most one is open. SIGN OUT and DELETE ACCOUNT open from Profile. */
 type HomePanel = 'settings' | 'hearts' | 'profile' | 'signOut' | 'deleteAccount';
@@ -37,7 +41,6 @@ const NO_PANEL: HomePanels = { open: null, heartsMode: 'outOfHearts' };
 const OUT_OF_HEARTS: HomePanels = { open: 'hearts', heartsMode: 'outOfHearts' };
 
 export default function HomeScreen() {
-  const { width } = useWindowDimensions();
   const columnPadding = useScreenPadding({ bottomInset: false });
   const currentLevel = useCurrentLevel();
   const noAds = useNoAds();
@@ -57,8 +60,6 @@ export default function HomeScreen() {
       return () => clearTimeout(timeout);
     }, []),
   );
-
-  const isWide = width >= Layout.wideBreakpoint;
 
   function openPanel(open: HomePanel) {
     setPanels((current) => ({ ...current, open }));
@@ -110,6 +111,7 @@ export default function HomeScreen() {
           <View style={styles.offerRow}>
             <RoundIconButton
               size="lg"
+              variant="pink"
               icon="advertisements-off"
               badge="NO ADS"
               accessibilityLabel="No ads"
@@ -119,24 +121,18 @@ export default function HomeScreen() {
         )}
 
         <View style={styles.titleArea}>
-          <View accessible accessibilityRole="header" accessibilityLabel="Water Sort: Liquid Color">
-            <GameText variant="title" style={isWide ? styles.titleWide : styles.centered}>
-              WATER SORT
-            </GameText>
-            <GameText variant="heading" style={styles.centered}>
-              LIQUID COLOR
-            </GameText>
-          </View>
+          <Image
+            source={HOME_LOGO}
+            contentFit="contain"
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel="Water Sort: Liquid Color"
+            style={styles.logo}
+          />
         </View>
 
         <View style={styles.playSlot}>
-          <PillButton
-            size="lg"
-            icon="play"
-            label="PLAY"
-            accessibilityLabel={`Play level ${currentLevel}`}
-            onPress={play}
-          />
+          <PlayCta label="PLAY" accessibilityLabel={`Play level ${currentLevel}`} onPress={play} />
         </View>
       </View>
 
@@ -187,12 +183,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  centered: {
-    textAlign: 'center',
-  },
-  titleWide: {
-    ...Typography.titleWide,
-    textAlign: 'center',
+  logo: {
+    width: '100%',
+    height: '100%',
+    maxWidth: LOGO_MAX_WIDTH,
   },
   playSlot: {
     width: '100%',

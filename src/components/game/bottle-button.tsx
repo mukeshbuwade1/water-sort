@@ -1,12 +1,18 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { BottleCap } from '@/components/game/bottle-cap';
 import { BottleGlass, type LiquidTransfer } from '@/components/game/bottle-glass';
 import { CompletionSparkle } from '@/components/game/completion-sparkle';
 import { GameColors } from '@/constants/theme';
 import { type Bottle } from '@/game';
-import { type BottleGeometry } from '@/game-ui/bottle-geometry';
+import {
+  type BottleGeometry,
+  FLASK_HEIGHT,
+  FLASK_OUTER_PATH,
+  FLASK_WIDTH,
+} from '@/game-ui/bottle-geometry';
 import { type PourPose } from '@/game-ui/pour-pose';
 import { useBottleMotion } from '@/game-ui/use-bottle-motion';
 
@@ -34,6 +40,8 @@ type BottleButtonProps = {
 
 /** The selected bottle and the pouring source draw above every other bottle. */
 const RAISED_Z_INDEX = 1;
+/** Width of the red invalid-move outline, in flask units. */
+const FLASH_STROKE_UNITS = 4;
 
 /**
  * One bottle on the board: an absolutely positioned cell that lifts, flies, tilts and shakes,
@@ -73,17 +81,6 @@ export function BottleButton({
     zIndex: isSelected || isSource ? RAISED_Z_INDEX : 0,
   };
   const boxStyle = { width: geometry.width, height: geometry.height };
-  const { body, rim } = geometry;
-  const flashFrame = {
-    top: geometry.lip.height + geometry.neck.height,
-    width: body.width,
-    height: body.height,
-    borderWidth: rim,
-    borderTopLeftRadius: body.topRadius,
-    borderTopRightRadius: body.topRadius,
-    borderBottomLeftRadius: body.bottomRadius,
-    borderBottomRightRadius: body.bottomRadius,
-  };
 
   return (
     <Animated.View style={[styles.cell, cellStyle, motionStyle]}>
@@ -97,12 +94,26 @@ export function BottleButton({
         onPress={() => onPress(index)}
         style={styles.pressable}>
         <View style={boxStyle}>
-          <BottleGlass geometry={geometry} bottle={bottle} transfer={pour} />
-          <Animated.View
-            pointerEvents="none"
-            aria-hidden
-            style={[styles.flash, flashFrame, flashStyle]}
+          <BottleGlass
+            geometry={geometry}
+            bottle={bottle}
+            transfer={pour}
+            isSelected={isSelected}
           />
+          <Animated.View pointerEvents="none" aria-hidden style={[styles.flash, flashStyle]}>
+            <Svg
+              width={geometry.width}
+              height={geometry.height}
+              viewBox={`0 0 ${FLASK_WIDTH} ${FLASK_HEIGHT}`}>
+              <Path
+                d={FLASK_OUTER_PATH}
+                fill="none"
+                stroke={GameColors.redTop}
+                strokeWidth={FLASH_STROKE_UNITS}
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </Animated.View>
           {isComplete ? <BottleCap geometry={geometry} /> : null}
           {isComplete ? (
             <CompletionSparkle
@@ -126,8 +137,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   flash: {
-    position: 'absolute',
-    left: 0,
-    borderColor: GameColors.redTop,
+    ...StyleSheet.absoluteFill,
   },
 });

@@ -6,7 +6,7 @@ import {
 import { type NativeFirebase, type NativeFirebaseLoad } from '@/native-firebase/types';
 
 const N1 =
-  'Firebase Analytics and Remote Config are off in this build (Expo Go, no google-services.json, or not Android), so no analytics are sent and the game uses its built-in settings.';
+  'Firebase Analytics, Remote Config and Crashlytics are off in this build (Expo Go, no google-services.json, or not Android), so no analytics or crash reports are sent and the game uses its built-in settings.';
 
 const FAKE_NATIVE = { analytics: {}, remoteConfig: {} } as unknown as NativeFirebase;
 

@@ -40,7 +40,7 @@ export function resolveAdmobAndroidAppId(raw: string | undefined): string {
 /**
  * The whole app config. React Native Firebase is configured only when `google-services.json`
  * exists: its config plugin fails the prebuild without that file, so the development build builds
- * and runs before the file is supplied (with Firebase Analytics and Remote Config off).
+ * and runs before the file is supplied (with Firebase Analytics, Remote Config and Crashlytics off).
  */
 export function createAppConfig({
   hasGoogleServicesFile,
@@ -108,7 +108,10 @@ export function createAppConfig({
           },
         },
       ],
-      ...(hasGoogleServicesFile ? ['@react-native-firebase/app'] : []),
+      // Crashlytics' plugin adds its Gradle plugin, which needs the app plugin's google-services setup.
+      ...(hasGoogleServicesFile
+        ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']
+        : []),
     ],
     experiments: {
       typedRoutes: true,

@@ -13,12 +13,15 @@ import { startCloudSave } from '@/cloud-save';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
+import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
 
 /** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
 export const unstable_settings = { anchor: '(tabs)' };
 
+// First, so Crashlytics (when this build has it) catches errors from here on.
+startNativeFirebase();
 SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
 );

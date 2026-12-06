@@ -1,8 +1,17 @@
+import Constants from 'expo-constants';
+
 import {
   type AnalyticsEventArgs,
   type AnalyticsEventName,
   type AnalyticsScreen,
 } from '@/analytics/events';
+import {
+  createMixpanelClient,
+  createMixpanelSink,
+  type MixpanelSink,
+  readMixpanelEnv,
+  resolveMixpanelConfig,
+} from '@/analytics/mixpanel';
 import { getNativeFirebase, type NativeFirebase } from '@/native-firebase';
 
 /** Warning A1, logged at most once per app session; detail: the event name, or `screen_view`. */
@@ -11,8 +20,13 @@ export const ANALYTICS_FAILED_WARNING =
 
 const SCREEN_VIEW_DETAIL = 'screen_view';
 
+/** The Mixpanel event for a screen view, with a `screen_name` property like Firebase's. */
+export const MIXPANEL_SCREEN_VIEW_EVENT = 'screen_view';
+
 export type AnalyticsDeps = {
   getNative: () => NativeFirebase | null;
+  /** Mixpanel, or null (the default) when this build has no Mixpanel token. */
+  mixpanel?: MixpanelSink | null;
   warn: (message: string, detail: string) => void;
 };
 
@@ -23,10 +37,10 @@ export type Analytics = {
 
 /**
  * Makes the analytics API. Both functions return at once, never throw and never make the caller
- * wait; with native Firebase off they do nothing. A failing native call is caught and warns A1 at
- * most once.
+ * wait. Each call goes to Firebase (when native Firebase is on) and to Mixpanel (when it has a
+ * token); the two are independent. A failing native call is caught and warns A1 at most once.
  */
-export function createAnalytics({ getNative, warn }: AnalyticsDeps): Analytics {
+export function createAnalytics({ getNative, mixpanel = null, warn }: AnalyticsDeps): Analytics {
   let hasWarned = false;
 
   function reportFailure(detail: string) {
@@ -43,12 +57,14 @@ export function createAnalytics({ getNative, warn }: AnalyticsDeps): Analytics {
 
   return {
     logEvent(name, ...args) {
+      const params = args[0] ?? {};
       try {
         const native = getNative();
-        native?.analytics.logEvent(name, args[0] ?? {});
+        native?.analytics.logEvent(name, params);
       } catch {
         reportFailure(name);
       }
+      mixpanel?.track(name, params);
     },
     logScreenView(screen) {
       try {
@@ -57,13 +73,29 @@ export function createAnalytics({ getNative, warn }: AnalyticsDeps): Analytics {
       } catch {
         reportFailure(SCREEN_VIEW_DETAIL);
       }
+      mixpanel?.track(MIXPANEL_SCREEN_VIEW_EVENT, { screen_name: screen });
     },
   };
 }
 
+function consoleWarn(message: string, detail: string) {
+  console.warn(message, detail);
+}
+
+const mixpanelConfig = resolveMixpanelConfig(readMixpanelEnv(), consoleWarn);
+
 const analytics = createAnalytics({
   getNative: getNativeFirebase,
-  warn: (message, detail) => console.warn(message, detail),
+  mixpanel:
+    mixpanelConfig &&
+    createMixpanelSink({
+      config: mixpanelConfig,
+      createClient: createMixpanelClient,
+      // Mixpanel's own name for the app version, so its reports can break events down by it.
+      superProperties: { $app_version_string: Constants.expoConfig?.version ?? 'unknown' },
+      warn: consoleWarn,
+    }),
+  warn: consoleWarn,
 });
 
 /**
