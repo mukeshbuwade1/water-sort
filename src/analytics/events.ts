@@ -89,6 +89,10 @@ export type AnalyticsEvents = {
   rate_prompt_shown: { level: number };
   rate_prompt_result: { result: RatePromptResultParam };
   play_store_opened: { placement: AccountPlacementParam };
+  /** `day`: the claimable day, 1 to 7. */
+  daily_reward_shown: { day: number };
+  /** `day`: 1 to 7; `coins`: the day's Remote Config amount, even when the coin cap trims it. */
+  daily_reward_claimed: { day: number; coins: number };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

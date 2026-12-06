@@ -14,7 +14,9 @@ type CandyCardProps = {
 };
 
 const RADIUS = 22;
-const RING = 3;
+/** The width of the gold ring a highlighted card adds inside its bounds. */
+export const CANDY_CARD_RING = 3;
+const RING = CANDY_CARD_RING;
 const GLOSS_HEIGHT = 2;
 
 const FACES = {

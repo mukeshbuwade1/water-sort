@@ -91,7 +91,7 @@ Players start as anonymous guests and can link their progress to a Google accoun
   adb shell setprop debug.firebase.analytics.app .none.
   ```
 
-- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement`, `stage`, `product`, `method` and `result`.
+- [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement`, `stage`, `product`, `method`, `result` and `day`.
 - [ ] Decide on Google consent mode for EEA and UK users, together with the AdMob consent (section 5).
 
 The events the game logs (no event carries a display name, an email, a uid, a token or any free text, and no user ID or user property is set):
@@ -121,6 +121,8 @@ The events the game logs (no event carries a display name, an email, a uid, a to
 | `rate_prompt_shown`           | `level`                                                                                                                                                                                     | The RATE WATER SORT pop-up is chosen at a break between levels                                                                                                    |
 | `rate_prompt_result`          | `result`: `'rate' \| 'later'`                                                                                                                                                               | Once per RATE WATER SORT pop-up, when it is finished                                                                                                              |
 | `play_store_opened`           | `placement`: `'prompt' \| 'settings' \| 'profile'`                                                                                                                                          | The Play Store listing opened (the app, or the web listing) from the pop-up or RATE US                                                                            |
+| `daily_reward_shown`          | `day`: integer 1-7                                                                                                                                                                          | Each time DAILY REWARD opens while today's reward can be claimed, by itself or from the calendar button. Not on the "come back tomorrow" view                     |
+| `daily_reward_claimed`        | `day`; `coins`: integer 1-10000 (the day's Remote Config amount)                                                                                                                            | Each successful CLAIM                                                                                                                                             |
 | screen view (`logScreenView`) | `screen_name` = `screen_class` = `'home' \| 'shop' \| 'leaderboard' \| 'game'`                                                                                                              | Each time the screen gains focus                                                                                                                                  |
 
 ### Mixpanel

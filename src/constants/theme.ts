@@ -121,6 +121,13 @@ export const CoinColors = {
   embossLight: '#FFEDA8',
 } as const;
 
+/** The daily reward's treasure chest: its wood gradient (top, bottom) and the edge drawn under it. */
+export const ChestColors = {
+  woodTop: '#C98245',
+  woodBottom: '#8A4A1F',
+  edge: '#5A2C0E',
+} as const;
+
 /** The candy heart: top and bottom of its gradient and the edge drawn under it. */
 export const HeartColors = {
   top: '#FF8A7E',

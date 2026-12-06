@@ -73,8 +73,15 @@ export const TIMER_RESUME_GRACE_MS = 400;
 /** Pause between the winning pour landing and COMPLETED! showing, so the sparkles play out. */
 export const WIN_REVEAL_DELAY_MS = SPARKLE_MS;
 
-/** Pause after Home gains focus before a requested OUT OF HEARTS panel opens. */
+/**
+ * Pause after Home gains focus before a requested OUT OF HEARTS panel opens, and before DAILY
+ * REWARD opens by itself once Home is free. It also covers a previous panel's closing fade, so two
+ * panels never show or animate at once.
+ */
 export const HOME_PANEL_DELAY_MS = 400;
+
+/** How long DAILY REWARD stays open after a claim (the tick pop and the coin count-up). */
+export const DAILY_REWARD_CELEBRATION_MS = 1500;
 
 /**
  * Pause between COMPLETED! appearing and its coin reward rising in. The coin sound plays at the
