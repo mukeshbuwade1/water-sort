@@ -14,6 +14,7 @@ const CANONICAL_KEYS = [
   'noAds',
   'piggyCoins',
   'prompts',
+  'rewards',
   'createdAt',
   'updatedAt',
 ];
@@ -25,6 +26,7 @@ function copy(data: PlayerData): PlayerData {
     bestStars: { ...data.bestStars },
     settings: { ...data.settings },
     prompts: { ...data.prompts },
+    rewards: { ...data.rewards },
   };
 }
 
@@ -54,7 +56,7 @@ describe('mergePlayerData', () => {
     expect(result.piggyCoins).toBe(10);
     expect(result.createdAt).toBe(500);
     expect(result.updatedAt).toBe(5000);
-    expect(result.schemaVersion).toBe(2);
+    expect(result.schemaVersion).toBe(3);
   });
 
   it('M2: takes the balances, lives, settings and name from a newer cloud copy', () => {

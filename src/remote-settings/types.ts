@@ -1,0 +1,64 @@
+/**
+ * The remote settings types, in a leaf module so the definition modules (`definitions.ts` and
+ * `reward-definitions.ts`) and the pure reward rules can share them without an import cycle.
+ */
+import type { DailyRewardCoins } from '@/constants/economy';
+import type { Tier } from '@/game';
+
+/** The game, ad, pop-up and reward values the Firebase console can tune. Fixed for an app session. */
+export type RemoteSettings = Readonly<{
+  freeUndosPerAttempt: number;
+  undoCostCoins: number;
+  addBottleCostCoins: number;
+  refillLivesCostCoins: number;
+  levelRewardCoins: Readonly<Record<Tier, number>>;
+  bonusLevelExtraCoins: number;
+  interstitialEveryNLevels: number;
+  firstInterstitialLevel: number;
+  interstitialMinSeconds: number;
+  rewardedCoinMultiplier: number;
+  signInPromptFirstLevel: number;
+  signInPromptEveryLevels: number;
+  /** 0 turns the sign-in pop-up off. */
+  signInPromptMaxShows: number;
+  ratePromptDelayWins: number;
+  ratePromptRetryWins: number;
+  /** 0 turns the rate pop-up off. */
+  ratePromptMaxShows: number;
+  /** Coins for Day 1 to Day 7 of the daily reward track. */
+  dailyRewardCoins: DailyRewardCoins;
+  /** 0 pays no bonus at a streak of 3. */
+  streakBonus3WinsCoins: number;
+  /** 0 pays no bonus at a streak of 5. */
+  streakBonus5WinsCoins: number;
+  /** 0 pays no bonus at a streak of 10. */
+  streakBonus10WinsCoins: number;
+  /** Paid at 15, 20, 25 and so on; 0 pays no bonus there. */
+  streakBonusEvery5WinsCoins: number;
+  levelChestEveryLevels: number;
+  levelChestCoins: number;
+  bigChestEveryLevels: number;
+  bigChestCoins: number;
+  streakSaverCostCoins: number;
+  streakSaverMinStreak: number;
+}>;
+
+/** An index into `dailyRewardCoins`: Day 1 is 0 and Day 7 is 6. */
+export type DailyRewardDayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** A `RemoteSettings` field, one tier of `levelRewardCoins` or one day of `dailyRewardCoins`. */
+export type RemoteSettingField =
+  | Exclude<keyof RemoteSettings, 'levelRewardCoins' | 'dailyRewardCoins'>
+  | `levelRewardCoins.${Tier}`
+  | `dailyRewardCoins.${DailyRewardDayIndex}`;
+
+export type RemoteSettingDefinition = Readonly<{
+  /** The Remote Config parameter key. */
+  key: string;
+  field: RemoteSettingField;
+  defaultValue: number;
+  /** Smallest accepted value, inclusive. */
+  min: number;
+  /** Largest accepted value, inclusive. */
+  max: number;
+}>;

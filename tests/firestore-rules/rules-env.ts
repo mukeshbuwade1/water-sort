@@ -88,10 +88,22 @@ export function validPrompts(overrides: PlayerDoc = {}): PlayerDoc {
   };
 }
 
-/** Table M's local document `L` (schema 2), plus a server timestamp: every rule passes. */
+/** Valid reward progress (schema 3). */
+export function validRewards(overrides: PlayerDoc = {}): PlayerDoc {
+  return {
+    dailyNextDay: 3,
+    dailyLastClaimDate: '2026-12-05',
+    winStreak: 4,
+    bestWinStreak: 6,
+    chestLevel: 0,
+    ...overrides,
+  };
+}
+
+/** Table M's local document `L` (schema 3), plus a server timestamp: every rule passes. */
 export function validDoc(overrides: PlayerDoc = {}): PlayerDoc {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     displayName: 'Local Name',
     coins: 100,
     currentLevel: 5,
@@ -102,6 +114,7 @@ export function validDoc(overrides: PlayerDoc = {}): PlayerDoc {
     noAds: false,
     piggyCoins: 10,
     prompts: validPrompts(),
+    rewards: validRewards(),
     createdAt: 1000,
     updatedAt: 5000,
     serverUpdatedAt: serverTimestamp(),

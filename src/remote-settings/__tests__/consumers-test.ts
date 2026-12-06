@@ -10,6 +10,7 @@ import { getLevelReward, getWinCoins, stuckAddBottleOption } from '@/game-ui/lev
 import { getFreeUndosLeft, getUndoCost } from '@/game-ui/session';
 import { buyLivesRefill } from '@/player/actions';
 import { DEFAULT_PROMPTS } from '@/player/prompts';
+import { DEFAULT_REWARDS } from '@/player/rewards';
 import { type PlayerData } from '@/player/types';
 import { type RemoteSettings } from '@/remote-settings';
 
@@ -31,6 +32,17 @@ const MOCK_SETTINGS: RemoteSettings = {
   ratePromptDelayWins: 3,
   ratePromptRetryWins: 10,
   ratePromptMaxShows: 2,
+  dailyRewardCoins: [20, 30, 40, 50, 60, 80, 150],
+  streakBonus3WinsCoins: 20,
+  streakBonus5WinsCoins: 50,
+  streakBonus10WinsCoins: 120,
+  streakBonusEvery5WinsCoins: 50,
+  levelChestEveryLevels: 10,
+  levelChestCoins: 50,
+  bigChestEveryLevels: 50,
+  bigChestCoins: 200,
+  streakSaverCostCoins: 60,
+  streakSaverMinStreak: 3,
 };
 
 jest.mock('@/remote-settings', () => ({ getRemoteSettings: () => MOCK_SETTINGS }));
@@ -53,7 +65,7 @@ jest.mock('@/player/store', () => ({
 
 function player(coins: number, lives: number): PlayerData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     displayName: 'Tester',
     coins,
     currentLevel: 1,
@@ -64,6 +76,7 @@ function player(coins: number, lives: number): PlayerData {
     noAds: false,
     piggyCoins: 0,
     prompts: { ...DEFAULT_PROMPTS },
+    rewards: { ...DEFAULT_REWARDS },
     createdAt: 0,
     updatedAt: 0,
   };

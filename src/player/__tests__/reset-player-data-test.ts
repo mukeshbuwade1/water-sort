@@ -2,6 +2,7 @@ import { STARTING_COINS } from '@/player/coins';
 import { DEFAULT_SETTINGS } from '@/player/defaults';
 import { MAX_LIVES } from '@/player/lives';
 import { DEFAULT_PROMPTS } from '@/player/prompts';
+import { DEFAULT_REWARDS } from '@/player/rewards';
 import type * as StoreModule from '@/player/store';
 
 jest.mock('@/player/storage', () => ({
@@ -49,6 +50,13 @@ describe('resetPlayerData (AC-31)', () => {
       noAds: true,
       piggyCoins: 40,
       prompts: { ...current.prompts, wins: 20, rateDone: true },
+      rewards: {
+        ...current.rewards,
+        dailyNextDay: 4,
+        winStreak: 7,
+        bestWinStreak: 9,
+        chestLevel: 30,
+      },
     }));
     await flush();
     storage.writePlayerJson.mockClear();
@@ -60,7 +68,7 @@ describe('resetPlayerData (AC-31)', () => {
     const data = store.getPlayerSnapshot();
     expect(data).not.toBe(before);
     expect(data).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       coins: STARTING_COINS,
       currentLevel: 1,
       bestStars: {},
@@ -69,6 +77,7 @@ describe('resetPlayerData (AC-31)', () => {
       noAds: false,
       piggyCoins: 0,
       prompts: DEFAULT_PROMPTS,
+      rewards: DEFAULT_REWARDS,
       createdAt: 70_000,
       updatedAt: 70_000,
     });
@@ -92,7 +101,7 @@ describe('resetPlayerData (AC-31)', () => {
   });
 
   it('returns false and changes nothing when saving is off for the session', async () => {
-    const { storage, store } = setup(JSON.stringify({ schemaVersion: 3, coins: 5 }));
+    const { storage, store } = setup(JSON.stringify({ schemaVersion: 4, coins: 5 }));
     store.startPlayerHydration();
     await flush();
     expect(store.getCanSavePlayer()).toBe(false);

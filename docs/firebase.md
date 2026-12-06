@@ -123,8 +123,9 @@ The player document is backed up to Cloud Firestore for the signed-in guest. The
 ### The document
 
 - Path: `users/{uid}`, where `uid` is the player's uid (a guest's, or a linked Google account's, which is the same uid).
-- Fields: the 13 player document fields (`schemaVersion`, `displayName`, `coins`, `currentLevel`, `bestStars`, `lives`, `livesUpdatedAt`, `settings`, `noAds`, `piggyCoins`, `prompts`, `createdAt`, `updatedAt`), plus `serverUpdatedAt`, a server timestamp.
+- Fields: the 14 player document fields (`schemaVersion`, `displayName`, `coins`, `currentLevel`, `bestStars`, `lives`, `livesUpdatedAt`, `settings`, `noAds`, `piggyCoins`, `prompts`, `rewards`, `createdAt`, `updatedAt`), plus `serverUpdatedAt`, a server timestamp.
 - `prompts` (schema 2) holds the between-level pop-up counters: `wins`, `signInShown`, `signInLastLevel`, `rateShown`, `rateDueWin` and `rateDone`. A schema 1 cloud copy has none, and takes the local counters.
+- `rewards` (schema 3) holds the reward progress: `dailyNextDay` (the next daily reward day to claim, 0 for Day 1 to 6 for Day 7), `dailyLastClaimDate` (the device-local date of the last claim as `YYYY-MM-DD`, or `null`), `winStreak`, `bestWinStreak` and `chestLevel` (the highest level whose level chest was paid, 0 for none). Schema 1 and 2 cloud copies have no `rewards`, and take the local values.
 - The app writes the whole document each time.
 
 ### When it syncs
@@ -148,6 +149,7 @@ The player document is backed up to Cloud Firestore for the signed-in guest. The
 | M7   | `schemaVersion`                                                                | The app's current version.                                                                                                                                                                                                                                                                 |
 | M8   | `prompts`                                                                      | From the newer copy, except `signInShown` and `rateShown` (the larger of the two) and `rateDone` (on if either copy has it), so a player who rated on one phone is not asked on another.                                                                                                   |
 | M9   | `coins` on an account switch                                                   | Only when a Google sign-in switches this phone's guest to an existing account: the account's coins plus what the guest gained or spent since it started with 200 (kept between 0 and the cap). Nothing bought or earned on either side is lost, and signing out and in again adds nothing. |
+| M10  | `rewards`                                                                      | The daily reward pair (`dailyNextDay` and `dailyLastClaimDate`, as one) and `winStreak` come from the newer copy; `bestWinStreak` and `chestLevel` take the larger value, so a level chest never pays twice. The same on an account switch.                                                |
 
 ### Bad data and paused sync
 
@@ -167,7 +169,7 @@ Cloud save follows the uid of the signed-in player.
 
 - A guest who never signs in keeps the anonymous uid stored on the device. Clearing the app's data, reinstalling or moving to a new phone creates a new guest with a new uid, and the old progress stays in `users/{oldUid}`.
 - **Linking:** a guest who signs in with a Google account no other user has keeps the same uid, so `users/{uid}` and cloud save carry on unchanged. After a reinstall or on a new phone, signing in with that Google account brings the progress back.
-- **Switching:** when the Google account already belongs to another user (it was linked on another phone, or before a reinstall), the app signs in as that user instead. Cloud save is held during the link and starts over for the new uid: it reads that account's cloud copy, merges this phone's document into it with the rules above (M0 to M8, with M9 for the coins), writes the result there and keeps syncing to it. A fresh install that was never played counts as older (M0), so the account's balances win; coins the guest earned or bought on this phone are added to the account's (M9). The abandoned anonymous user and its `users/{oldUid}` copy are left behind, as after a reinstall.
+- **Switching:** when the Google account already belongs to another user (it was linked on another phone, or before a reinstall), the app signs in as that user instead. Cloud save is held during the link and starts over for the new uid: it reads that account's cloud copy, merges this phone's document into it with the rules above (M0 to M8 and M10, with M9 for the coins), writes the result there and keeps syncing to it. A fresh install that was never played counts as older (M0), so the account's balances win; coins the guest earned or bought on this phone are added to the account's (M9). The abandoned anonymous user and its `users/{oldUid}` copy are left behind, as after a reinstall.
 
 ### Sign-out and account deletion
 
@@ -196,13 +198,22 @@ The `owner` token bypasses the rules and works only on the emulator.
 
 `firestore.rules` allows a signed-in player to get, create, update and delete only their own document, `users/{uid}`; the delete is for account deletion. Every write must be the whole document:
 
-- the 12 player fields from schema 1 plus `serverUpdatedAt`, which must be the server's request time (`serverTimestamp()`), and `prompts` as the only other key;
+- the 12 player fields from schema 1 plus `serverUpdatedAt`, which must be the server's request time (`serverTimestamp()`), and `prompts` and `rewards` as the only other keys;
 - `prompts` must be present when `schemaVersion` is 2 or more, may be missing below 2 (so schema 1 builds can still write), and must be valid whenever it is present: a map of exactly six keys, with `wins` and `rateDueWin` 0 to 999999999, `signInShown` and `rateShown` 0 to 10, `signInLastLevel` 0 to 9999, and a bool `rateDone`;
+- `rewards` must be present when `schemaVersion` is 3 or more, may be missing below 3 (so schema 1 and 2 builds can still write), and must be valid whenever it is present: a map of exactly five keys, with `dailyNextDay` 0 to 6, `winStreak` and `bestWinStreak` 0 to 999999999 with `bestWinStreak >= winStreak`, `chestLevel` 0 to 9999, and `dailyLastClaimDate` either `null` or a string matching `^[2-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$` (a `YYYY-MM-DD` date from 2000 on; the app also rejects impossible days such as 2027-02-29);
 - whole numbers in the app's ranges: `coins` and `piggyCoins` 0 to 999999999, `currentLevel` 1 to 9999, `lives` 0 to 5, and times of at least 0;
 - `bestStars` values of 1, 2 or 3 (at most 9999 entries), booleans for `noAds` and the three settings (and no other settings keys), and a `displayName` of 1 to 20 characters;
 - `schemaVersion` must be a number, and an update may not lower it, so an older app cannot overwrite a newer app's document.
 
-Everything else is denied: list queries on `users`, other users' documents, subcollections and every other path. The numbers must stay in step with `MAX_COINS`, `MAX_LEVEL`, `MAX_LIVES`, `DISPLAY_NAME_MAX_LENGTH`, `MAX_PROMPT_WINS` and `MAX_PROMPT_SHOWS` in `src/`; the rules tests import those constants, so drift fails them.
+Everything else is denied: list queries on `users`, other users' documents, subcollections and every other path. The numbers must stay in step with `MAX_COINS`, `MAX_LEVEL`, `MAX_LIVES`, `DISPLAY_NAME_MAX_LENGTH`, `MAX_PROMPT_WINS`, `MAX_PROMPT_SHOWS`, `MAX_WIN_STREAK` and `DAILY_REWARD_DAYS` in `src/`, and the date regex with `LOCAL_DATE_PATTERN` (`src/utils/local-date.ts`); the rules tests import those constants and check the regex, so drift fails them.
+
+> **Deploy order for player schema 3 (reward progress).** Deploy the updated `firestore.rules` (from the other Mac, the one with the Firebase CLI login) **before any schema 3 build reaches players, internal testing included.**
+>
+> - Why: the rules deployed now reject the `rewards` key. A schema 3 build's cloud writes would fail with `permission-denied`, cloud save would turn off for each session (warning C2), and sign-out would be refused because its flush cannot complete.
+> - The new rules still accept schema 1 and 2 documents, so deploying them first is safe for the builds already out.
+> - Once a schema 3 build has synced a player, older builds pause sync for that player (newer schema, warning C3).
+>
+> See `docs/launch-todo.md`, section 1.
 
 The display-name rule uses the regex `^.{1,20}$` rather than `size()`: on Firestore, `size()` counts UTF-16 code units, so a valid name of 20 emoji would be rejected, while `.` counts code points, as the app does.
 

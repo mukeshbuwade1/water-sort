@@ -5,6 +5,7 @@ const ACTIVATED: RemoteSettings = {
   ...DEFAULT_REMOTE_SETTINGS,
   undoCostCoins: 20,
   levelRewardCoins: { easy: 1, medium: 2, hard: 3, pro: 4 },
+  dailyRewardCoins: [5, 10, 15, 20, 25, 30, 35],
 };
 
 describe('the remote settings store (T10)', () => {
@@ -33,6 +34,7 @@ describe('the remote settings store (T10)', () => {
     expect(store.get()).toBe(first);
     expect(Object.isFrozen(first)).toBe(true);
     expect(Object.isFrozen(first.levelRewardCoins)).toBe(true);
+    expect(Object.isFrozen(first.dailyRewardCoins)).toBe(true);
     expect(Object.isFrozen(ACTIVATED)).toBe(false);
   });
 });

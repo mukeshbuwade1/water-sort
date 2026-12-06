@@ -2,8 +2,9 @@ rules_version = '2';
 
 // Cloud save rules. A signed-in player may get, create, update and delete only their own player
 // document, users/{uid} (the delete is for account deletion). Every write must be the whole
-// document: the 12 player fields plus serverUpdatedAt (set by the server), and prompts (required
-// from schemaVersion 2), with the right types and ranges, and schemaVersion may never go down.
+// document: the 12 player fields plus serverUpdatedAt (set by the server), prompts (required from
+// schemaVersion 2) and rewards (required from schemaVersion 3), with the right types and ranges,
+// and schemaVersion may never go down.
 // Everything else is denied: list queries, subcollections and every other path.
 //
 // Deploy to the real project (this file only protects the local emulators until then):
@@ -17,7 +18,10 @@ rules_version = '2';
 //   20        = DISPLAY_NAME_MAX_LENGTH (src/player/display-name.ts)
 //   999999999 = MAX_PROMPT_WINS (src/player/prompts.ts), for prompts.wins and prompts.rateDueWin
 //   10        = MAX_PROMPT_SHOWS (src/player/prompts.ts), for prompts.signInShown and rateShown
-// The rules tests (pnpm test:rules) import those constants, so drift fails them.
+//   6         = DAILY_REWARD_DAYS - 1 (src/player/rewards.ts), for rewards.dailyNextDay
+//   999999999 = MAX_WIN_STREAK (src/player/rewards.ts), for rewards.winStreak and bestWinStreak
+//   the date regex in isValidRewards = LOCAL_DATE_PATTERN (src/utils/local-date.ts)
+// The rules tests (pnpm test:rules) import those constants (and check the regex), so drift fails them.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
@@ -60,13 +64,34 @@ service cloud.firestore {
       return 'prompts' in d ? isValidPrompts(d.prompts) : d.schemaVersion < 2;
     }
 
+    // The reward progress (schema 3): exactly these five keys. dailyLastClaimDate is null or a
+    // YYYY-MM-DD date from 2000 on; the app also rejects impossible days such as 2027-02-29.
+    function isValidRewards(r) {
+      return r is map
+        && r.keys().hasAll(['dailyNextDay', 'dailyLastClaimDate', 'winStreak', 'bestWinStreak', 'chestLevel'])
+        && r.keys().hasOnly(['dailyNextDay', 'dailyLastClaimDate', 'winStreak', 'bestWinStreak', 'chestLevel'])
+        && isCount(r.dailyNextDay, 0, 6)
+        && (r.dailyLastClaimDate == null || (r.dailyLastClaimDate is string && r.dailyLastClaimDate.matches('^[2-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')))
+        && isCount(r.winStreak, 0, 999999999)
+        && isCount(r.bestWinStreak, 0, 999999999)
+        && r.bestWinStreak >= r.winStreak
+        && isCount(r.chestLevel, 0, 9999);
+    }
+
+    // rewards must be present from schemaVersion 3, may be missing before (documents written by
+    // schema 1 and 2 builds stay writable), and must be valid whenever it is present.
+    function hasValidRewards(d) {
+      return 'rewards' in d ? isValidRewards(d.rewards) : d.schemaVersion < 3;
+    }
+
     // The display name is checked with a regex, not size(): size() counts UTF-16 code units, while
     // "." counts code points, as the app does (twenty emoji are a valid name).
     function isValidPlayer(d) {
       return d.keys().hasAll(['schemaVersion', 'displayName', 'coins', 'currentLevel', 'bestStars', 'lives', 'livesUpdatedAt', 'settings', 'noAds', 'piggyCoins', 'createdAt', 'updatedAt', 'serverUpdatedAt'])
-        && d.keys().hasOnly(['schemaVersion', 'displayName', 'coins', 'currentLevel', 'bestStars', 'lives', 'livesUpdatedAt', 'settings', 'noAds', 'piggyCoins', 'prompts', 'createdAt', 'updatedAt', 'serverUpdatedAt'])
+        && d.keys().hasOnly(['schemaVersion', 'displayName', 'coins', 'currentLevel', 'bestStars', 'lives', 'livesUpdatedAt', 'settings', 'noAds', 'piggyCoins', 'prompts', 'rewards', 'createdAt', 'updatedAt', 'serverUpdatedAt'])
         && d.schemaVersion is number
         && hasValidPrompts(d)
+        && hasValidRewards(d)
         && d.displayName is string && d.displayName.matches('^.{1,20}$')
         && isCount(d.coins, 0, 999999999)
         && isCount(d.currentLevel, 1, 9999)

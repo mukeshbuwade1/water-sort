@@ -95,4 +95,15 @@ describe('users/{uid}: schemaVersion never goes down', () => {
       .set(validDoc({ schemaVersion: version }));
     await (allowed ? assertSucceeds(write) : assertFails(write));
   });
+
+  it.each([
+    [2, false],
+    [3, true],
+  ])('R19: over a version 3 document, version %p is allowed: %p', async (version, allowed) => {
+    await seedUser(getEnv(), 'alice', validDoc({ schemaVersion: 3 }));
+    const write = alice()
+      .doc('users/alice')
+      .set(validDoc({ schemaVersion: version }));
+    await (allowed ? assertSucceeds(write) : assertFails(write));
+  });
 });

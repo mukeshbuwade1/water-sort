@@ -34,6 +34,12 @@ The console, store and server work that code cannot do, in order. Tick each item
   npx firebase-tools deploy --only firestore:rules --project <your-project-id>
   ```
 
+- [ ] Before a build with player schema 3 (reward progress) reaches players, internal testing included, deploy the updated rules from the other Mac (the one with the Firebase CLI login), and redeploy the website so the privacy page update goes live (see [`docs/web-pages.md`, "Deploy"](web-pages.md#deploy)). Builds already out keep working: the new rules still accept their schema 1 and 2 documents. See `docs/firebase.md` section 8, "Deploy order".
+
+  ```sh
+  npx firebase-tools deploy --only firestore:rules --project <your-project-id>
+  ```
+
 - [ ] App Check: register the Android app with Play Integrity. Enforcing App Check needs app code that is not built yet (React Native Firebase App Check, or a custom provider for the JS SDK), so leave enforcement off until then.
 - [ ] Budget alerts: add Cloud Billing budget alerts on the project (needed on the Blaze plan), plus usage alerts for Firestore reads and writes.
 
@@ -151,27 +157,44 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 - [ ] Know when changes apply: on the first launch after the player's next successful fetch. Each launch uses the values fetched on an earlier launch, and release builds fetch at most every 12 hours (development builds every minute). A price never changes during a session.
 - [ ] Know what happens to bad values: an out-of-range or non-numeric value is ignored, and that parameter uses its default (Metro shows warning R3 in a development build).
 
-| Firebase key                  | `RemoteSettings` field     | Default (from `economy.ts`)        | Range (inclusive, whole numbers) |
-| ----------------------------- | -------------------------- | ---------------------------------- | -------------------------------- |
-| `free_undos_per_attempt`      | `freeUndosPerAttempt`      | `FREE_UNDOS_PER_ATTEMPT` (3)       | 0-10                             |
-| `undo_cost_coins`             | `undoCostCoins`            | `UNDO_COST_COINS` (10)             | 1-1000                           |
-| `add_bottle_cost_coins`       | `addBottleCostCoins`       | `ADD_BOTTLE_COST_COINS` (100)      | 1-10000                          |
-| `refill_lives_cost_coins`     | `refillLivesCostCoins`     | `REFILL_LIVES_COST_COINS` (150)    | 1-10000                          |
-| `level_reward_easy`           | `levelRewardCoins.easy`    | `LEVEL_REWARD_COINS.easy` (10)     | 0-1000                           |
-| `level_reward_medium`         | `levelRewardCoins.medium`  | `LEVEL_REWARD_COINS.medium` (15)   | 0-1000                           |
-| `level_reward_hard`           | `levelRewardCoins.hard`    | `LEVEL_REWARD_COINS.hard` (25)     | 0-1000                           |
-| `level_reward_pro`            | `levelRewardCoins.pro`     | `LEVEL_REWARD_COINS.pro` (40)      | 0-1000                           |
-| `bonus_level_extra_coins`     | `bonusLevelExtraCoins`     | `BONUS_LEVEL_EXTRA_COINS` (10)     | 0-1000                           |
-| `interstitial_every_n_levels` | `interstitialEveryNLevels` | `INTERSTITIAL_EVERY_N_LEVELS` (3)  | 1-100                            |
-| `first_interstitial_level`    | `firstInterstitialLevel`   | `FIRST_INTERSTITIAL_LEVEL` (6)     | 1-9999                           |
-| `interstitial_min_seconds`    | `interstitialMinSeconds`   | `INTERSTITIAL_MIN_SECONDS` (180)   | 0-3600                           |
-| `rewarded_coin_multiplier`    | `rewardedCoinMultiplier`   | `REWARDED_COIN_MULTIPLIER` (2)     | 1-10                             |
-| `sign_in_prompt_first_level`  | `signInPromptFirstLevel`   | `SIGN_IN_PROMPT_FIRST_LEVEL` (5)   | 1-9999                           |
-| `sign_in_prompt_every_levels` | `signInPromptEveryLevels`  | `SIGN_IN_PROMPT_EVERY_LEVELS` (10) | 1-1000                           |
-| `sign_in_prompt_max_shows`    | `signInPromptMaxShows`     | `SIGN_IN_PROMPT_MAX_SHOWS` (3)     | 0-10 (0 turns the pop-up off)    |
-| `rate_prompt_delay_wins`      | `ratePromptDelayWins`      | `RATE_PROMPT_DELAY_WINS` (3)       | 1-1000                           |
-| `rate_prompt_retry_wins`      | `ratePromptRetryWins`      | `RATE_PROMPT_RETRY_WINS` (10)      | 1-1000                           |
-| `rate_prompt_max_shows`       | `ratePromptMaxShows`       | `RATE_PROMPT_MAX_SHOWS` (2)        | 0-10 (0 turns the pop-up off)    |
+| Firebase key                  | `RemoteSettings` field       | Default (from `economy.ts`)            | Range (inclusive, whole numbers)                               |
+| ----------------------------- | ---------------------------- | -------------------------------------- | -------------------------------------------------------------- |
+| `free_undos_per_attempt`      | `freeUndosPerAttempt`        | `FREE_UNDOS_PER_ATTEMPT` (3)           | 0-10                                                           |
+| `undo_cost_coins`             | `undoCostCoins`              | `UNDO_COST_COINS` (10)                 | 1-1000                                                         |
+| `add_bottle_cost_coins`       | `addBottleCostCoins`         | `ADD_BOTTLE_COST_COINS` (100)          | 1-10000                                                        |
+| `refill_lives_cost_coins`     | `refillLivesCostCoins`       | `REFILL_LIVES_COST_COINS` (150)        | 1-10000                                                        |
+| `level_reward_easy`           | `levelRewardCoins.easy`      | `LEVEL_REWARD_COINS.easy` (10)         | 0-1000                                                         |
+| `level_reward_medium`         | `levelRewardCoins.medium`    | `LEVEL_REWARD_COINS.medium` (15)       | 0-1000                                                         |
+| `level_reward_hard`           | `levelRewardCoins.hard`      | `LEVEL_REWARD_COINS.hard` (25)         | 0-1000                                                         |
+| `level_reward_pro`            | `levelRewardCoins.pro`       | `LEVEL_REWARD_COINS.pro` (40)          | 0-1000                                                         |
+| `bonus_level_extra_coins`     | `bonusLevelExtraCoins`       | `BONUS_LEVEL_EXTRA_COINS` (10)         | 0-1000                                                         |
+| `interstitial_every_n_levels` | `interstitialEveryNLevels`   | `INTERSTITIAL_EVERY_N_LEVELS` (3)      | 1-100                                                          |
+| `first_interstitial_level`    | `firstInterstitialLevel`     | `FIRST_INTERSTITIAL_LEVEL` (6)         | 1-9999                                                         |
+| `interstitial_min_seconds`    | `interstitialMinSeconds`     | `INTERSTITIAL_MIN_SECONDS` (180)       | 0-3600                                                         |
+| `rewarded_coin_multiplier`    | `rewardedCoinMultiplier`     | `REWARDED_COIN_MULTIPLIER` (2)         | 1-10                                                           |
+| `sign_in_prompt_first_level`  | `signInPromptFirstLevel`     | `SIGN_IN_PROMPT_FIRST_LEVEL` (5)       | 1-9999                                                         |
+| `sign_in_prompt_every_levels` | `signInPromptEveryLevels`    | `SIGN_IN_PROMPT_EVERY_LEVELS` (10)     | 1-1000                                                         |
+| `sign_in_prompt_max_shows`    | `signInPromptMaxShows`       | `SIGN_IN_PROMPT_MAX_SHOWS` (3)         | 0-10 (0 turns the pop-up off)                                  |
+| `rate_prompt_delay_wins`      | `ratePromptDelayWins`        | `RATE_PROMPT_DELAY_WINS` (3)           | 1-1000                                                         |
+| `rate_prompt_retry_wins`      | `ratePromptRetryWins`        | `RATE_PROMPT_RETRY_WINS` (10)          | 1-1000                                                         |
+| `rate_prompt_max_shows`       | `ratePromptMaxShows`         | `RATE_PROMPT_MAX_SHOWS` (2)            | 0-10 (0 turns the pop-up off)                                  |
+| `daily_reward_day_1`          | `dailyRewardCoins.0`         | `DAILY_REWARD_COINS[0]` (20)           | 1-10000                                                        |
+| `daily_reward_day_2`          | `dailyRewardCoins.1`         | `DAILY_REWARD_COINS[1]` (30)           | 1-10000                                                        |
+| `daily_reward_day_3`          | `dailyRewardCoins.2`         | `DAILY_REWARD_COINS[2]` (40)           | 1-10000                                                        |
+| `daily_reward_day_4`          | `dailyRewardCoins.3`         | `DAILY_REWARD_COINS[3]` (50)           | 1-10000                                                        |
+| `daily_reward_day_5`          | `dailyRewardCoins.4`         | `DAILY_REWARD_COINS[4]` (60)           | 1-10000                                                        |
+| `daily_reward_day_6`          | `dailyRewardCoins.5`         | `DAILY_REWARD_COINS[5]` (80)           | 1-10000                                                        |
+| `daily_reward_day_7`          | `dailyRewardCoins.6`         | `DAILY_REWARD_COINS[6]` (150)          | 1-10000                                                        |
+| `streak_bonus_3_wins`         | `streakBonus3WinsCoins`      | `STREAK_BONUS_3_WINS_COINS` (20)       | 0-10000 (0 gives no bonus at that streak)                      |
+| `streak_bonus_5_wins`         | `streakBonus5WinsCoins`      | `STREAK_BONUS_5_WINS_COINS` (50)       | 0-10000 (0 gives no bonus at that streak)                      |
+| `streak_bonus_10_wins`        | `streakBonus10WinsCoins`     | `STREAK_BONUS_10_WINS_COINS` (120)     | 0-10000 (0 gives no bonus at that streak)                      |
+| `streak_bonus_every_5_wins`   | `streakBonusEvery5WinsCoins` | `STREAK_BONUS_EVERY_5_WINS_COINS` (50) | 0-10000 (paid at 15, 20, 25 and so on; 0 gives no bonus there) |
+| `level_chest_every_levels`    | `levelChestEveryLevels`      | `LEVEL_CHEST_EVERY_LEVELS` (10)        | 1-1000                                                         |
+| `level_chest_coins`           | `levelChestCoins`            | `LEVEL_CHEST_COINS` (50)               | 1-10000                                                        |
+| `big_chest_every_levels`      | `bigChestEveryLevels`        | `BIG_CHEST_EVERY_LEVELS` (50)          | 1-9999                                                         |
+| `big_chest_coins`             | `bigChestCoins`              | `BIG_CHEST_COINS` (200)                | 1-10000                                                        |
+| `streak_saver_cost_coins`     | `streakSaverCostCoins`       | `STREAK_SAVER_COST_COINS` (60)         | 1-10000                                                        |
+| `streak_saver_min_streak`     | `streakSaverMinStreak`       | `STREAK_SAVER_MIN_STREAK` (3)          | 1-1000                                                         |
 
 ## 5. AdMob
 

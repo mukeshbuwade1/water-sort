@@ -1,34 +1,16 @@
+import { updateIfAccepted, withLevelCompletion } from '@/player/action-helpers';
 import { addToBalance, spendFromBalance, transferPiggy } from '@/player/coins';
 import { normalizeDisplayName } from '@/player/display-name';
 import { getLivesStatus, giveLife, MAX_LIVES, takeLife } from '@/player/lives';
-import { applyLevelCompletion } from '@/player/progress';
 import { getPlayerSnapshot, updatePlayer } from '@/player/store';
-import { type PlayerData, type SettingKey } from '@/player/types';
+import { type SettingKey } from '@/player/types';
 import { getRemoteSettings } from '@/remote-settings';
 
 /**
  * Everything that changes the player document. Each action applies a pure rule through
- * `updatePlayer`, so before hydration every action changes nothing.
+ * `updatePlayer`, so before hydration every action changes nothing. The reward actions are in
+ * `@/player/reward-actions`.
  */
-
-/**
- * Like `updatePlayer`, but reports whether `decide` accepted the change (did not return null), even
- * when the accepted change leaves the document as it was.
- */
-function updateIfAccepted(
-  decide: (current: PlayerData, now: number) => PlayerData | null,
-): boolean {
-  let accepted = false;
-  updatePlayer((current, now) => {
-    const next = decide(current, now);
-    if (next === null) {
-      return current;
-    }
-    accepted = true;
-    return next;
-  });
-  return accepted;
-}
 
 /** Adds coins (a positive safe integer), capped at the coin limit. True when the balance changed. */
 export function addCoins(amount: number): boolean {
@@ -48,17 +30,7 @@ export function spendCoins(amount: number): boolean {
 
 /** Records an unlocked level's completion with 1 to 3 stars. False for a locked or invalid one. */
 export function completeLevel(level: number, stars: number): boolean {
-  return updateIfAccepted((current) => {
-    const progress = applyLevelCompletion(current, level, stars);
-    if (progress === null) {
-      return null;
-    }
-    const isUnchanged =
-      progress.currentLevel === current.currentLevel && progress.bestStars === current.bestStars;
-    return isUnchanged
-      ? current
-      : { ...current, currentLevel: progress.currentLevel, bestStars: progress.bestStars };
-  });
+  return updateIfAccepted((current) => withLevelCompletion(current, level, stars));
 }
 
 /** Spends one life. False when none are left. */
