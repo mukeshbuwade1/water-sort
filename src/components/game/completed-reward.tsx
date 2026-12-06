@@ -7,10 +7,12 @@ import { CoinIcon } from '@/components/ui/coin-icon';
 import { GameText } from '@/components/ui/game-text';
 import { GameColors, Motion, Spacing } from '@/constants/theme';
 import { REWARD_REVEAL_DELAY_MS, STREAK_BONUS_DELAY_MS } from '@/game-ui/constants';
+import { chestTimeline } from '@/game-ui/level-chest-model';
 import { rewardAccessibilityLabel } from '@/game-ui/level-outcome';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { type StreakBonus } from '@/game-ui/win-streak-model';
 import { useCoinCount } from '@/hooks/use-coin-count';
+import { type LevelChest } from '@/rewards/level-chest';
 import { groupThousands } from '@/utils/format';
 
 type CompletedRewardProps = {
@@ -18,6 +20,8 @@ type CompletedRewardProps = {
   coins: number;
   /** The win streak bonus paid on top, or null for none. */
   streakBonus: StreakBonus | null;
+  /** The level chest paid on top, or null for none. */
+  chest: LevelChest | null;
   reduceMotion: boolean;
 };
 
@@ -33,24 +37,27 @@ const REWARD_RISE = 16;
 /**
  * COMPLETED!'s reward: a decorative coin pile and the amount, rising in after
  * `REWARD_REVEAL_DELAY_MS`. Hidden when the win paid nothing (a replay). With a streak bonus, the
- * streak line sits under the amount and the amount counts up to include the bonus; without one,
- * the amount is a plain number.
+ * streak line sits under the amount and the amount counts up to include the bonus; with a level
+ * chest, the pile is left out (the chest under the reward is the card's art) and the amount counts
+ * up by the chest coins as it opens. Without either, the amount is a plain number.
  */
-export function CompletedReward({ coins, streakBonus, reduceMotion }: CompletedRewardProps) {
+export function CompletedReward({ coins, streakBonus, chest, reduceMotion }: CompletedRewardProps) {
   const entrance = useEntrance({
     reduceMotion,
     delayMs: REWARD_REVEAL_DELAY_MS,
     durationMs: Motion.overlayRiseMs,
     riseFrom: REWARD_RISE,
   });
-  if (coins + (streakBonus?.coins ?? 0) <= 0) {
+  const streakCoins = streakBonus?.coins ?? 0;
+  const chestCoins = chest?.coins ?? 0;
+  if (coins + streakCoins + chestCoins <= 0) {
     return null;
   }
 
   return (
     <Animated.View style={[styles.reward, entrance]}>
-      <CoinPile />
-      {streakBonus === null ? (
+      {chest === null ? <CoinPile /> : null}
+      {streakBonus === null && chest === null ? (
         <GameText
           variant="heading"
           accessibilityLabel={rewardAccessibilityLabel(coins)}
@@ -58,38 +65,72 @@ export function CompletedReward({ coins, streakBonus, reduceMotion }: CompletedR
           +{groupThousands(coins)}
         </GameText>
       ) : (
-        <>
-          <CountedReward coins={coins} bonus={streakBonus.coins} reduceMotion={reduceMotion} />
-          <StreakBonusLine bonus={streakBonus} reduceMotion={reduceMotion} />
-        </>
+        <CountedReward
+          coins={coins}
+          streakCoins={streakCoins}
+          chestCoins={chestCoins}
+          reduceMotion={reduceMotion}
+        />
+      )}
+      {streakBonus === null ? null : (
+        <StreakBonusLine bonus={streakBonus} reduceMotion={reduceMotion} />
       )}
     </Animated.View>
   );
 }
 
-type CountedRewardProps = {
-  coins: number;
-  bonus: number;
-  reduceMotion: boolean;
-};
-
 /**
- * The reward amount with a streak bonus: it starts at `coins` and, `STREAK_BONUS_DELAY_MS` after it
- * mounts, counts up to `coins + bonus` with the coin counter's pulse. Under Reduce Motion it shows
- * the total at once. Screen readers always hear the total.
+ * Which extras the counted amount includes so far: the streak bonus from `STREAK_BONUS_DELAY_MS`,
+ * and the chest coins from the chest's opening (`chestTimeline(...).openAtMs`). Both are set from
+ * timers, which are cleared on unmount. Under Reduce Motion nothing is scheduled.
  */
-function CountedReward({ coins, bonus, reduceMotion }: CountedRewardProps) {
-  const [isBonusAdded, setIsBonusAdded] = useState(false);
-  const total = coins + bonus;
-  const { shown, pulseStyle } = useCoinCount(isBonusAdded || reduceMotion ? total : coins);
+function useAddedExtras(streakCoins: number, chestCoins: number, reduceMotion: boolean) {
+  const [isStreakAdded, setIsStreakAdded] = useState(false);
+  const [isChestAdded, setIsChestAdded] = useState(false);
 
   useEffect(() => {
     if (reduceMotion) {
       return undefined;
     }
-    const timeout = setTimeout(() => setIsBonusAdded(true), STREAK_BONUS_DELAY_MS);
-    return () => clearTimeout(timeout);
-  }, [reduceMotion]);
+    const hasStreak = streakCoins > 0;
+    const timeouts = [
+      hasStreak ? setTimeout(() => setIsStreakAdded(true), STREAK_BONUS_DELAY_MS) : null,
+      chestCoins > 0
+        ? setTimeout(() => setIsChestAdded(true), chestTimeline(hasStreak).openAtMs)
+        : null,
+    ];
+    return () => {
+      for (const timeout of timeouts) {
+        if (timeout !== null) {
+          clearTimeout(timeout);
+        }
+      }
+    };
+  }, [chestCoins, reduceMotion, streakCoins]);
+
+  return { isStreakAdded, isChestAdded };
+}
+
+type CountedRewardProps = {
+  coins: number;
+  /** The streak bonus, or 0 for none. */
+  streakCoins: number;
+  /** The level chest's coins, or 0 for none. */
+  chestCoins: number;
+  reduceMotion: boolean;
+};
+
+/**
+ * The reward amount with a streak bonus or a level chest: it starts at `coins`, counts up by the
+ * streak bonus `STREAK_BONUS_DELAY_MS` after it mounts, and by the chest coins as the chest opens,
+ * each with the coin counter's pulse. Under Reduce Motion it shows the total at once. Screen
+ * readers always hear the total.
+ */
+function CountedReward({ coins, streakCoins, chestCoins, reduceMotion }: CountedRewardProps) {
+  const { isStreakAdded, isChestAdded } = useAddedExtras(streakCoins, chestCoins, reduceMotion);
+  const total = coins + streakCoins + chestCoins;
+  const counted = coins + (isStreakAdded ? streakCoins : 0) + (isChestAdded ? chestCoins : 0);
+  const { shown, pulseStyle } = useCoinCount(reduceMotion ? total : counted);
 
   return (
     <Animated.View style={pulseStyle}>

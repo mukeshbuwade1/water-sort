@@ -99,6 +99,12 @@ export type AnalyticsEvents = {
   streak_saved: { streak: number; cost: number };
   /** `streak`: the streak that was reset. */
   streak_lost: { streak: number };
+  /**
+   * Each chest paid. `level`: the level completed; `coins`: the chest's Remote Config amount, even
+   * when the coin cap trims it; `hearts`: 5 for a big chest (full hearts, even when they were
+   * already full), 0 for a level chest.
+   */
+  level_chest_opened: { level: number; coins: number; hearts: number };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

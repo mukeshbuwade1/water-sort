@@ -2,7 +2,7 @@
  * Board layout and motion constants for the game screen. Pure values only: no React Native, so the
  * layout and pour maths can be unit-tested in Node.
  */
-import { Spacing } from '@/constants/theme';
+import { Motion, Spacing } from '@/constants/theme';
 
 /** Most bottles in one row. The bottle width always assumes a full row, so sizes stay steady. */
 export const MAX_BOTTLES_PER_ROW = 5;
@@ -95,6 +95,27 @@ export const REWARD_REVEAL_DELAY_MS = 300;
  * moment.
  */
 export const STREAK_BONUS_DELAY_MS = 600;
+
+/**
+ * Pause between COMPLETED! appearing and a level chest popping in, closed, when the win paid no
+ * streak bonus: the chest takes the streak line's slot in time.
+ */
+export const CHEST_REVEAL_DELAY_MS = 600;
+
+/**
+ * Pause between COMPLETED! appearing and a level chest popping in when the win also paid a streak
+ * bonus: after the streak line's count has finished, so the chest comes last.
+ */
+export const CHEST_REVEAL_AFTER_STREAK_MS = STREAK_BONUS_DELAY_MS + Motion.coinCountMs;
+
+/**
+ * Pause between a level chest popping in and opening. As it opens, its payout row rises in, the
+ * reward counts up by the chest coins and the coin sound plays.
+ */
+export const CHEST_OPEN_DELAY_MS = 400;
+
+/** How long a level chest's lid takes to lift, as its glow blooms and its body pulses. */
+export const CHEST_LID_OPEN_MS = 300;
 
 /**
  * Pause between the Settings panel closing on REPLAY and RESET LEVEL opening, so the Settings Modal

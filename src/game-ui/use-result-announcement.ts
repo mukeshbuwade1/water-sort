@@ -17,7 +17,8 @@ type ResultAnnouncementInput = {
 /**
  * Announces the decided result once per outcome, the first time its overlay has focus, and plays
  * the failure haptic with it when Vibration is on. A win's announcement includes its streak bonus
- * (and counts it in the coins paid); a failure's includes the pending saver offer.
+ * and level chest (and counts both in the coins paid); a failure's includes the pending saver
+ * offer.
  */
 export function useResultAnnouncement({
   won,
@@ -33,8 +34,10 @@ export function useResultAnnouncement({
     }
     if (won !== null) {
       hasAnnouncedRef.current = true;
-      const paid = won.coins + (won.streakBonus?.coins ?? 0);
-      announceAfterCurrentSpeech(completedAnnouncement(won.stars, paid, won.streakBonus));
+      const paid = won.coins + (won.streakBonus?.coins ?? 0) + (won.chest?.coins ?? 0);
+      announceAfterCurrentSpeech(
+        completedAnnouncement(won.stars, paid, won.streakBonus, won.chest),
+      );
     } else if (failure !== null) {
       hasAnnouncedRef.current = true;
       announceAfterCurrentSpeech(failedAnnouncementWithOffer(failure.reason, offer));

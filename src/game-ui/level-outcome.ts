@@ -13,6 +13,7 @@ import {
   undoAccessibilityLabel,
   undoBadge,
 } from '@/game-ui/helper-bar-model';
+import { completedChestSuffix } from '@/game-ui/level-chest-model';
 import { getUndoCost } from '@/game-ui/session';
 import {
   completedStreakSuffix,
@@ -22,6 +23,7 @@ import {
 } from '@/game-ui/win-streak-model';
 import { type StarRating } from '@/player/types';
 import { getRemoteSettings } from '@/remote-settings';
+import { type LevelChest } from '@/rewards/level-chest';
 import { groupThousands } from '@/utils/format';
 import { MAX_LEVEL } from '@/utils/level';
 
@@ -123,18 +125,21 @@ export function stuckAddBottleOption(input: {
 }
 
 /**
- * "Level complete! 3 of 3 stars. You earned 10 coins.", without the coins on a replay. With a
- * streak bonus, `coins` is the total paid (the level reward plus the bonus) and the bonus follows:
- * "... You earned 75 coins. Win streak 5: 50 bonus coins."
+ * "Level complete! 3 of 3 stars. You earned 10 coins.", without the coins on a replay. `coins` is
+ * the total paid: the level reward plus any streak bonus and level chest, which follow in that
+ * order: "... You earned 125 coins. Win streak 5: 50 bonus coins. Level chest: 50 coins."
  */
 export function completedAnnouncement(
   stars: StarRating,
   coins: number,
   streakBonus: StreakBonus | null = null,
+  chest: LevelChest | null = null,
 ): string {
   const result = `Level complete! ${starsAccessibilityLabel(stars)}.`;
   const withCoins = coins > 0 ? `${result} ${rewardAccessibilityLabel(coins)}.` : result;
-  return streakBonus === null ? withCoins : `${withCoins}${completedStreakSuffix(streakBonus)}`;
+  const withStreak =
+    streakBonus === null ? withCoins : `${withCoins}${completedStreakSuffix(streakBonus)}`;
+  return chest === null ? withStreak : `${withStreak}${completedChestSuffix(chest)}`;
 }
 
 /** "Time's up! Level failed. You lost 1 heart." for a timeout, without "Time's up!" otherwise. */

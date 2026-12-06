@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type Level } from '@/game';
 import { announceAfterCurrentSpeech } from '@/game-ui/accessibility';
@@ -14,13 +14,15 @@ import {
   stuckOptionHandlers,
   type WinResult,
 } from '@/game-ui/level-outcome-helpers';
+import { payLevelWin } from '@/game-ui/level-win';
 import { type GameHelpers } from '@/game-ui/use-game-helpers';
 import { type GameSession } from '@/game-ui/use-game-session';
+import { useLevelChestOutcome } from '@/game-ui/use-level-chest-outcome';
 import { useResultAnnouncement } from '@/game-ui/use-result-announcement';
 import { useWinStreakOutcome } from '@/game-ui/use-win-streak-outcome';
 import { type StreakSaverState } from '@/game-ui/win-streak-model';
 import { useMountValue } from '@/hooks/use-mount-value';
-import { addCoins, completeLevel, loseLife } from '@/player/actions';
+import { loseLife } from '@/player/actions';
 import { hasCompletedLevel } from '@/player/progress';
 import { getPlayerSnapshot } from '@/player/store';
 
@@ -74,10 +76,10 @@ export type LevelOutcome = {
 
 /**
  * True once COMPLETED! may show: `WIN_REVEAL_DELAY_MS` after the winning pour has landed, so the
- * sparkles play out. The same timer callback first reveals the win streak bonus (`revealWin`), so
- * the card and its streak line appear in the same render.
+ * sparkles play out. The same timer callback first reveals the win streak bonus and the level chest
+ * (`revealExtras`), so the card, its streak line and its chest appear in the same render.
  */
-function useWinReveal(isWinSettled: boolean, revealWin: () => void): boolean {
+function useWinReveal(isWinSettled: boolean, revealExtras: () => void): boolean {
   const [isWinRevealed, setIsWinRevealed] = useState(false);
 
   useEffect(() => {
@@ -85,21 +87,21 @@ function useWinReveal(isWinSettled: boolean, revealWin: () => void): boolean {
       return undefined;
     }
     const timeout = setTimeout(() => {
-      revealWin();
+      revealExtras();
       setIsWinRevealed(true);
     }, WIN_REVEAL_DELAY_MS);
     return () => clearTimeout(timeout);
-  }, [isWinSettled, revealWin]);
+  }, [isWinSettled, revealExtras]);
 
   return isWinRevealed;
 }
 
 /**
  * How the level ends, for one session instance: the outcome layer's content and reveal, the win
- * reward, the failure (one heart), the win streak and its saver, the hearts check before a retry,
- * and the handlers behind every result button. A win and a failure are mutually exclusive: the
- * first decided outcome stands, and a ref set before the store calls makes each of `addCoins`,
- * `completeLevel`, `recordStreakWin` and `loseLife` run at most once, whatever re-renders or
+ * reward and level chest, the failure (one heart), the win streak and its saver, the hearts check
+ * before a retry, and the handlers behind every result button. A win and a failure are mutually
+ * exclusive: the first decided outcome stands, and a ref set before the store calls makes each of
+ * `payLevelWin`, `recordStreakWin` and `loseLife` run at most once, whatever re-renders or
  * repeated effects happen. Effects only call store actions or start timers; state changes come
  * from timer callbacks and handlers. While the saver is offered, TRY AGAIN, Home and back decline
  * it before doing what they do.
@@ -133,10 +135,16 @@ export function useLevelOutcome({
   );
   const streak = useWinStreakOutcome({ isReplay: wasCompletedBefore });
   const { recordWin, revealWin, saver } = streak;
+  const { recordChest, revealChest, chest } = useLevelChestOutcome();
+  const revealExtras = useCallback(() => {
+    revealWin();
+    revealChest();
+  }, [revealChest, revealWin]);
   const winCoins = getWinCoins(level, wasCompletedBefore);
+  const stars = getStarRating(helperUses);
   const won: WinResult | null =
     isWon && failure === null
-      ? { stars: getStarRating(helperUses), coins: winCoins, streakBonus: streak.streakBonus }
+      ? { stars, coins: winCoins, streakBonus: streak.streakBonus, chest }
       : null;
   const content = pickContent({
     showOutOfHearts,
@@ -156,13 +164,12 @@ export function useLevelOutcome({
       return;
     }
     decidedRef.current = 'won';
-    if (winCoins > 0) {
-      addCoins(winCoins);
-    }
-    recordWin(completeLevel(level.level, getStarRating(helperUses)));
-  }, [helperUses, isWon, level, recordWin, winCoins]);
+    const result = payLevelWin({ level: level.level, stars, winCoins });
+    recordChest(result.chest);
+    recordWin(result.accepted);
+  }, [isWon, level, recordChest, recordWin, stars, winCoins]);
 
-  const isWinRevealed = useWinReveal(isWon && isPourDone, revealWin);
+  const isWinRevealed = useWinReveal(isWon && isPourDone, revealExtras);
 
   function fail(reason: FailReason) {
     if (decidedRef.current !== null || isWon) {

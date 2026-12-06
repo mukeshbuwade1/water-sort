@@ -194,6 +194,24 @@ export const GlossColors = {
 } as const;
 
 /**
+ * The level chests on COMPLETED! and Home: the violet level chest's and the gold big chest's body
+ * and lid gradients (top, bottom) with the edge drawn under them, the dark inside seen when the lid
+ * lifts, the glow behind an opened chest (opaque: its strength is set as stop opacity), and the big
+ * chest's pink gem (top, bottom).
+ */
+export const LevelChestColors = {
+  violet: {
+    top: BadgeColors.violet.top,
+    bottom: BadgeColors.violet.bottom,
+    edge: BadgeColors.violet.edge,
+  },
+  gold: { top: GlassColors.stopperTop, bottom: CoinColors.dark, edge: CoinColors.edge },
+  inside: GameColors.ink,
+  glow: GlassColors.sparkle,
+  gem: { top: BadgeColors.pink.top, bottom: BadgeColors.pink.bottom },
+} as const;
+
+/**
  * Liquid colours for the puzzle board. The array index is the game engine's `ColourId`, and the
  * order is part of the contract: a level with k colours uses entries 0 to k - 1.
  *

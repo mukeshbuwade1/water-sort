@@ -5,15 +5,21 @@ import { type GameSession } from '@/game-ui/use-game-session';
 import { type StreakBonus } from '@/game-ui/win-streak-model';
 import { getPlayerSnapshot } from '@/player/store';
 import { type StarRating } from '@/player/types';
+import { type LevelChest } from '@/rewards/level-chest';
 
 /** What the outcome layer shows, in priority order. */
 export type OutcomeContent = 'outOfHearts' | 'failed' | 'completed' | 'stuck';
 
 /**
- * A win: its stars, the level reward it paid (0 on a replay), and the win streak bonus it paid on
- * top, or null when it paid none.
+ * A win: its stars, the level reward it paid (0 on a replay), the win streak bonus it paid on top
+ * (null for none), and the level chest it paid (null unless this win paid one).
  */
-export type WinResult = { stars: StarRating; coins: number; streakBonus: StreakBonus | null };
+export type WinResult = {
+  stars: StarRating;
+  coins: number;
+  streakBonus: StreakBonus | null;
+  chest: LevelChest | null;
+};
 
 /** The decided failure: why the attempt failed. */
 export type Failure = { reason: FailReason };
