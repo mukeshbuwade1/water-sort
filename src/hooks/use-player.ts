@@ -42,6 +42,10 @@ function selectRewards(data: PlayerData): Readonly<PlayerRewards> {
   return data.rewards;
 }
 
+function selectWinStreak(data: PlayerData): number {
+  return data.rewards.winStreak;
+}
+
 export function useCoins(): number {
   return usePlayer(selectCoins);
 }
@@ -69,6 +73,11 @@ export function useNoAds(): boolean {
 /** The stored reward progress; it is replaced only when a reward action commits a change. */
 export function useRewards(): Readonly<PlayerRewards> {
   return usePlayer(selectRewards);
+}
+
+/** The current win streak: first-time level wins in a row, 0 when there is none. */
+export function useWinStreak(): number {
+  return usePlayer(selectWinStreak);
 }
 
 /** The stored settings object; it is replaced only when a setting changes. */

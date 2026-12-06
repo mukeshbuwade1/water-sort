@@ -4,6 +4,7 @@ import {
   completedAnnouncement,
   continueAccessibilityLabel,
   failedAnnouncement,
+  failedAnnouncementWithOffer,
   getLevelReward,
   getStarRating,
   getWinCoins,
@@ -154,6 +155,15 @@ describe('level outcome strings (Table A)', () => {
     [completedAnnouncement(2, 0), 'Level complete! 2 of 3 stars.'],
     [failedAnnouncement('timeout'), "Time's up! Level failed. You lost 1 heart."],
     [failedAnnouncement('gaveUp'), 'Level failed. You lost 1 heart.'],
+    [
+      completedAnnouncement(3, 75, { winStreak: 5, coins: 50 }),
+      'Level complete! 3 of 3 stars. You earned 75 coins. Win streak 5: 50 bonus coins.',
+    ],
+    [
+      failedAnnouncementWithOffer('timeout', { streak: 5, costCoins: 60 }),
+      "Time's up! Level failed. You lost 1 heart. Keep your 5 win streak for 60 coins?",
+    ],
+    [failedAnnouncementWithOffer('gaveUp', null), 'Level failed. You lost 1 heart.'],
     [starsAccessibilityLabel(2), '2 of 3 stars'],
     [rewardAccessibilityLabel(25), 'You earned 25 coins'],
   ])('%s', (actual, expected) => {

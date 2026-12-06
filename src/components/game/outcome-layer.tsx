@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -40,10 +41,13 @@ function useShown(content: OutcomeContent | null, isRevealed: boolean): Shown | 
  * becomes visible in the render in which the level is won or stuck, blocking touches at once, and
  * reveals its content (with the dimmed backdrop) once the last pour has landed, after the sparkles
  * for a win. Moving between contents swaps only the children, never closing the Modal. Android back
- * and Escape follow the content (`outcome.requestClose`).
+ * and Escape follow the content (`outcome.requestClose`). A Modal draws above every screen, so it
+ * shows only while the game screen is focused: it hides while the Shop (GET COINS) is pushed over
+ * the level, and shows again, remounting its children, when the player comes back.
  */
 export function OutcomeLayer({ outcome, session, reduceMotion }: OutcomeLayerProps) {
   const shown = useShown(outcome.content, outcome.isRevealed);
+  const isFocused = useIsFocused();
 
   return (
     <Modal
@@ -51,7 +55,7 @@ export function OutcomeLayer({ outcome, session, reduceMotion }: OutcomeLayerPro
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      visible={outcome.content !== null}
+      visible={outcome.content !== null && isFocused}
       onRequestClose={outcome.requestClose}>
       {shown === null ? null : (
         <OutcomeStage
@@ -133,9 +137,12 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
       return outcome.failReason === null ? null : (
         <FailedOverlay
           reason={outcome.failReason}
+          saver={outcome.saver}
           reduceMotion={reduceMotion}
           onHome={outcome.goHome}
           onTryAgain={outcome.tryAgain}
+          onKeepStreak={outcome.keepStreak}
+          onGetCoins={outcome.getCoins}
           onShown={outcome.onResultShown}
         />
       );
@@ -145,6 +152,7 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
           level={session.level.level}
           stars={outcome.won.stars}
           coins={outcome.won.coins}
+          streakBonus={outcome.won.streakBonus}
           reduceMotion={reduceMotion}
           onContinue={outcome.continueToNext}
           onShown={outcome.onResultShown}

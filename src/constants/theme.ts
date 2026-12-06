@@ -128,6 +128,18 @@ export const ChestColors = {
   edge: '#5A2C0E',
 } as const;
 
+/**
+ * The win streak's candy flame: the outer flame's gradient (top, bottom), the darker edge drawn
+ * under it, and the inner flame's gradient (top, bottom).
+ */
+export const FlameColors = {
+  outerTop: '#FFB23E',
+  outerBottom: '#F2552C',
+  edge: '#A3321A',
+  innerTop: '#FFF6B0',
+  innerBottom: '#FFC83D',
+} as const;
+
 /** The candy heart: top and bottom of its gradient and the edge drawn under it. */
 export const HeartColors = {
   top: '#FF8A7E',
