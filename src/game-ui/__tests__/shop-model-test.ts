@@ -1,3 +1,4 @@
+import { COIN_PACK_IDS } from '@/constants/shop';
 import {
   coinPackViews,
   noAdsView,
@@ -203,6 +204,13 @@ describe('the store note (Table S)', () => {
     ['ready with every price', READY, null],
   ] as const)('is right when %p', (_case, shopState, text) => {
     expect(storeNoteText(shopState)).toBe(text);
+  });
+
+  it('ignores a missing price for a product the Shop does not offer', () => {
+    const { no_ads: _noAds, ...coinPrices } = PRICES;
+    const shopState = state({ prices: coinPrices });
+    expect(storeNoteText(shopState)).not.toBeNull();
+    expect(storeNoteText(shopState, COIN_PACK_IDS)).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@ import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { ADS_ENABLED } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { PlayerCoinCounter } from '@/components/player/player-coin-counter';
 import { CoinPackCard } from '@/components/shop/coin-pack-card';
@@ -12,7 +13,7 @@ import { ShopNoticePanel } from '@/components/shop/shop-notice-panel';
 import { StoreNote } from '@/components/shop/store-note';
 import { GameText } from '@/components/ui/game-text';
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { NO_ADS_PRODUCT_ID } from '@/constants/shop';
+import { COIN_PACK_IDS, NO_ADS_PRODUCT_ID, SHOP_PRODUCT_IDS } from '@/constants/shop';
 import { Layout, Spacing } from '@/constants/theme';
 import {
   coinPackViews,
@@ -34,6 +35,8 @@ import {
 } from '@/shop';
 
 const TITLE_MIN_FONT_SCALE = 0.6;
+/** No Ads is sold only in builds that show ads; without them there is nothing to remove. */
+const OFFERED_PRODUCTS = ADS_ENABLED ? SHOP_PRODUCT_IDS : COIN_PACK_IDS;
 const CARDS_PER_ROW = 2;
 
 /** The coin cards in rows of two, in order. */
@@ -47,7 +50,8 @@ function toRows(views: readonly CoinPackView[]): CoinPackView[][] {
 
 /**
  * The Shop tab: the title and balance, then FREE COINS (a rewarded video), the store note (when
- * items are unavailable), the coin packs, No Ads and RESTORE PURCHASES in a scroll view. The store connects on the first focus and
+ * items are unavailable), the coin packs, No Ads (only in builds with ads) and RESTORE PURCHASES
+ * in a scroll view. The store connects on the first focus and
  * stays connected while the tab stays mounted. The tab bar pads for the bottom safe area, so the
  * column does not.
  */
@@ -67,7 +71,7 @@ export default function ShopScreen() {
 
   useEffect(() => () => closeShop(), []);
 
-  const note = storeNoteText(state);
+  const note = storeNoteText(state, OFFERED_PRODUCTS);
   const noAdsCard = noAdsView(state, noAds);
   const restore = restoreButtonView(state);
 
@@ -98,7 +102,9 @@ export default function ShopScreen() {
               </View>
             ))}
           </View>
-          <NoAdsCard view={noAdsCard} onBuy={() => buyProduct(NO_ADS_PRODUCT_ID)} />
+          {ADS_ENABLED ? (
+            <NoAdsCard view={noAdsCard} onBuy={() => buyProduct(NO_ADS_PRODUCT_ID)} />
+          ) : null}
           <RestoreLink view={restore} onPress={restoreShopPurchases} />
         </ScrollView>
       </View>

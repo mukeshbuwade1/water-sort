@@ -50,7 +50,12 @@ export type NativeMobileAds = {
 };
 
 /** Why ads are off for the session: Expo Go, not Android, or loading the package failed. */
-export type MobileAdsUnavailableReason = 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
+/**
+ * Why there is no ads adapter: switched off for this build (`disabled`, see `areAdsEnabled`), Expo
+ * Go, not Android, or the package failed to load.
+ */
+export type MobileAdsUnavailableReason =
+  'disabled' | 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
 
 export type MobileAdsLoad =
   { native: NativeMobileAds; reason: null } | { native: null; reason: MobileAdsUnavailableReason };

@@ -12,7 +12,7 @@ import { type MobileAdsLoad, type NativeConsentInfo } from '@/ads/types';
 import { ADS_WARNINGS } from '@/ads/warnings';
 
 const AD1 =
-  'Ads are off in this build (Expo Go, not Android, or the ads module failed to load), so the game shows no ads.';
+  'Ads are off in this build (switched off with EXPO_PUBLIC_ADS_ENABLED, Expo Go, not Android, or the ads module failed to load), so the game shows no ads.';
 const AD2 =
   'Ad consent could not be gathered; using the consent saved by an earlier session, if any.';
 const AD3 = 'The Mobile Ads SDK could not start, so the game shows no ads this session.';

@@ -175,10 +175,18 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 
 ## 5. AdMob
 
-The game shows a banner on the game screen, paced interstitials after COMPLETED! and two rewarded offers (x2 COINS and FREE HEART), on Android only. Until the steps below are done, development builds use Google's test ads and the sample app ID (`ca-app-pub-3940256099942544~3347511713`).
+The game shows a banner on the game screen, paced interstitials after COMPLETED! and three rewarded offers (x2 COINS, FREE HEART and the Shop's FREE COINS, all from one rewarded ad unit), on Android only. Until the steps below are done, development builds use Google's test ads and the sample app ID (`ca-app-pub-3940256099942544~3347511713`).
+
+**First release: no ads.** The AdMob account is still being verified, so the first release ships with ads switched off. Leave `EXPO_PUBLIC_ADS_ENABLED` unset (and the AdMob IDs empty) in EAS. The app then never starts the Mobile Ads SDK: no consent form and no ad requests. It hides x2 COINS, FREE HEART, FREE COINS and the NO ADS offer on Home, and the Shop doesn't sell No Ads. The package stays in the app, with Google's sample app ID in the manifest, but it is never started. For this release in Play Console:
+
+- App content, Ads: "No, my app does not contain ads".
+- In-app products: don't create or activate `no_ads` yet. The Shop sells only the four coin packs.
+- Data safety: leave out the Google Mobile Ads entries (step 11). Firebase Analytics still uses the Advertising ID, so keep that declaration.
+
+To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_ENABLED` to `true` and the IDs in EAS, rebuild with a higher version code, and update the Play Console answers above.
 
 1. [ ] Create the AdMob account with the Google account that owns the Play Console developer account.
-2. [ ] Add the Android app in AdMob. Until the Play listing exists, add it as unpublished, and link it to the Play app later. Copy the app ID (`ca-app-pub-…~…`).
+2. [ ] Add the Android app in AdMob. To "Is the app listed on a supported app store?" answer **No** while the app is only on internal or closed testing: AdMob links only publicly available Play apps. Use the store name, Water Sort: Liquid Color. Copy the app ID (`ca-app-pub-…~…`). Until the app is public, linked and reviewed (status Requires review, then Getting ready, then Ready), real ads serve little or not at all, so testers mostly see no ads; register test devices (step 5) to see test ads with the real unit IDs.
 3. [ ] Set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` to that ID as an EAS environment variable (https://docs.expo.dev/eas/environment-variables/) for the preview and production environments, and in `.env.local` for local release builds:
 
    ```sh

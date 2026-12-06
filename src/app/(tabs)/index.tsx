@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ADS_ENABLED } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { AccountConfirmPanel } from '@/components/account/account-confirm-panel';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
@@ -106,8 +107,8 @@ export default function HomeScreen() {
           onSettings={() => openPanel('settings')}
         />
 
-        {/* The NO ADS offer leads to the Shop; once No Ads is owned there is nothing to offer. */}
-        {noAds ? null : (
+        {/* The NO ADS offer leads to the Shop; without ads, or once No Ads is owned, it is hidden. */}
+        {noAds || !ADS_ENABLED ? null : (
           <View style={styles.offerRow}>
             <RoundIconButton
               size="lg"

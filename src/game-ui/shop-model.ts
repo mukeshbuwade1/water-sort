@@ -157,13 +157,19 @@ export function noAdsView(state: ShopState, noAds: boolean): NoAdsView {
   };
 }
 
-/** Table S: the note above the grid, or null for none. */
-export function storeNoteText(state: ShopState): string | null {
+/**
+ * Table S: the note above the grid, or null for none. Only the `offered` products count, so a
+ * product the Shop does not show (No Ads in a build without ads) never makes the store look broken.
+ */
+export function storeNoteText(
+  state: ShopState,
+  offered: readonly ShopProductId[] = SHOP_PRODUCT_IDS,
+): string | null {
   if (state.connection === 'unavailable') {
     return state.unavailableReason === 'unsupported' ? UNSUPPORTED_NOTE : STORE_ERROR_NOTE;
   }
   if (state.connection === 'ready') {
-    const isAnyPriceMissing = SHOP_PRODUCT_IDS.some((id) => state.prices[id] === undefined);
+    const isAnyPriceMissing = offered.some((id) => state.prices[id] === undefined);
     return isAnyPriceMissing ? STORE_ERROR_NOTE : null;
   }
   return null;

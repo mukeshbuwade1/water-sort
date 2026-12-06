@@ -4,9 +4,12 @@
  * error object or a raw error message. Load failures and no-fill are routine and never warned.
  */
 export const ADS_WARNINGS = {
-  /** AD1: the ads module is unavailable; detail: `expoGo`, `unsupportedPlatform` or `loadFailed`. */
+  /**
+   * AD1: the ads module is unavailable; detail: `disabled`, `expoGo`, `unsupportedPlatform` or
+   * `loadFailed`.
+   */
   unavailable:
-    'Ads are off in this build (Expo Go, not Android, or the ads module failed to load), so the game shows no ads.',
+    'Ads are off in this build (switched off with EXPO_PUBLIC_ADS_ENABLED, Expo Go, not Android, or the ads module failed to load), so the game shows no ads.',
   /** AD2: `gatherConsent` rejected; detail: the error code, or `unknown`. */
   consentFailed:
     'Ad consent could not be gathered; using the consent saved by an earlier session, if any.',
