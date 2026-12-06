@@ -54,9 +54,13 @@ function typeChecks() {
   logEvent('streak_lost', {});
   // @ts-expect-error cost must be a number, not a string
   logEvent('streak_saved', { streak: 5, cost: '60' });
+  // @ts-expect-error missing parameter: level_chest_opened needs the hearts
+  logEvent('level_chest_opened', { level: 10, coins: 50 });
+  // @ts-expect-error level must be a number, not a string
+  logEvent('level_chest_opened', { level: '10', coins: 50, hearts: 0 });
 }
 
-/** All 28 events and every screen, called validly. */
+/** All 29 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -95,6 +99,8 @@ function validCalls() {
   logEvent('streak_bonus', { streak: 5, coins: 50 });
   logEvent('streak_saved', { streak: 5, cost: 60 });
   logEvent('streak_lost', { streak: 2 });
+  logEvent('level_chest_opened', { level: 10, coins: 50, hearts: 0 });
+  logEvent('level_chest_opened', { level: 50, coins: 200, hearts: 5 });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');

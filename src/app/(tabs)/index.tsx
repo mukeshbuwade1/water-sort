@@ -10,6 +10,7 @@ import { DailyRewardPanel } from '@/components/daily-reward/daily-reward-panel';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
 import { HomeOfferRow } from '@/components/home/home-offer-row';
 import { HomeTopBar } from '@/components/home/home-top-bar';
+import { NextChestHint } from '@/components/home/next-chest-hint';
 import { PlayCta } from '@/components/home/play-cta';
 import { ProfilePanel } from '@/components/profile/profile-panel';
 import { SettingsPanel } from '@/components/settings/settings-panel';
@@ -157,6 +158,8 @@ export default function HomeScreen() {
         <View style={styles.playSlot}>
           <PlayCta label="PLAY" accessibilityLabel={`Play level ${currentLevel}`} onPress={play} />
         </View>
+
+        <NextChestHint maxWidth={PLAY_MAX_WIDTH} />
       </View>
 
       <ProfilePanel

@@ -153,6 +153,7 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
           stars={outcome.won.stars}
           coins={outcome.won.coins}
           streakBonus={outcome.won.streakBonus}
+          chest={outcome.won.chest}
           reduceMotion={reduceMotion}
           onContinue={outcome.continueToNext}
           onShown={outcome.onResultShown}
