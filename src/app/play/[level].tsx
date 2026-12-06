@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Spacing } from '@/constants/theme';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { requestOutOfHeartsPanel } from '@/game-ui/out-of-hearts-request';
+import { continueAfter, goHome, openCoinShop } from '@/game-ui/play-navigation';
 import { useMountValue } from '@/hooks/use-mount-value';
 import { useCurrentLevel } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
@@ -26,29 +27,7 @@ import {
   type SignInPromptAnswer,
   takeBetweenLevelPrompt,
 } from '@/prompts';
-import { MAX_LEVEL, parseLevelParam } from '@/utils/level';
-
-/** Goes back to the Home tab, removing this screen from history instead of stacking a new Home. */
-function goHome() {
-  router.dismissTo('/');
-}
-
-/** Opens the Shop over the level, which stays mounted underneath; Back returns to it. */
-function openCoinShop() {
-  router.push('/coin-shop');
-}
-
-/**
- * Opens the next level in place of this one, so history stays `[(tabs), play]` and back goes Home.
- * The last level goes Home instead.
- */
-function continueAfter(level: number) {
-  if (level >= MAX_LEVEL) {
-    goHome();
-    return;
-  }
-  router.replace({ pathname: '/play/[level]', params: { level: String(level + 1) } });
-}
+import { parseLevelParam } from '@/utils/level';
 
 export default function PlayScreen() {
   const params = useLocalSearchParams<'/play/[level]'>();
@@ -73,13 +52,15 @@ export default function PlayScreen() {
  * a cold deep link is checked against the stored progress and hearts too.
  */
 function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
+  const router = useRouter();
+
   useFocusEffect(
     useCallback(() => {
       if (outOfHearts) {
         requestOutOfHeartsPanel();
       }
-      goHome();
-    }, [outOfHearts]),
+      goHome(router);
+    }, [outOfHearts, router]),
   );
 
   return <ScreenBackground />;
@@ -94,6 +75,7 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
  * level opens once it is finished.
  */
 function LevelScreen({ level }: { level: number }) {
+  const router = useRouter();
   const banner = useGameBanner();
   const padding = useScreenPadding({ bottomInset: banner === null });
   const isMountedRef = useRef(true);
@@ -115,7 +97,7 @@ function LevelScreen({ level }: { level: number }) {
       return;
     }
     hasContinuedRef.current = true;
-    continueAfter(level);
+    continueAfter(router, level);
   }
 
   function onContinue() {
@@ -154,9 +136,9 @@ function LevelScreen({ level }: { level: number }) {
         <LevelBoard
           key={level}
           level={level}
-          onHome={goHome}
+          onHome={() => goHome(router)}
           onContinue={onContinue}
-          onGetCoins={openCoinShop}
+          onGetCoins={() => openCoinShop(router)}
         />
       </View>
       {banner === null ? null : <GameBanner banner={banner} />}

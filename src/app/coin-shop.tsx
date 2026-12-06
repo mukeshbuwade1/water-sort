@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useScreenView } from '@/analytics';
@@ -22,6 +22,7 @@ const TITLE_MIN_FONT_SCALE = 0.6;
  * pads for the bottom safe area itself.
  */
 export default function CoinShopScreen() {
+  const router = useRouter();
   const { width } = useWindowDimensions();
   const padding = useScreenPadding({ bottomInset: true });
   // Back acts once, so a double tap cannot also leave the level underneath.
