@@ -46,9 +46,13 @@ function typeChecks() {
   logEvent('rate_prompt_result', { result: 'dismissed' });
   // @ts-expect-error level must be a number
   logEvent('sign_in_prompt_shown', { level: '5' });
+  // @ts-expect-error missing parameter: daily_reward_claimed needs the coins
+  logEvent('daily_reward_claimed', { day: 4 });
+  // @ts-expect-error day must be a number, not a string
+  logEvent('daily_reward_shown', { day: '4' });
 }
 
-/** All 23 events and every screen, called validly. */
+/** All 25 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -82,6 +86,8 @@ function validCalls() {
   logEvent('rate_prompt_result', { result: 'rate' });
   logEvent('rate_prompt_result', { result: 'later' });
   logEvent('play_store_opened', { placement: 'settings' });
+  logEvent('daily_reward_shown', { day: 1 });
+  logEvent('daily_reward_claimed', { day: 7, coins: 150 });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');

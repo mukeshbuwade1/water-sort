@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { getAdsState, subscribeAds } from '@/ads/ads';
 import { rewardedStatusIn } from '@/ads/ads-store';
+import { getIsGatheringConsent, subscribeConsentGathering } from '@/ads/consent-gathering';
 import { type FullScreenStatus } from '@/ads/types';
 
 function selectIsFullScreenAdShowing(): boolean {
@@ -39,5 +40,17 @@ export function useIsPrivacyOptionsRequired(): boolean {
     subscribeAds,
     selectIsPrivacyOptionsRequired,
     selectIsPrivacyOptionsRequired,
+  );
+}
+
+/**
+ * True while this session's ads consent is being gathered (Google's UMP form may be on screen), so
+ * Home's own pop-ups wait. With ads off it is never true.
+ */
+export function useIsGatheringAdsConsent(): boolean {
+  return useSyncExternalStore(
+    subscribeConsentGathering,
+    getIsGatheringConsent,
+    getIsGatheringConsent,
   );
 }

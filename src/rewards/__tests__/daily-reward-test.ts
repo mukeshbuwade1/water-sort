@@ -2,6 +2,7 @@ import { DEFAULT_REWARDS, type PlayerRewards } from '@/player/rewards';
 import { DEFAULT_REMOTE_SETTINGS } from '@/remote-settings/definitions';
 import {
   applyDailyClaim,
+  canClaimDailyReward,
   type DailyRewardSettings,
   getDailyRewardStatus,
 } from '@/rewards/daily-reward';
@@ -146,5 +147,22 @@ describe('applyDailyClaim', () => {
 
   it.each(['2026-02-30', '', '1970-01-01'])('gives null for the invalid today %p', (today) => {
     expect(applyDailyClaim(rewards(2, '2026-12-05'), today, SETTINGS)).toBeNull();
+  });
+});
+
+describe('canClaimDailyReward (daily reward calendar AC-1)', () => {
+  it.each(TABLE_D_CASES)(
+    '$row: day $dailyNextDay, last claim $lastClaim, today $today: $canClaim, as getDailyRewardStatus',
+    ({ dailyNextDay, lastClaim, today, canClaim }) => {
+      const state = rewards(dailyNextDay, lastClaim);
+      expect(canClaimDailyReward(state, today)).toBe(canClaim);
+      expect(canClaimDailyReward(state, today)).toBe(
+        getDailyRewardStatus(state, today, SETTINGS).canClaim,
+      );
+    },
+  );
+
+  it('ignores the amounts: a stored day outside the track can still be claimed', () => {
+    expect(canClaimDailyReward(rewards(9, '2026-12-05'), '2026-12-06')).toBe(true);
   });
 });

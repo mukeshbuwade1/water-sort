@@ -15,6 +15,7 @@ export {
 export { type FullScreenStatus, type RewardedPlacement, type RewardedRequest } from '@/ads/types';
 export {
   useIsFullScreenAdShowing,
+  useIsGatheringAdsConsent,
   useIsPrivacyOptionsRequired,
   useRewardedStatus,
 } from '@/ads/use-ads';

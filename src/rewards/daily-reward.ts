@@ -46,6 +46,18 @@ function claimableDayIndex(
 }
 
 /**
+ * Whether the daily reward can be claimed on `today` (a device-local `YYYY-MM-DD` date). It needs no
+ * settings, so the Home dot and the auto-open can ask without reading remote settings. Always the
+ * same as `getDailyRewardStatus(rewards, today, settings).canClaim`.
+ */
+export function canClaimDailyReward(
+  rewards: Pick<PlayerRewards, 'dailyNextDay' | 'dailyLastClaimDate'>,
+  today: string,
+): boolean {
+  return claimableDayIndex(rewards, today) !== null;
+}
+
+/**
  * Whether the daily reward can be claimed on `today` (a device-local `YYYY-MM-DD` date), which day
  * it is and what it pays. When it cannot be claimed, `dayIndex` is the stored next day. An invalid
  * or pre-2000 `today` never claims.

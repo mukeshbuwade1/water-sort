@@ -54,6 +54,15 @@ const PHONE: readonly GlyphPart[] = [
   { d: 'M4 9v6M20 9v6' },
 ];
 const PLUS: readonly GlyphPart[] = [{ d: 'M12 5v14M5 12h14' }];
+const CALENDAR_STAR: readonly GlyphPart[] = [
+  { d: 'M6 5.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z' },
+  { d: 'M8.5 3.5v4M15.5 3.5v4' },
+  { d: 'M4 9.5h16' },
+  {
+    d: 'M12 12.3l.73 1.99 2.12.08-1.66 1.32.57 2.04L12 16.55l-1.76 1.18.57-2.04-1.66-1.32 2.12-.08z',
+    solid: true,
+  },
+];
 
 /**
  * The Candy Glass glyphs: rounded strokes in one weight, drawn in place of these icon-font names.
@@ -114,6 +123,8 @@ const CANDY_GLYPHS: Partial<Record<IconName, readonly GlyphPart[]>> = {
   'close-thick': [{ d: 'M6.5 6.5l11 11M17.5 6.5l-11 11' }],
   plus: PLUS,
   'plus-thick': PLUS,
+  'calendar-star': CALENDAR_STAR,
+  'check-bold': [{ d: 'M5.5 12.5l4.2 4.2 8.8-9.4' }],
 };
 
 /** Whether `name` is drawn with a Candy Glass glyph rather than the icon font. */

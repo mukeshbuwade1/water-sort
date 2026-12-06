@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { type PlayerRewards } from '@/player/rewards';
 import { getIsPlayerReady, getPlayerSnapshot, subscribePlayer } from '@/player/store';
 import { type PlayerData, type PlayerSettings, type StarRating } from '@/player/types';
 
@@ -37,6 +38,10 @@ function selectBestStars(data: PlayerData): Readonly<Record<string, StarRating>>
   return data.bestStars;
 }
 
+function selectRewards(data: PlayerData): Readonly<PlayerRewards> {
+  return data.rewards;
+}
+
 export function useCoins(): number {
   return usePlayer(selectCoins);
 }
@@ -59,6 +64,11 @@ export function useBestStars(): Readonly<Record<string, StarRating>> {
 /** True once the player has No Ads: no banner and no interstitials (rewarded offers stay). */
 export function useNoAds(): boolean {
   return usePlayer(selectNoAds);
+}
+
+/** The stored reward progress; it is replaced only when a reward action commits a change. */
+export function useRewards(): Readonly<PlayerRewards> {
+  return usePlayer(selectRewards);
 }
 
 /** The stored settings object; it is replaced only when a setting changes. */
