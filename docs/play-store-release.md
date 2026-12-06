@@ -2,22 +2,37 @@
 
 Every task between today and a live Play Store listing, in order. **You** marks tasks that need your accounts or a decision. **Claude** marks code, builds, the website and text. Each phase needs the phases before it unless it says otherwise. [docs/launch-todo.md](launch-todo.md) has the details behind many steps, and section numbers like "launch-todo §6" point there.
 
-Status as of 2026-12-04 (updated after Phase 2). Play facts were checked against Google's help pages on 2026-12-01 (see Sources).
+Status checked on 2026-12-05 (repo, website, EAS and Firebase CLI). Steps in your own consoles (Play, AdMob, Google Cloud) and in your other Expo account can't be seen from here, so tick them yourself. You reported the Google sign-in consent screen done on 2026-12-04. On 2026-12-05 you reported the first build (from another Mac and Expo account), its internal testing upload, and the privacy policy and contact email in Play Console. Play facts were checked against Google's help pages on 2026-12-01 (see Sources).
 
 ## Where things stand
 
-| Area                                                                            | Status                                                                                      |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36        |
-| Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, committed and pushed (`e4150ef`); release build smoke-tested on Android 17            |
-| Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                        |
-| Store screenshots                                                               | Done: six phone screenshots in `store/play/screenshots/` (1080 x 2337), copies in Downloads |
-| Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)                     |
-| Firebase CLI login on this Mac                                                  | Not logged in here; only needed for future deploys such as `app-ads.txt`                    |
-| Website and Firestore rules                                                     | **Live** at https://water-sort-517af.web.app (all pages 200); rules live (cloud save works) |
-| EAS (Expo builds)                                                               | Project `@mukeshbuwade1/water-sort` created, Firebase config stored; no build yet           |
-| AdMob                                                                           | Not set up; the app has no real ad IDs                                                      |
-| Play Console app                                                                | Not created (as far as this repo knows)                                                     |
+| Area                                                                            | Status                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36                                                                                                                  |
+| Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, committed and pushed (`e4150ef`); release build smoke-tested on Android 17                                                                                                                      |
+| Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                                                                                                                                  |
+| Store screenshots                                                               | Done: six phone screenshots in `store/play/screenshots/` (1080 x 2337), copies in Downloads                                                                                                           |
+| Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)                                                                                                                               |
+| Google sign-in consent screen                                                   | Done (you, 2026-12-04): published, so any Google account can sign in                                                                                                                                  |
+| Firebase CLI login                                                              | Logged in on your other Mac (you, 2026-12-05); deploy website changes from there                                                                                                                      |
+| Website and Firestore rules                                                     | **Live** at https://water-sort-517af.web.app (all pages 200); rules live (cloud save works)                                                                                                           |
+| EAS (Expo builds)                                                               | First production build made on another Mac with another Expo account (2026-12-05); its upload key and version counter are there. `@mukeshbuwade1/water-sort` has the Firebase variables but no builds |
+| AdMob                                                                           | Not in the first release: account under verification, so ads are switched off in code (launch-todo §5)                                                                                                |
+| Crashlytics and Mixpanel                                                        | In code on branch `ui-refresh-analytics`, not merged; Mixpanel has no token yet                                                                                                                       |
+| Play Console app                                                                | Created; first bundle uploaded to internal testing; privacy policy and contact email added (you, 2026-12-05)                                                                                          |
+
+## Next steps
+
+Do 1 to 4 next. The consent screen, the first build and its internal testing upload are done.
+
+1. **You: check the package name** in Play Console (Test and release, App bundle explorer). It must be `com.water.sort.game.puzzle`, the name Firebase and the code use. Play fixes the name with the first upload, so a different one means creating a new app.
+2. **You: copy both SHA-1s into Firebase** (Phase 5), then download the new `google-services.json` and give it to Claude (Phase 6, App integrity). Until then, Google sign-in fails in the app installed from Play.
+3. **You: move the upload key into `@mukeshbuwade1/water-sort`** (Phase 5), back it up, and tell Claude the uploaded version code. Every later bundle must be signed with that key, and Claude can only build from this Mac's account.
+4. **You: decisions** (Phase 1, about 15 minutes). Your developer account type and creation date, the 13+ audience, the five prices, the countries, and whether server purchase checks must come before launch. Send Claude the answers.
+5. **You: the rest of Phase 6**: the store listing (texts below; images in `store/play/`), category and website, every App content form, countries, testers, the five in-app products and license testers. Then send the release for review.
+6. **You, any time: AdMob** (Phase 3). Create the app, the three ad units, payment details and consent messages, and send the IDs. **Claude** then adds them to EAS and publishes `app-ads.txt`.
+7. **Claude**, after 2 and 3: the next production build, with the new `google-services.json`, a higher version code and, if ready, the AdMob IDs. **You** upload it to internal testing.
+8. **You**: test on a real phone from the internal testing link (Phase 7). Then do the closed test (Phase 8) or go to production (Phase 9).
 
 ## How long it takes
 
@@ -34,7 +49,7 @@ Status as of 2026-12-04 (updated after Phase 2). Play facts were checked against
 - [x] Publisher details for the website and listing: Mukesh Buwade, mukeshbuwade2017@gmail.com, India.
 - [x] Leaderboard at launch: hidden, since its players are made up.
 
-## Phase 2: Finish and commit the code (Claude, now)
+## Phase 2: Finish and commit the code (Claude, done)
 
 - [x] Full checks passed (typecheck, lint and 1,454 tests; one timing test only passed on a re-run, because the machine was busy). The launch fixes are committed and pushed (`e4150ef`).
 - [x] No "nearby devices" prompt in the release build on Android 17: `ACCESS_LOCAL_NETWORK` is granted automatically because the app targets API 36. Check again when the app moves to API 37.
@@ -48,22 +63,26 @@ Status as of 2026-12-04 (updated after Phase 2). Play facts were checked against
 
 ## Phase 3: Accounts and services (You; can run alongside Phase 2)
 
-- [ ] **Firebase CLI login** on this Mac, so Claude can deploy later website changes such as `app-ads.txt` (it opens a browser):
+- [x] **Firebase CLI login**: done on your other Mac (you, 2026-12-05). Run website deploys such as `app-ads.txt` there, or log in on this Mac too so Claude can deploy (it opens a browser):
 
   ```bash
   npx -y firebase-tools@14.27.0 login
   ```
 
-- [ ] **Google sign-in consent screen** (Google Cloud console, Google Auth Platform for project `water-sort-517af`):
-  - set the app name, support email, logo and privacy policy link;
-  - set the audience to **In production**. While it says "Testing", only listed test users can sign in with Google.
-- [ ] **AdMob** (launch-todo §5):
+- [x] **Google sign-in consent screen**, done by you on 2026-12-04 (Google Cloud console, Google Auth Platform: https://console.cloud.google.com/auth/overview?project=water-sort-517af):
+  - Branding: app name "Water Sort: Liquid Color", support and developer email `mukeshbuwade2017@gmail.com`, home page `https://water-sort-517af.web.app`, privacy `…/privacy`, terms `…/terms`. Authorized domains are `water-sort-517af.web.app` and `water-sort-517af.firebaseapp.com`. Leave the logo empty: adding one makes Google require brand verification first, which can take days.
+  - Data access: only `openid`, `userinfo.email` and `userinfo.profile` (non-sensitive, so no Google review).
+  - Audience: External, then **Publish app** so it says **In production**. While it says "Testing", only listed test users can sign in with Google.
+  - Clients: check the Android client (`com.water.sort.game.puzzle`) and the Web client. The Web client needs origin `https://water-sort-517af.web.app` and redirect `https://water-sort-517af.web.app/__/auth/handler`.
+- [ ] **AdMob**, for a later release (launch-todo §5). The first release ships without ads; in Play Console answer that the app has no ads and don't activate `no_ads`:
   - add the app as an unpublished Android app;
   - create one banner, one interstitial and one rewarded ad unit;
   - send Claude the app ID, the three unit IDs and your publisher ID (`pub-…`).
 - [ ] **AdMob payments**: add payment details, or the app stays at "Getting ready".
 - [ ] **AdMob consent messages** (Privacy & messaging): create and publish the European (GDPR) message, and the US state regulations message. The game shows Google's consent form, but AdMob only has a form to show once a message is published. Google requires a certified consent tool for ads in the EEA and UK.
 - [ ] **Play Console payments profile** (Settings, Payments profile). In-app products need it.
+- [ ] **Mixpanel** (launch-todo §3, Mixpanel): create the project (choose its data residency), set data retention to 24 months, and add the token to EAS. Builds without the token simply send nothing to Mixpanel.
+- [ ] **Crashlytics** (launch-todo §3, Crashlytics): open Crashlytics once in the Firebase console. It shows data after the first release build is launched.
 - [x] Expo account: logged in on this Mac as `mukeshbuwade1`.
 - [x] Firebase console setup: Android and Web apps, Anonymous and Google sign-in, Firestore in production mode, and the delete page's redirect on the Web OAuth client.
 
@@ -76,30 +95,29 @@ Status as of 2026-12-04 (updated after Phase 2). Play facts were checked against
   ```
 
 - [x] Every page answers 200 with the publisher details: `/`, `/privacy`, `/terms`, `/delete-account`, `/feedback`, `/report-bug`.
+- [ ] **You, on your other Mac**: deploy the privacy page update that names Crashlytics and Mixpanel (branch `ui-refresh-analytics`) before a build with them reaches testers.
 - [ ] Add `app-ads.txt` with the AdMob publisher ID and deploy it. It must sit at the root of the developer website named in the Play listing. Google hasn't confirmed that a `*.web.app` address counts, so connecting a custom domain to Firebase Hosting is safer (optional, about 1 hour plus DNS time).
 
-## Phase 5: The first Play build
+## Phase 5: The first Play build (done, from another Mac)
 
-- [ ] **Claude**: put the AdMob IDs into EAS for `production` and `preview` (commands in launch-todo §5, or ask Claude).
-- [ ] **You**: run the first production build. It asks to create the upload key; answer **Yes**:
-
-  ```bash
-  npx eas-cli@latest build --platform android --profile production
-  ```
-
-- [ ] **You**: back up the upload key from EAS (`npx eas-cli@latest credentials`, Android, production, download the keystore) and keep it somewhere safe outside the repo.
-- [ ] **Claude**: get the upload key's SHA-1 from EAS. You then add it to the Firebase Android app. The app signing key's SHA-1 follows in Phase 6.
+- [x] **You**: first production build, made on another Mac with another Expo account and uploaded to internal testing (2026-12-05). Its upload key and its version counter live in that account, not in `@mukeshbuwade1/water-sort`, which has no builds.
+- [ ] **You**: back up the upload key. On the other Mac, run `npx eas-cli@latest credentials -p android`, choose production, and download the credentials (`credentials.json` and the keystore). Keep them somewhere safe outside the repo. Losing the key means asking Google for an upload key reset, which takes days.
+- [ ] **You**: decide where later builds run. Every later bundle must be signed with the same upload key and have a higher version code.
+  - **Recommended: move the key into `@mukeshbuwade1/water-sort`**, the project this repo and its EAS variables point at, so Claude can build from this Mac. Bring the downloaded keystore to this Mac (outside the repo), run `npx eas-cli@latest credentials -p android`, choose production, then Keystore, Set up a new keystore, answer **No** to generating one, and give it the file, alias and passwords. Tell Claude the uploaded version code (Play Console, App bundle explorer); Claude sets the next one with `npx eas-cli@latest build:version:set -p android`.
+  - Or keep building from the other account. That project then needs the same EAS variables (the six `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and the `GOOGLE_SERVICES_JSON` file), and only you can start its builds.
+- [ ] **You**: copy both SHA-1 fingerprints into the Firebase Android app (Project settings, Your apps, Android, Add fingerprint). Play Console shows both under Test and release, App integrity, App signing: the upload key certificate and the app signing key certificate. Claude can't read the upload key from here, because it lives in the other account.
+- [ ] **Claude**, once AdMob exists: put the AdMob IDs into EAS for `production` and `preview` (commands in launch-todo §5). They go into the next build.
 
 ## Phase 6: Play Console setup (You, with texts from Claude)
 
-- [ ] **Create app**: "Water Sort: Liquid Color", default language English (United States), Game, Free. Accept the declarations.
+- [x] **Create app**: "Water Sort: Liquid Color", default language English (United States), Game, Free. Accept the declarations.
 - [ ] **Main store listing**:
   - app name, short and full description (drafts below);
   - app icon `store/play/app-icon-512.png` and feature graphic `store/play/feature-graphic-1024x500.png`;
   - the phone screenshots in `store/play/screenshots/`.
-- [ ] **Store settings**: category Game, Puzzle; contact email; website; privacy policy `https://water-sort-517af.web.app/privacy` (or your domain).
+- [ ] **Store settings**: category Game, Puzzle; website `https://water-sort-517af.web.app`. The contact email is done (2026-12-05).
 - [ ] **App content**, every form:
-  - Privacy policy: the URL above.
+  - Privacy policy: `https://water-sort-517af.web.app/privacy` (done 2026-12-05).
   - Ads: yes.
   - App access: all features work without special access (sign-in is optional).
   - Content rating: the IARC questionnaire. No violence, gambling or user-generated content; it has ads and digital purchases.
@@ -108,15 +126,16 @@ Status as of 2026-12-04 (updated after Phase 2). Play facts were checked against
   - Advertising ID: yes, for advertising and analytics.
   - Government apps, financial features, health, news: none apply. Complete each form Play shows.
 - [ ] **Countries and pricing**: the countries from Phase 1; the app is free.
-- [ ] **Internal testing**: create a release, upload the `.aab` from Phase 5 by hand (the first upload can't be automated), add release notes, add testers by email list, and roll out.
-- [ ] **App integrity**: copy the app signing key's SHA-1 into the Firebase Android app. Send Claude the new `google-services.json`; Claude updates it in EAS. Without this, Google sign-in fails in builds installed from Play.
+- [x] **Internal testing release**: the first `.aab` is uploaded by hand (2026-12-05).
+- [ ] **Internal testers**: if not done yet, add release notes and testers (an email list), and roll out.
+- [ ] **App integrity**: after adding both SHA-1s to Firebase (Phase 5), download the new `google-services.json` and give it to Claude; Claude updates it in EAS. Without this, Google sign-in fails in builds installed from Play.
 - [ ] **In-app products** (after the upload): create the five products with the exact IDs and your prices, and activate them (launch-todo §6).
 - [ ] **License testing**: add the testers' Google accounts, so purchases can be tested without real charges.
 - [ ] Send the release for review (Publishing overview).
 
 ## Phase 7: Internal testing (You and Claude)
 
-- [ ] **Claude**: make a new production build that has the AdMob IDs and the final `google-services.json`, if either changed after the first build. Upload it to internal testing.
+- [ ] **Claude**, once the upload key is in this account (Phase 5): make the next production build, with the final `google-services.json`, a higher version code and, if ready, the AdMob IDs. **You** upload it to internal testing. Test with this build rather than the first one: if the other account had no Firebase variables, sign-in and cloud save don't work in the first one.
 - [ ] **You**: on a real phone, install from the internal testing link and check:
   - play a few levels, with sound and music on (nobody has listened to the generated audio yet);
   - the consent form, the banner, an interstitial after level 6, and the rewarded ads;
