@@ -2,6 +2,7 @@ import { STARTING_COINS } from '@/player/coins';
 import { generateDisplayName } from '@/player/display-name';
 import { MAX_LIVES } from '@/player/lives';
 import { copyPrompts, DEFAULT_PROMPTS } from '@/player/prompts';
+import { copyRewards, DEFAULT_REWARDS } from '@/player/rewards';
 import { CURRENT_SCHEMA_VERSION, type PlayerData, type PlayerSettings } from '@/player/types';
 
 /** The level a new player starts on. */
@@ -28,6 +29,7 @@ export function createDefaultPlayerData(now: number, random: () => number): Play
     noAds: false,
     piggyCoins: 0,
     prompts: copyPrompts(DEFAULT_PROMPTS),
+    rewards: copyRewards(DEFAULT_REWARDS),
     createdAt: now,
     updatedAt: now,
   };

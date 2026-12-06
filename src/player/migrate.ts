@@ -10,12 +10,19 @@ import {
   type PlayerPrompts,
 } from '@/player/prompts';
 import {
+  DAILY_REWARD_DAYS,
+  DEFAULT_REWARDS,
+  MAX_WIN_STREAK,
+  type PlayerRewards,
+} from '@/player/rewards';
+import {
   CURRENT_SCHEMA_VERSION,
   type PlayerData,
   type PlayerSettings,
   type StarRating,
 } from '@/player/types';
 import { MAX_LEVEL, parseLevelParam } from '@/utils/level';
+import { isLocalDateString } from '@/utils/local-date';
 
 /**
  * - `current`: the stored JSON was already a clean, current document.
@@ -104,6 +111,35 @@ function readPrompts(value: unknown): PlayerPrompts {
   };
 }
 
+/**
+ * The reward progress field by field: each number is clamped like the other counts, an invalid date
+ * gives null, and `bestWinStreak` is raised to `winStreak` when lower. Anything invalid (or a missing
+ * `rewards`, as in schemas 1 and 2) takes the default; unknown keys are dropped.
+ */
+function readRewards(value: unknown): PlayerRewards {
+  const source = isPlainObject(value) ? value : EMPTY_OBJECT;
+  const date = source.dailyLastClaimDate;
+  const winStreak = readCount(source.winStreak, 0, MAX_WIN_STREAK, DEFAULT_REWARDS.winStreak);
+  const bestWinStreak = readCount(
+    source.bestWinStreak,
+    0,
+    MAX_WIN_STREAK,
+    DEFAULT_REWARDS.bestWinStreak,
+  );
+  return {
+    dailyNextDay: readCount(
+      source.dailyNextDay,
+      0,
+      DAILY_REWARD_DAYS - 1,
+      DEFAULT_REWARDS.dailyNextDay,
+    ),
+    dailyLastClaimDate: isLocalDateString(date) ? date : null,
+    winStreak,
+    bestWinStreak: Math.max(bestWinStreak, winStreak),
+    chestLevel: readCount(source.chestLevel, 0, MAX_LEVEL, DEFAULT_REWARDS.chestLevel),
+  };
+}
+
 /** Builds a valid document in canonical key order, keeping each valid field and dropping the rest. */
 function applyFieldRules(source: PlainObject, now: number, random: () => number): PlayerData {
   return {
@@ -118,6 +154,7 @@ function applyFieldRules(source: PlainObject, now: number, random: () => number)
     noAds: readBoolean(source.noAds, false),
     piggyCoins: readCount(source.piggyCoins, 0, MAX_COINS, 0),
     prompts: readPrompts(source.prompts),
+    rewards: readRewards(source.rewards),
     createdAt: readTimestamp(source.createdAt, now),
     updatedAt: readTimestamp(source.updatedAt, now),
   };

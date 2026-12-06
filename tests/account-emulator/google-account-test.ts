@@ -33,9 +33,9 @@ import {
 
 const getServices = setupAccountEmulators();
 
-/** The account's cloud copy: changed later than LOCAL, with its own pop-up counters. */
+/** The account's cloud copy: changed later than LOCAL, with its own pop-up counters and rewards. */
 const ACCOUNT_DOC: PlayerData = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   displayName: 'Account Name',
   coins: 900,
   currentLevel: 8,
@@ -52,6 +52,13 @@ const ACCOUNT_DOC: PlayerData = {
     rateShown: 1,
     rateDueWin: 28,
     rateDone: true,
+  },
+  rewards: {
+    dailyNextDay: 2,
+    dailyLastClaimDate: '2026-12-04',
+    winStreak: 1,
+    bestWinStreak: 8,
+    chestLevel: 0,
   },
   createdAt: 500,
   updatedAt: 6000,
@@ -72,6 +79,13 @@ const LOCAL: PlayerData = {
     rateShown: 0,
     rateDueWin: 15,
     rateDone: false,
+  },
+  rewards: {
+    dailyNextDay: 5,
+    dailyLastClaimDate: '2026-12-05',
+    winStreak: 3,
+    bestWinStreak: 3,
+    chestLevel: 0,
   },
   createdAt: 1000,
   updatedAt: 5000,
@@ -135,6 +149,15 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
       rateShown: 1,
       rateDueWin: 28,
       rateDone: true,
+    });
+    // M10: the account's copy is newer, so its daily pair and streak win; the best streak and the
+    // paid chest level take the larger value.
+    expect(local.rewards).toEqual({
+      dailyNextDay: 2,
+      dailyLastClaimDate: '2026-12-04',
+      winStreak: 1,
+      bestWinStreak: 8,
+      chestLevel: 0,
     });
   });
 });

@@ -15,6 +15,7 @@ const ALL_FIELDS = [
   'noAds',
   'piggyCoins',
   'prompts',
+  'rewards',
   'createdAt',
   'updatedAt',
 ];
@@ -53,17 +54,17 @@ describe('readCloudPlayerData: document and scalar fields', () => {
 
   it.each([null, undefined, [], 'x', 42])('V2: falls back to local for %p', (raw) => {
     const result = readOk(raw);
-    expect(result.data).toEqual({ ...L, schemaVersion: 2 });
+    expect(result.data).toEqual({ ...L, schemaVersion: 3 });
     expect(result.ignoredFields).toEqual(ALL_FIELDS);
   });
 
-  it.each([3, 2.5])('V3: reports schemaVersion %p as newer', (schemaVersion) => {
+  it.each([4, 3.5])('V3: reports schemaVersion %p as newer', (schemaVersion) => {
     expect(read(withField('schemaVersion', schemaVersion))).toEqual({ status: 'newer' });
   });
 
-  it.each(['3', undefined, Infinity])('V4: reads schemaVersion %p as version 2', (version) => {
+  it.each(['4', undefined, Infinity])('V4: reads schemaVersion %p as version 3', (version) => {
     const result = readOk(withField('schemaVersion', version));
-    expect(result.data.schemaVersion).toBe(2);
+    expect(result.data.schemaVersion).toBe(3);
     expect(result.ignoredFields).toEqual([]);
   });
 
@@ -260,7 +261,7 @@ describe('readCloudPlayerData: prompts (schema 2)', () => {
     raw.schemaVersion = 1;
     const result = readOk(raw);
     expect(result.data.prompts).toBe(L.prompts);
-    expect(result.data.schemaVersion).toBe(2);
+    expect(result.data.schemaVersion).toBe(3);
     expect(result.ignoredFields).toEqual([]);
   });
 

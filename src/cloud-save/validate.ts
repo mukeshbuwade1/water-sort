@@ -1,8 +1,10 @@
+import { type CloudFields, isFieldExpected, readCount, readTime } from '@/cloud-save/cloud-fields';
+import { readCloudRewards } from '@/cloud-save/validate-rewards';
 import { MAX_COINS } from '@/player/coins';
 import { FIRST_LEVEL } from '@/player/defaults';
 import { normalizeDisplayName } from '@/player/display-name';
 import { MAX_LIVES } from '@/player/lives';
-import { isFiniteNumber, isNewerSchema, isPlainObject, readBestStars } from '@/player/migrate';
+import { isNewerSchema, isPlainObject, readBestStars } from '@/player/migrate';
 import {
   copyPrompts,
   MAX_PROMPT_SHOWS,
@@ -21,7 +23,7 @@ import { MAX_LEVEL } from '@/utils/level';
  * Reads the cloud copy of the player document, which is untrusted. Pure: no Firebase, React or
  * React Native, and it shares the local loader's rules (`@/player/migrate`). Unlike the loader, an
  * out-of-range number is ignored rather than clamped, so a bad cloud value never replaces a good
- * local one.
+ * local one. `rewards` is read by `validate-rewards.ts`.
  */
 
 /** Every player field the cloud copy carries, apart from `schemaVersion`. */
@@ -36,8 +38,6 @@ export type CloudReadResult =
   | { status: 'newer' }
   | { status: 'ok'; data: PlayerData; ignoredFields: readonly CloudPlayerField[] };
 
-type CloudFields = Readonly<Record<string, unknown>>;
-
 /** Canonical order, as in `createDefaultPlayerData`. */
 const ALL_FIELDS: readonly CloudPlayerField[] = [
   'displayName',
@@ -50,25 +50,12 @@ const ALL_FIELDS: readonly CloudPlayerField[] = [
   'noAds',
   'piggyCoins',
   'prompts',
+  'rewards',
   'createdAt',
   'updatedAt',
 ];
 
 const SETTING_KEYS: readonly SettingKey[] = ['sound', 'music', 'vibration'];
-
-/** A finite number whose floor is `min` to `max`, floored; null otherwise. */
-function readCount(value: unknown, min: number, max: number): number | null {
-  if (!isFiniteNumber(value)) {
-    return null;
-  }
-  const count = Math.floor(value);
-  return count >= min && count <= max ? count : null;
-}
-
-/** A finite epoch time of at least 0, floored; null otherwise. */
-function readTime(value: unknown): number | null {
-  return isFiniteNumber(value) && value >= 0 ? Math.floor(value) : null;
-}
 
 /** The cloud value when it is valid (not null); otherwise lists the field and uses local's value. */
 function pick<T>(
@@ -147,15 +134,6 @@ function readCloudSettings(
 /** The first schema whose documents carry `prompts`. */
 const PROMPTS_SCHEMA_VERSION = 2;
 
-/** An older cloud copy (schema 1) has no `prompts`: that is expected, not invalid. */
-function isPromptsExpected(raw: CloudFields): boolean {
-  return !(
-    isFiniteNumber(raw.schemaVersion) &&
-    raw.schemaVersion < PROMPTS_SCHEMA_VERSION &&
-    !Object.hasOwn(raw, 'prompts')
-  );
-}
-
 type PromptCounter = Exclude<keyof PlayerPrompts, 'rateDone'>;
 
 /** Each counter's largest valid value, in canonical order. */
@@ -179,7 +157,8 @@ function readCloudPrompts(
   local: PlayerData['prompts'],
   ignored: CloudPlayerField[],
 ): PlayerData['prompts'] {
-  if (!isPromptsExpected(raw)) {
+  // An older cloud copy (schema 1) has no `prompts`: that is expected, not invalid.
+  if (!isFieldExpected(raw, 'prompts', PROMPTS_SCHEMA_VERSION)) {
     return local;
   }
   const value = raw.prompts;
@@ -240,6 +219,10 @@ function readFields(raw: CloudFields, local: PlayerData, now: number): CloudRead
     ignored,
   );
   const prompts = readCloudPrompts(raw, local.prompts, ignored);
+  const rewards = readCloudRewards(raw, local.rewards);
+  if (rewards.isIgnored) {
+    ignored.push('rewards');
+  }
   const createdAt = pick('createdAt', readTime(raw.createdAt), local.createdAt, ignored);
   const updatedAt = pick('updatedAt', readTime(raw.updatedAt), local.updatedAt, ignored);
   const data: PlayerData = {
@@ -254,6 +237,7 @@ function readFields(raw: CloudFields, local: PlayerData, now: number): CloudRead
     noAds,
     piggyCoins,
     prompts,
+    rewards: rewards.rewards,
     createdAt,
     updatedAt,
   };
@@ -274,6 +258,7 @@ function allFieldsFromLocal(local: PlayerData): CloudReadResult {
     noAds: local.noAds,
     piggyCoins: local.piggyCoins,
     prompts: local.prompts,
+    rewards: local.rewards,
     createdAt: local.createdAt,
     updatedAt: local.updatedAt,
   };

@@ -1,7 +1,8 @@
 /**
- * The 19 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
+ * The 36 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
  * sets, its in-code default (always the matching `@/constants/economy` constant) and the inclusive
- * range of whole numbers it accepts. Pure: constants and small builders only.
+ * range of whole numbers it accepts. The last 17, the reward settings, live in
+ * `reward-definitions.ts`. Pure: constants and small builders only.
  */
 import {
   ADD_BOTTLE_COST_COINS,
@@ -21,46 +22,20 @@ import {
   SIGN_IN_PROMPT_MAX_SHOWS,
   UNDO_COST_COINS,
 } from '@/constants/economy';
-import type { Tier } from '@/game';
+import {
+  freezeDailyRewardCoins,
+  REWARD_SETTING_DEFINITIONS,
+  toRewardSettings,
+} from '@/remote-settings/reward-definitions';
+import { type RemoteSettingDefinition, type RemoteSettings } from '@/remote-settings/types';
 
-/** The game, ad and pop-up values the Firebase console can tune. Fixed for an app session. */
-export type RemoteSettings = Readonly<{
-  freeUndosPerAttempt: number;
-  undoCostCoins: number;
-  addBottleCostCoins: number;
-  refillLivesCostCoins: number;
-  levelRewardCoins: Readonly<Record<Tier, number>>;
-  bonusLevelExtraCoins: number;
-  interstitialEveryNLevels: number;
-  firstInterstitialLevel: number;
-  interstitialMinSeconds: number;
-  rewardedCoinMultiplier: number;
-  signInPromptFirstLevel: number;
-  signInPromptEveryLevels: number;
-  /** 0 turns the sign-in pop-up off. */
-  signInPromptMaxShows: number;
-  ratePromptDelayWins: number;
-  ratePromptRetryWins: number;
-  /** 0 turns the rate pop-up off. */
-  ratePromptMaxShows: number;
-}>;
+export type {
+  RemoteSettingDefinition,
+  RemoteSettingField,
+  RemoteSettings,
+} from '@/remote-settings/types';
 
-/** A `RemoteSettings` field, or one tier of `levelRewardCoins`. */
-export type RemoteSettingField =
-  Exclude<keyof RemoteSettings, 'levelRewardCoins'> | `levelRewardCoins.${Tier}`;
-
-export type RemoteSettingDefinition = Readonly<{
-  /** The Remote Config parameter key. */
-  key: string;
-  field: RemoteSettingField;
-  defaultValue: number;
-  /** Smallest accepted value, inclusive. */
-  min: number;
-  /** Largest accepted value, inclusive. */
-  max: number;
-}>;
-
-/** Table R, in order. */
+/** Table R, in order: the 19 game, ad and pop-up keys, then the 17 reward keys. */
 export const REMOTE_SETTING_DEFINITIONS = [
   {
     key: 'free_undos_per_attempt',
@@ -195,6 +170,7 @@ export const REMOTE_SETTING_DEFINITIONS = [
     min: 0,
     max: 10,
   },
+  ...REWARD_SETTING_DEFINITIONS,
 ] as const satisfies readonly RemoteSettingDefinition[];
 
 /** A Remote Config key from Table R. */
@@ -249,6 +225,7 @@ export function toRemoteSettings(values: RemoteSettingValues): RemoteSettings {
     ratePromptDelayWins: values.rate_prompt_delay_wins,
     ratePromptRetryWins: values.rate_prompt_retry_wins,
     ratePromptMaxShows: values.rate_prompt_max_shows,
+    ...toRewardSettings(values),
   });
 }
 
@@ -257,6 +234,7 @@ export function freezeRemoteSettings(settings: RemoteSettings): RemoteSettings {
   return Object.freeze({
     ...settings,
     levelRewardCoins: Object.freeze({ ...settings.levelRewardCoins }),
+    dailyRewardCoins: freezeDailyRewardCoins(settings.dailyRewardCoins),
   });
 }
 

@@ -65,7 +65,7 @@ describe('readCloudDocument', () => {
 });
 
 describe('writeCloudDocument', () => {
-  it('F2: sets the 13 player fields plus a server timestamp, and returns the promise', () => {
+  it('F2: sets the 14 player fields plus a server timestamp, and returns the promise', () => {
     const promise = Promise.resolve();
     firestore.setDoc.mockReturnValue(promise);
     expect(writeCloudDocument(db, 'u1', L)).toBe(promise);
@@ -75,7 +75,7 @@ describe('writeCloudDocument', () => {
     expect(args).toHaveLength(2);
     expect(args[0]).toBe(ref);
     expect(args[1]).toEqual({ ...L, serverUpdatedAt: SERVER_TIME });
-    expect(Object.keys(args[1] as object)).toHaveLength(14);
+    expect(Object.keys(args[1] as object)).toHaveLength(15);
   });
 
   it('F2: never sends other properties of the document', () => {
@@ -95,6 +95,30 @@ describe('writeCloudDocument', () => {
     expect(payload.prompts).toEqual(L.prompts);
     expect(payload.prompts).not.toBe(withExtra.prompts);
     expect(Object.keys(payload.prompts)).toEqual(Object.keys(L.prompts));
+  });
+
+  it('F2: copies rewards key by key, never sending other properties on it', () => {
+    firestore.setDoc.mockReturnValue(Promise.resolve());
+    const withExtra = { ...L, rewards: { ...L.rewards, email: 'a@b.c' } } as PlayerData;
+    void writeCloudDocument(db, 'u1', withExtra);
+    const payload = firestore.setDoc.mock.calls[0]?.[1] as { rewards: object };
+    expect(payload.rewards).toEqual(L.rewards);
+    expect(payload.rewards).not.toBe(withExtra.rewards);
+    expect(Object.keys(payload.rewards)).toEqual([
+      'dailyNextDay',
+      'dailyLastClaimDate',
+      'winStreak',
+      'bestWinStreak',
+      'chestLevel',
+    ]);
+  });
+
+  it('F2: writes a null dailyLastClaimDate as null', () => {
+    firestore.setDoc.mockReturnValue(Promise.resolve());
+    const neverClaimed = { ...L, rewards: { ...L.rewards, dailyLastClaimDate: null } };
+    void writeCloudDocument(db, 'u1', neverClaimed);
+    const payload = firestore.setDoc.mock.calls[0]?.[1] as { rewards: Record<string, unknown> };
+    expect(payload.rewards).toHaveProperty('dailyLastClaimDate', null);
   });
 });
 

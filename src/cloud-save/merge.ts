@@ -1,10 +1,12 @@
 import { MAX_COINS, STARTING_COINS } from '@/player/coins';
 import { type PlayerPrompts } from '@/player/prompts';
+import { type PlayerRewards } from '@/player/rewards';
 import { CURRENT_SCHEMA_VERSION, type PlayerData, type StarRating } from '@/player/types';
 
 /**
- * The one merge policy for the local and cloud copies of the player document. Pure: no Firebase,
- * React or React Native, so it is unit-tested on its own.
+ * The one merge policy for the local and cloud copies of the player document, rules M0 to M10 (see
+ * `docs/firebase.md`, section 7). Pure: no Firebase, React or React Native, so it is unit-tested on
+ * its own.
  */
 
 type BestStars = PlayerData['bestStars'];
@@ -67,6 +69,26 @@ function mergePrompts(
 }
 
 /**
+ * M10: the daily reward pair and `winStreak` come from the newer copy (M0), the daily pair as one;
+ * `bestWinStreak` is the largest of both copies' and the merged `winStreak`, and `chestLevel` the
+ * larger of the two, so a level chest never pays twice. The same in both merge modes. A new object
+ * in canonical key order.
+ */
+function mergeRewards(
+  local: Readonly<PlayerRewards>,
+  cloud: Readonly<PlayerRewards>,
+  newer: Readonly<PlayerRewards>,
+): PlayerRewards {
+  return {
+    dailyNextDay: newer.dailyNextDay,
+    dailyLastClaimDate: newer.dailyLastClaimDate,
+    winStreak: newer.winStreak,
+    bestWinStreak: Math.max(local.bestWinStreak, cloud.bestWinStreak, newer.winStreak),
+    chestLevel: Math.max(local.chestLevel, cloud.chestLevel),
+  };
+}
+
+/**
  * M9: on an account switch the coins are the account's balance plus what the guest gained or spent
  * on this phone since it started with `STARTING_COINS`, kept between 0 and `MAX_COINS`. Coins
  * bought or earned on either side are never dropped for the other's, and signing out and in again
@@ -81,7 +103,7 @@ function switchCoins(guest: PlayerData, account: PlayerData): number {
  * Merges the two copies into a new document in canonical key order, never mutating either:
  * progress (level, stars, no-ads) is the union, the balances, lives, settings and name come from
  * the newer copy (M0), except the coins on an account switch (M9), the pop-up counters follow M8,
- * `createdAt` is the earlier and `updatedAt` the later of the two.
+ * the reward progress follows M10, `createdAt` is the earlier and `updatedAt` the later of the two.
  */
 export function mergePlayerData(
   local: PlayerData,
@@ -101,6 +123,7 @@ export function mergePlayerData(
     noAds: local.noAds || cloud.noAds,
     piggyCoins: newer.piggyCoins,
     prompts: mergePrompts(local.prompts, cloud.prompts, newer.prompts),
+    rewards: mergeRewards(local.rewards, cloud.rewards, newer.rewards),
     createdAt: Math.min(local.createdAt, cloud.createdAt),
     updatedAt: Math.max(local.updatedAt, cloud.updatedAt),
   };

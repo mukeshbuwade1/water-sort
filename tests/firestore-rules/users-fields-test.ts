@@ -123,7 +123,7 @@ describe('users/{uid}: names, stars and versions', () => {
     await expectDenied({ schemaVersion: '1' });
   });
 
-  it.each([1, 2])('R16: allows schemaVersion %p', async (schemaVersion) => {
+  it.each([1, 2, 3])('R16: allows schemaVersion %p', async (schemaVersion) => {
     await expectAllowed({ schemaVersion });
   });
 });
