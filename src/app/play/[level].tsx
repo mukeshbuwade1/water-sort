@@ -33,6 +33,11 @@ function goHome() {
   router.dismissTo('/');
 }
 
+/** Opens the Shop over the level, which stays mounted underneath; Back returns to it. */
+function openCoinShop() {
+  router.push('/coin-shop');
+}
+
 /**
  * Opens the next level in place of this one, so history stays `[(tabs), play]` and back goes Home.
  * The last level goes Home instead.
@@ -146,7 +151,13 @@ function LevelScreen({ level }: { level: number }) {
   return (
     <ScreenBackground>
       <View style={[styles.column, padding]}>
-        <LevelBoard key={level} level={level} onHome={goHome} onContinue={onContinue} />
+        <LevelBoard
+          key={level}
+          level={level}
+          onHome={goHome}
+          onContinue={onContinue}
+          onGetCoins={openCoinShop}
+        />
       </View>
       {banner === null ? null : <GameBanner banner={banner} />}
       <SignInPromptPanel visible={prompt === 'signIn'} level={level} onDone={finishSignIn} />

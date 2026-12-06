@@ -90,6 +90,13 @@ export const DAILY_REWARD_CELEBRATION_MS = 1500;
 export const REWARD_REVEAL_DELAY_MS = 300;
 
 /**
+ * Pause between COMPLETED! appearing and its streak line rising in, when the win paid a streak
+ * bonus. The reward counts up to include the bonus, and a second coin sound plays, at the same
+ * moment.
+ */
+export const STREAK_BONUS_DELAY_MS = 600;
+
+/**
  * Pause between the Settings panel closing on REPLAY and RESET LEVEL opening, so the Settings Modal
  * has fully closed first and two Modals are never shown or animating at once.
  */

@@ -37,6 +37,8 @@ type PlayAreaProps = {
   onContinue: () => void;
   /** Mounts a fresh session of the same generated level. */
   onRetry: () => void;
+  /** Opens the Shop over the level (FAILED!'s GET COINS). */
+  onGetCoins: () => void;
   ref?: Ref<PlayAreaHandle>;
 };
 
@@ -56,6 +58,7 @@ export function PlayArea({
   onHome,
   onContinue,
   onRetry,
+  onGetCoins,
   ref,
 }: PlayAreaProps) {
   const reduceMotion = useReducedMotion();
@@ -71,6 +74,7 @@ export function PlayArea({
     onRetry,
     onHome,
     onContinue,
+    onGetCoins,
   });
   useLevelAnalytics({ level, session, outcome });
   const { replay, isReplayPending } = useSettingsReplay({
@@ -84,6 +88,7 @@ export function PlayArea({
     content: outcome.content,
     isRevealed: outcome.isRevealed,
     coins: outcome.won?.coins ?? 0,
+    streakBonusCoins: outcome.won?.streakBonus?.coins ?? 0,
   });
   const isFullScreenAdShowing = useIsFullScreenAdShowing();
   const timer = useLevelTimer({

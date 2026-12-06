@@ -14,6 +14,8 @@ type LevelBoardProps = {
   onHome: () => void;
   /** Opens the next level (or Home after the last one). */
   onContinue: () => void;
+  /** Opens the Shop over the level (FAILED!'s GET COINS). */
+  onGetCoins: () => void;
 };
 
 /** The pill while the level generates: the full limit, not counting. Null on untimed levels. */
@@ -33,7 +35,7 @@ function waitingTimer(level: number): TimerDisplay | null {
  * never remounts while open, even when the level finishes generating. It offers HOME in every state
  * and REPLAY once the level has loaded.
  */
-export function LevelBoard({ level, onHome, onContinue }: LevelBoardProps) {
+export function LevelBoard({ level, onHome, onContinue, onGetCoins }: LevelBoardProps) {
   const generated = useGeneratedLevel(level);
   const [run, setRun] = useState(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -96,6 +98,7 @@ export function LevelBoard({ level, onHome, onContinue }: LevelBoardProps) {
         onHome={onHome}
         onContinue={onContinue}
         onRetry={() => setRun((current) => current + 1)}
+        onGetCoins={onGetCoins}
       />
     );
   }

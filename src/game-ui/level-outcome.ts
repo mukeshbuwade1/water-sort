@@ -14,6 +14,12 @@ import {
   undoBadge,
 } from '@/game-ui/helper-bar-model';
 import { getUndoCost } from '@/game-ui/session';
+import {
+  completedStreakSuffix,
+  failedStreakOfferSuffix,
+  type StreakBonus,
+  type StreakOffer,
+} from '@/game-ui/win-streak-model';
 import { type StarRating } from '@/player/types';
 import { getRemoteSettings } from '@/remote-settings';
 import { groupThousands } from '@/utils/format';
@@ -116,16 +122,34 @@ export function stuckAddBottleOption(input: {
   );
 }
 
-/** "Level complete! 3 of 3 stars. You earned 10 coins.", without the coins on a replay. */
-export function completedAnnouncement(stars: StarRating, coins: number): string {
+/**
+ * "Level complete! 3 of 3 stars. You earned 10 coins.", without the coins on a replay. With a
+ * streak bonus, `coins` is the total paid (the level reward plus the bonus) and the bonus follows:
+ * "... You earned 75 coins. Win streak 5: 50 bonus coins."
+ */
+export function completedAnnouncement(
+  stars: StarRating,
+  coins: number,
+  streakBonus: StreakBonus | null = null,
+): string {
   const result = `Level complete! ${starsAccessibilityLabel(stars)}.`;
-  return coins > 0 ? `${result} ${rewardAccessibilityLabel(coins)}.` : result;
+  const withCoins = coins > 0 ? `${result} ${rewardAccessibilityLabel(coins)}.` : result;
+  return streakBonus === null ? withCoins : `${withCoins}${completedStreakSuffix(streakBonus)}`;
 }
 
 /** "Time's up! Level failed. You lost 1 heart." for a timeout, without "Time's up!" otherwise. */
 export function failedAnnouncement(reason: FailReason): string {
   const failed = 'Level failed. You lost 1 heart.';
   return reason === 'timeout' ? `Time's up! ${failed}` : failed;
+}
+
+/**
+ * `failedAnnouncement`, followed by the saver offer while one is pending: "Time's up! Level
+ * failed. You lost 1 heart. Keep your 5 win streak for 60 coins?"
+ */
+export function failedAnnouncementWithOffer(reason: FailReason, offer: StreakOffer | null): string {
+  const failed = failedAnnouncement(reason);
+  return offer === null ? failed : `${failed}${failedStreakOfferSuffix(offer)}`;
 }
 
 /** "2 of 3 stars" */

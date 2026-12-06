@@ -50,9 +50,13 @@ function typeChecks() {
   logEvent('daily_reward_claimed', { day: 4 });
   // @ts-expect-error day must be a number, not a string
   logEvent('daily_reward_shown', { day: '4' });
+  // @ts-expect-error missing parameter: streak_lost needs the streak
+  logEvent('streak_lost', {});
+  // @ts-expect-error cost must be a number, not a string
+  logEvent('streak_saved', { streak: 5, cost: '60' });
 }
 
-/** All 25 events and every screen, called validly. */
+/** All 28 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -88,6 +92,9 @@ function validCalls() {
   logEvent('play_store_opened', { placement: 'settings' });
   logEvent('daily_reward_shown', { day: 1 });
   logEvent('daily_reward_claimed', { day: 7, coins: 150 });
+  logEvent('streak_bonus', { streak: 5, coins: 50 });
+  logEvent('streak_saved', { streak: 5, cost: 60 });
+  logEvent('streak_lost', { streak: 2 });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');

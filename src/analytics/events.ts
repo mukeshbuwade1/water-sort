@@ -93,6 +93,12 @@ export type AnalyticsEvents = {
   daily_reward_shown: { day: number };
   /** `day`: 1 to 7; `coins`: the day's Remote Config amount, even when the coin cap trims it. */
   daily_reward_claimed: { day: number; coins: number };
+  /** `streak`: the streak a first-time win reached; `coins`: its Remote Config bonus, even when capped. */
+  streak_bonus: { streak: number; coins: number };
+  /** `streak`: the streak KEEP STREAK kept; `cost`: the coins it cost. */
+  streak_saved: { streak: number; cost: number };
+  /** `streak`: the streak that was reset. */
+  streak_lost: { streak: number };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
