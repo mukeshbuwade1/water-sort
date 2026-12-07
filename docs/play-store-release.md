@@ -19,6 +19,7 @@ Status checked on 2026-12-05 (repo, website, EAS and Firebase CLI). Steps in you
 | EAS (Expo builds)                                                               | First production build made on another Mac with another Expo account (2026-12-05); its upload key and version counter are there. `@mukeshbuwade1/water-sort` has the Firebase variables but no builds |
 | AdMob                                                                           | Not in the first release: account under verification, so ads are switched off in code (launch-todo §5)                                                                                                |
 | Crashlytics and Mixpanel                                                        | In code on branch `ui-refresh-analytics`, not merged; Mixpanel has no token yet                                                                                                                       |
+| Over-the-air updates (EAS Update)                                               | Set up on branch `ui-refresh-analytics` (2026-12-07), not merged. Only builds made after it can take updates; the first Play build can't (see "Over-the-air updates" below)                           |
 | Play Console app                                                                | Created; first bundle uploaded to internal testing; privacy policy and contact email added (you, 2026-12-05)                                                                                          |
 
 ## Next steps
@@ -164,6 +165,24 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 - [ ] Add server purchase checks (launch-todo §7), if not done before launch.
 - [ ] Turn on Firebase App Check for the website forms and the app once spam or abuse appears (docs/web-pages.md, "Turn on App Check").
 - [ ] Later: a real leaderboard to replace the hidden one.
+
+## Over-the-air updates (EAS Update)
+
+JavaScript and asset changes (game logic, screens, texts, images, sounds) can reach players without a new Play release. Changes to native code still need a new build and a Play upload: a new native library, a config plugin, or a native setting in `app.config.ts`.
+
+- **How it is set up.** `expo-updates` is installed. `app.config.ts` builds `updates.url` from `EAS_PROJECT_ID` (now the `@mukeshbuwade1/water-sort` project), and each `eas.json` build profile has a channel of the same name (`development`, `preview`, `production`).
+- **Which builds take updates.** Only builds made from this repo after the setup (2026-12-07). A build takes updates only from the EAS project it was built with, so publish from the same account and project as the build. The first Play build (2026-12-05, other account) has no update support and never will.
+- **Runtime version.** It is the `fingerprint` policy, a hash of the native project. A build only takes updates with the same fingerprint, so an update can't reach a build whose native code it doesn't match. Check before publishing with `npx expo-updates runtimeversion:resolve --platform android` and compare it with the build's runtime version on expo.dev. The fingerprint includes the contents of `google-services.json`, so the local file must match the `GOOGLE_SERVICES_JSON` file in EAS.
+- **How players get one.** The app checks for an update at each launch, downloads it in the background, and runs it from the next launch.
+- **Publish** (Claude or you, from this Mac):
+
+  ```bash
+  npx eas-cli@latest update --channel production --environment production --message "What changed"
+  ```
+
+  `--environment` is required. It bundles the EAS `production` variables, and local `.env` files are not used. Test with `--channel preview --environment preview` on a preview build first.
+
+- **Roll back** a bad update with `npx eas-cli@latest update:rollback`, or publish a fixed one.
 
 ## Store listing text (drafts to review)
 

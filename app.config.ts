@@ -15,6 +15,9 @@ export const ROOM_KEEP_RULE = '-keep class * extends androidx.room.RoomDatabase 
 export const EAS_PROJECT_ID = 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420';
 export const EXPO_OWNER = 'mukeshbuwade1';
 
+/** Where the app checks for EAS Update (over-the-air) updates: the EAS project's update URL. */
+export const EAS_UPDATE_URL = `https://u.expo.dev/${EAS_PROJECT_ID}`;
+
 /**
  * Google's documented sample AdMob app ID, used until the real app ID is supplied in
  * `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID`. The Google Mobile Ads SDK crashes at launch without an Android
@@ -57,6 +60,14 @@ export function createAppConfig({
     slug: 'water-sort',
     owner: EXPO_OWNER,
     version: '1.0.0',
+    // A build only takes updates with its own runtime version. The fingerprint is a hash of the
+    // native project (native modules, config plugins, the native parts of this config), so an
+    // update never reaches a build whose native code it does not match. Any native change needs a
+    // new build; JavaScript and asset changes can ship with `eas update`.
+    runtimeVersion: { policy: 'fingerprint' },
+    updates: {
+      url: EAS_UPDATE_URL,
+    },
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     scheme: 'watersort',
