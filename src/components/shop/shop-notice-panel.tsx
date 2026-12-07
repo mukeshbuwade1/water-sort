@@ -1,12 +1,11 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { CoinPile } from '@/components/shop/coin-pile';
+import { CandyBadge } from '@/components/ui/candy-badge';
 import { GamePanel } from '@/components/ui/game-panel';
 import { GameText } from '@/components/ui/game-text';
 import { PillButton } from '@/components/ui/pill-button';
-import { GameColors } from '@/constants/theme';
 import { type NoticeArt, shopNoticeContent } from '@/game-ui/shop-model';
 import { type ShopNotice } from '@/shop';
 
@@ -27,14 +26,7 @@ function NoticeArtView({ art }: { art: NoticeArt }) {
   if (art.kind === 'coins') {
     return <CoinPile count={art.pileCoins} />;
   }
-  return (
-    <MaterialCommunityIcons
-      aria-hidden
-      name="advertisements-off"
-      size={NO_ADS_ICON_SIZE}
-      color={GameColors.violetBottom}
-    />
-  );
+  return <CandyBadge size={NO_ADS_ICON_SIZE} variant="pink" icon="advertisements-off" />;
 }
 
 /**

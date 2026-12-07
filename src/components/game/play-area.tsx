@@ -15,7 +15,7 @@ import { useBoardFeedback } from '@/game-ui/use-board-feedback';
 import { useGameHelpers } from '@/game-ui/use-game-helpers';
 import { useGameSession } from '@/game-ui/use-game-session';
 import { useLevelAnalytics } from '@/game-ui/use-level-analytics';
-import { useLevelOutcome } from '@/game-ui/use-level-outcome';
+import { useLevelOutcome, type WinResult } from '@/game-ui/use-level-outcome';
 import { useLevelTimer } from '@/game-ui/use-level-timer';
 import { useResultSounds } from '@/game-ui/use-result-sounds';
 import { useSettingsReplay } from '@/game-ui/use-settings-replay';
@@ -37,8 +37,22 @@ type PlayAreaProps = {
   onContinue: () => void;
   /** Mounts a fresh session of the same generated level. */
   onRetry: () => void;
+  /** Opens the Shop over the level (FAILED!'s GET COINS). */
+  onGetCoins: () => void;
   ref?: Ref<PlayAreaHandle>;
 };
+
+/**
+ * The coins a win paid, for its sounds: the level reward, the streak bonus and the level chest's
+ * coins, each 0 when not paid (and all 0 before a win).
+ */
+function wonCoins(won: WinResult | null) {
+  return {
+    coins: won?.coins ?? 0,
+    streakBonusCoins: won?.streakBonus?.coins ?? 0,
+    chestCoins: won?.chest?.coins ?? 0,
+  };
+}
 
 /**
  * The playing part of the game screen: the header (with the countdown on timed levels), the board
@@ -56,6 +70,7 @@ export function PlayArea({
   onHome,
   onContinue,
   onRetry,
+  onGetCoins,
   ref,
 }: PlayAreaProps) {
   const reduceMotion = useReducedMotion();
@@ -71,6 +86,7 @@ export function PlayArea({
     onRetry,
     onHome,
     onContinue,
+    onGetCoins,
   });
   useLevelAnalytics({ level, session, outcome });
   const { replay, isReplayPending } = useSettingsReplay({
@@ -83,7 +99,7 @@ export function PlayArea({
   useResultSounds({
     content: outcome.content,
     isRevealed: outcome.isRevealed,
-    coins: outcome.won?.coins ?? 0,
+    ...wonCoins(outcome.won),
   });
   const isFullScreenAdShowing = useIsFullScreenAdShowing();
   const timer = useLevelTimer({

@@ -1,6 +1,4 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentProps, type ReactNode, type Ref } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import {
   type AccessibilityState,
   Pressable,
@@ -11,10 +9,12 @@ import {
 import Animated from 'react-native-reanimated';
 
 import { playSound } from '@/audio';
+import { CandyBadge } from '@/components/ui/candy-badge';
+import { type IconName } from '@/components/ui/game-icon';
 import { GameText } from '@/components/ui/game-text';
 import {
+  type BadgeColorName,
   GameColors,
-  Gradients,
   Layout,
   Opacity,
   Radius,
@@ -23,16 +23,17 @@ import {
 } from '@/constants/theme';
 import { usePressScale } from '@/hooks/use-press-scale';
 
-export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+export type { IconName } from '@/components/ui/game-icon';
 
 type RoundIconButtonProps = {
   icon: IconName;
   onPress: () => void;
   /** Read by screen readers; the button shows only an icon. */
   accessibilityLabel: string;
-  /** Outer diameter: `sm` 44, `lg` 64. */
-  size?: 'sm' | 'lg';
-  variant?: 'violet' | 'red';
+  /** Outer diameter: `sm` 44, `md` 50, `lg` 64. */
+  size?: 'sm' | 'md' | 'lg';
+  /** The badge colour: violet for most jobs, mint for adding and playing, pink for buying. */
+  variant?: BadgeColorName;
   /** Short caption on a pill that overlaps the bottom of the disc. */
   badge?: string;
   /** Decorative glyph drawn before the badge text, such as a coin before a price. */
@@ -41,22 +42,16 @@ type RoundIconButtonProps = {
   checked?: boolean;
   /** Dims the disc and badge, ignores presses and is announced as disabled. */
   disabled?: boolean;
+  /** Sets the badge in a tan ring, as on the header buttons. */
+  ringed?: boolean;
   /** The pressable, so a screen can move focus to the button. */
   ref?: Ref<PressableInstance>;
 };
 
 const EDGE_WIDTH = 2;
-const RING_WIDTH = 3;
-const SIZES = {
-  sm: { outer: Layout.minTouchTarget, icon: 20 },
-  lg: { outer: 64, icon: 30 },
-} as const;
+const OUTER = { sm: Layout.minTouchTarget, md: 50, lg: 64 } as const;
 const BADGE_HEIGHT = 22;
 const BADGE_OVERLAP = 8;
-
-function discDiameter(outer: number) {
-  return outer - 2 * (EDGE_WIDTH + RING_WIDTH);
-}
 
 /** The switch's checked state and the disabled flag, or undefined when neither is set. */
 function accessibilityStateFor(
@@ -77,9 +72,9 @@ function accessibilityStateFor(
 }
 
 /**
- * Gold-ringed round game button with a white icon on a violet or red disc. Every press plays the
- * tap sound, right after `onPress`, so a switch turning Sound on is heard and one turning it off is
- * not.
+ * Round Candy Glass game button: a glossy domed badge on its darker edge, with a white glyph. Every
+ * press plays the tap sound, right after `onPress`, so a switch turning Sound on is heard and one
+ * turning it off is not.
  */
 export function RoundIconButton({
   icon,
@@ -91,10 +86,10 @@ export function RoundIconButton({
   badgeIcon,
   checked,
   disabled,
+  ringed,
   ref,
 }: RoundIconButtonProps) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
-  const isLarge = size === 'lg';
   const isSwitch = checked !== undefined;
 
   return (
@@ -115,13 +110,7 @@ export function RoundIconButton({
       style={styles.pressable}>
       <Animated.View
         style={[styles.content, disabled === true ? styles.disabled : null, animatedStyle]}>
-        <View style={[styles.ring, isLarge ? styles.ringLg : styles.ringSm]}>
-          <LinearGradient
-            colors={variant === 'red' ? Gradients.red : Gradients.violet}
-            style={[styles.disc, isLarge ? styles.discLg : styles.discSm]}>
-            <MaterialCommunityIcons name={icon} size={SIZES[size].icon} color={GameColors.white} />
-          </LinearGradient>
-        </View>
+        <CandyBadge size={OUTER[size]} variant={variant} icon={icon} ringed={ringed} />
         {badge ? (
           <View style={[styles.badge, badgeIcon ? styles.badgeWithIcon : null]}>
             {badgeIcon}
@@ -147,35 +136,6 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: Opacity.disabled,
-  },
-  ring: {
-    padding: RING_WIDTH,
-    borderWidth: EDGE_WIDTH,
-    borderColor: GameColors.goldEdge,
-    backgroundColor: GameColors.gold,
-    boxShadow: Shadows.raised,
-  },
-  ringSm: {
-    width: SIZES.sm.outer,
-    height: SIZES.sm.outer,
-    borderRadius: SIZES.sm.outer / 2,
-  },
-  ringLg: {
-    width: SIZES.lg.outer,
-    height: SIZES.lg.outer,
-    borderRadius: SIZES.lg.outer / 2,
-  },
-  disc: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  discSm: {
-    borderRadius: discDiameter(SIZES.sm.outer) / 2,
-  },
-  discLg: {
-    borderRadius: discDiameter(SIZES.lg.outer) / 2,
   },
   badge: {
     minHeight: BADGE_HEIGHT,

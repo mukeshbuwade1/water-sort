@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 
 import { copyPrompts } from '@/player/prompts';
+import { copyRewards } from '@/player/rewards';
 import { type PlayerData } from '@/player/types';
 
 /** Each guest's player document lives at `users/{uid}`; see `firestore.rules`. */
@@ -24,8 +25,8 @@ export async function readCloudDocument(db: Firestore, uid: string): Promise<unk
 }
 
 /**
- * Writes the whole document: exactly the 13 player fields, copied one by one (and `prompts` key by
- * key) so nothing else on `data` is sent, plus a server timestamp. The rules require this exact
+ * Writes the whole document: exactly the 14 player fields, copied one by one (and `prompts` and
+ * `rewards` key by key) so nothing else on `data` is sent, plus a server timestamp. The rules require this exact
  * shape. The promise does not settle while offline, because the SDK queues the write until the
  * connection returns.
  */
@@ -42,6 +43,7 @@ export function writeCloudDocument(db: Firestore, uid: string, data: PlayerData)
     noAds: data.noAds,
     piggyCoins: data.piggyCoins,
     prompts: copyPrompts(data.prompts),
+    rewards: copyRewards(data.rewards),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
     serverUpdatedAt: serverTimestamp(),

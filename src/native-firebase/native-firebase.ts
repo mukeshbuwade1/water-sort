@@ -7,7 +7,7 @@ import {
 
 /** Warning N1, logged once per app session when native Firebase is off; detail: the reason. */
 export const NATIVE_FIREBASE_OFF_WARNING =
-  'Firebase Analytics and Remote Config are off in this build (Expo Go, no google-services.json, or not Android), so no analytics are sent and the game uses its built-in settings.';
+  'Firebase Analytics, Remote Config and Crashlytics are off in this build (Expo Go, no google-services.json, or not Android), so no analytics or crash reports are sent and the game uses its built-in settings.';
 
 type Warn = (message: string, detail: NativeFirebaseUnavailableReason) => void;
 
@@ -49,3 +49,11 @@ export function createNativeFirebaseGetter(
 export const getNativeFirebase = createNativeFirebaseGetter(loadNativeFirebase, (message, detail) =>
   console.warn(message, detail),
 );
+
+/**
+ * Loads native Firebase now, at app start, so Crashlytics watches for errors before the first
+ * screen draws. It returns at once and never throws; later calls do nothing.
+ */
+export function startNativeFirebase(): void {
+  getNativeFirebase();
+}

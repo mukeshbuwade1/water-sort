@@ -2,7 +2,11 @@ import type * as LoaderModule from '@/native-firebase/load-native-firebase.andro
 import { type NativeFirebase } from '@/native-firebase/types';
 
 /** How often each React Native Firebase mock factory ran, and whether Analytics fails to load. */
-const mockLoads = { runs: { app: 0, analytics: 0, remoteConfig: 0 }, failAnalytics: false };
+const mockLoads = {
+  runs: { app: 0, analytics: 0, remoteConfig: 0, crashlytics: 0 },
+  failAnalytics: false,
+  failCrashlytics: false,
+};
 
 jest.mock('expo', () => ({ isRunningInExpoGo: jest.fn() }));
 
@@ -19,6 +23,14 @@ jest.mock('@react-native-firebase/analytics', () => {
   return { getAnalytics: jest.fn(), logEvent: jest.fn(), logScreenView: jest.fn() };
 });
 
+jest.mock('@react-native-firebase/crashlytics', () => {
+  mockLoads.runs.crashlytics += 1;
+  if (mockLoads.failCrashlytics) {
+    throw new Error('native module missing');
+  }
+  return { getCrashlytics: jest.fn() };
+});
+
 jest.mock('@react-native-firebase/remote-config', () => {
   mockLoads.runs.remoteConfig += 1;
   return {
@@ -31,6 +43,7 @@ jest.mock('@react-native-firebase/remote-config', () => {
 
 type ExpoMocks = { isRunningInExpoGo: jest.Mock };
 type AppMocks = { getApps: jest.Mock };
+type CrashlyticsMocks = { getCrashlytics: jest.Mock };
 type AnalyticsMocks = Record<'getAnalytics' | 'logEvent' | 'logScreenView', jest.Mock>;
 type RemoteConfigMocks = Record<
   'getRemoteConfig' | 'ensureInitialized' | 'getAll' | 'fetchAndActivate',
@@ -38,10 +51,11 @@ type RemoteConfigMocks = Record<
 >;
 
 /** A fresh Android loader with fresh module mocks; `mockLoads.runs` counts from here. */
-function setup({ expoGo = false, failAnalytics = false } = {}) {
+function setup({ expoGo = false, failAnalytics = false, failCrashlytics = false } = {}) {
   jest.resetModules();
-  mockLoads.runs = { app: 0, analytics: 0, remoteConfig: 0 };
+  mockLoads.runs = { app: 0, analytics: 0, remoteConfig: 0, crashlytics: 0 };
   mockLoads.failAnalytics = failAnalytics;
+  mockLoads.failCrashlytics = failCrashlytics;
   const expo = jest.requireMock<ExpoMocks>('expo');
   expo.isRunningInExpoGo.mockReturnValue(expoGo);
   const { loadNativeFirebase } = jest.requireActual<typeof LoaderModule>(
@@ -60,7 +74,7 @@ describe('loadNativeFirebase on Android', () => {
   it('is expoGo in Expo Go, without evaluating any React Native Firebase module', () => {
     const { loadNativeFirebase } = setup({ expoGo: true });
     expect(loadNativeFirebase()).toEqual({ native: null, reason: 'expoGo' });
-    expect(mockLoads.runs).toEqual({ app: 0, analytics: 0, remoteConfig: 0 });
+    expect(mockLoads.runs).toEqual({ app: 0, analytics: 0, remoteConfig: 0, crashlytics: 0 });
   });
 
   it('is notConfigured when there is no default app', () => {
@@ -69,6 +83,43 @@ describe('loadNativeFirebase on Android', () => {
     expect(loadNativeFirebase()).toEqual({ native: null, reason: 'notConfigured' });
     expect(mockLoads.runs.analytics).toBe(0);
     expect(mockLoads.runs.remoteConfig).toBe(0);
+    expect(mockLoads.runs.crashlytics).toBe(0);
+  });
+
+  it('starts Crashlytics once the default app exists', () => {
+    const { loadNativeFirebase } = setup();
+    requireApp([{ name: '[DEFAULT]' }]);
+    const result = loadNativeFirebase();
+    const crashlytics = jest.requireMock<CrashlyticsMocks>('@react-native-firebase/crashlytics');
+    expect(crashlytics.getCrashlytics).toHaveBeenCalledTimes(1);
+    expect(result.reason).toBeNull();
+  });
+
+  it('still starts Crashlytics when Analytics fails to load', () => {
+    const { loadNativeFirebase } = setup({ failAnalytics: true });
+    requireApp([{ name: '[DEFAULT]' }]);
+    expect(loadNativeFirebase()).toEqual({ native: null, reason: 'loadFailed' });
+    const crashlytics = jest.requireMock<CrashlyticsMocks>('@react-native-firebase/crashlytics');
+    expect(crashlytics.getCrashlytics).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Analytics and Remote Config when Crashlytics fails to load', () => {
+    const { loadNativeFirebase } = setup({ failCrashlytics: true });
+    requireApp([{ name: '[DEFAULT]' }]);
+    expect(loadNativeFirebase()).toEqual({
+      native: { analytics: expect.any(Object), remoteConfig: expect.any(Object) },
+      reason: null,
+    });
+  });
+
+  it('keeps Analytics and Remote Config when getCrashlytics() throws', () => {
+    const { loadNativeFirebase } = setup();
+    requireApp([{ name: '[DEFAULT]' }]);
+    const crashlytics = jest.requireMock<CrashlyticsMocks>('@react-native-firebase/crashlytics');
+    crashlytics.getCrashlytics.mockImplementation(() => {
+      throw new Error('Crashlytics build ID missing');
+    });
+    expect(loadNativeFirebase().reason).toBeNull();
   });
 
   it('is loadFailed when getApps() throws', () => {

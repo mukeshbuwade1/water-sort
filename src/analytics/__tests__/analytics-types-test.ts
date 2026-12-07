@@ -46,9 +46,21 @@ function typeChecks() {
   logEvent('rate_prompt_result', { result: 'dismissed' });
   // @ts-expect-error level must be a number
   logEvent('sign_in_prompt_shown', { level: '5' });
+  // @ts-expect-error missing parameter: daily_reward_claimed needs the coins
+  logEvent('daily_reward_claimed', { day: 4 });
+  // @ts-expect-error day must be a number, not a string
+  logEvent('daily_reward_shown', { day: '4' });
+  // @ts-expect-error missing parameter: streak_lost needs the streak
+  logEvent('streak_lost', {});
+  // @ts-expect-error cost must be a number, not a string
+  logEvent('streak_saved', { streak: 5, cost: '60' });
+  // @ts-expect-error missing parameter: level_chest_opened needs the hearts
+  logEvent('level_chest_opened', { level: 10, coins: 50 });
+  // @ts-expect-error level must be a number, not a string
+  logEvent('level_chest_opened', { level: '10', coins: 50, hearts: 0 });
 }
 
-/** All 23 events and every screen, called validly. */
+/** All 29 events and every screen, called validly. */
 function validCalls() {
   logEvent('level_start', { level: 1, tier: 'easy' });
   logEvent('level_complete', { level: 1, stars: 3, coins: 10, helper_uses: 0, seconds: 25 });
@@ -82,6 +94,13 @@ function validCalls() {
   logEvent('rate_prompt_result', { result: 'rate' });
   logEvent('rate_prompt_result', { result: 'later' });
   logEvent('play_store_opened', { placement: 'settings' });
+  logEvent('daily_reward_shown', { day: 1 });
+  logEvent('daily_reward_claimed', { day: 7, coins: 150 });
+  logEvent('streak_bonus', { streak: 5, coins: 50 });
+  logEvent('streak_saved', { streak: 5, cost: 60 });
+  logEvent('streak_lost', { streak: 2 });
+  logEvent('level_chest_opened', { level: 10, coins: 50, hearts: 0 });
+  logEvent('level_chest_opened', { level: 50, coins: 200, hearts: 5 });
   logScreenView('home');
   logScreenView('shop');
   logScreenView('leaderboard');

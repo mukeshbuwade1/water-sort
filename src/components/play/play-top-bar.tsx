@@ -27,7 +27,13 @@ export function PlayTopBar({ level, timer, onHome, onSettings }: PlayTopBarProps
 
   return (
     <View style={styles.row}>
-      <RoundIconButton size="sm" icon="home-variant" accessibilityLabel="Home" onPress={onHome} />
+      <RoundIconButton
+        size="sm"
+        ringed
+        icon="home-variant"
+        accessibilityLabel="Home"
+        onPress={onHome}
+      />
       <View style={styles.centre}>
         <GameText
           variant={width >= Layout.compactBreakpoint ? 'heading' : 'body'}
@@ -42,7 +48,13 @@ export function PlayTopBar({ level, timer, onHome, onSettings }: PlayTopBarProps
         {timer ? <TimerPill seconds={timer.seconds} isUrgent={timer.isUrgent} /> : null}
       </View>
       <PlayerCoinCounter />
-      <RoundIconButton size="sm" icon="cog" accessibilityLabel="Settings" onPress={onSettings} />
+      <RoundIconButton
+        size="sm"
+        ringed
+        icon="cog"
+        accessibilityLabel="Settings"
+        onPress={onSettings}
+      />
     </View>
   );
 }

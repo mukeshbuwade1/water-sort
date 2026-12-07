@@ -157,6 +157,21 @@ module.exports = defineConfig([
       'react-native/no-single-element-style-arrays': 'error',
       // Components that render their children inside a <Text>
       'react-native/no-raw-text': ['error', { skip: ['GameText'] }],
+
+      // ---- Navigation
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'expo-router',
+              importNames: ['router'],
+              message:
+                'Call useRouter() from expo-router inside the component instead. The global router is left unbound after Android recreates the activity, and it then throws "The imperative router is unavailable before the first render has finished."',
+            },
+          ],
+        },
+      ],
     },
   },
 

@@ -50,7 +50,12 @@ export type NativeMobileAds = {
 };
 
 /** Why ads are off for the session: Expo Go, not Android, or loading the package failed. */
-export type MobileAdsUnavailableReason = 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
+/**
+ * Why there is no ads adapter: switched off for this build (`disabled`, see `areAdsEnabled`), Expo
+ * Go, not Android, or the package failed to load.
+ */
+export type MobileAdsUnavailableReason =
+  'disabled' | 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
 
 export type MobileAdsLoad =
   { native: NativeMobileAds; reason: null } | { native: null; reason: MobileAdsUnavailableReason };
@@ -80,11 +85,12 @@ export type BannerAdHandle = Readonly<{
   unitId: string;
 }>;
 
-export type RewardedPlacement = 'double_coins' | 'free_heart';
+/** Where a rewarded ad was offered: x2 COINS, FREE HEART, or the Shop's FREE COINS card. */
+export type RewardedPlacement = 'double_coins' | 'free_heart' | 'shop_coins';
 
 export type RewardedRequest = {
   placement: RewardedPlacement;
-  /** What the reward pays: coins for `double_coins`, 1 heart for `free_heart`. */
+  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`. */
   amount: number;
   /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
   onEarned: () => void;

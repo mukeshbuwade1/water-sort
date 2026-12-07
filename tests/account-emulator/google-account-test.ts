@@ -33,9 +33,9 @@ import {
 
 const getServices = setupAccountEmulators();
 
-/** The account's cloud copy: changed later than LOCAL, with its own pop-up counters. */
+/** The account's cloud copy: changed later than LOCAL, with its own pop-up counters and rewards. */
 const ACCOUNT_DOC: PlayerData = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   displayName: 'Account Name',
   coins: 900,
   currentLevel: 8,
@@ -45,7 +45,21 @@ const ACCOUNT_DOC: PlayerData = {
   settings: { sound: false, music: false, vibration: true },
   noAds: true,
   piggyCoins: 50,
-  prompts: { wins: 30, signInShown: 2, signInLastLevel: 15, rateShown: 1, rateDueWin: 28, rateDone: true },
+  prompts: {
+    wins: 30,
+    signInShown: 2,
+    signInLastLevel: 15,
+    rateShown: 1,
+    rateDueWin: 28,
+    rateDone: true,
+  },
+  rewards: {
+    dailyNextDay: 2,
+    dailyLastClaimDate: '2026-12-04',
+    winStreak: 1,
+    bestWinStreak: 8,
+    chestLevel: 0,
+  },
   createdAt: 500,
   updatedAt: 6000,
 };
@@ -58,7 +72,21 @@ const LOCAL: PlayerData = {
   currentLevel: 5,
   bestStars: { '1': 3, '4': 2 },
   noAds: false,
-  prompts: { wins: 12, signInShown: 3, signInLastLevel: 25, rateShown: 0, rateDueWin: 15, rateDone: false },
+  prompts: {
+    wins: 12,
+    signInShown: 3,
+    signInLastLevel: 25,
+    rateShown: 0,
+    rateDueWin: 15,
+    rateDone: false,
+  },
+  rewards: {
+    dailyNextDay: 5,
+    dailyLastClaimDate: '2026-12-05',
+    winStreak: 3,
+    bestWinStreak: 3,
+    chestLevel: 0,
+  },
   createdAt: 1000,
   updatedAt: 5000,
 };
@@ -91,12 +119,16 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
 
     const raw = await readCloudDocument(db, first.user.uid);
     let local = LOCAL;
-    const result = applyCloudCopy((recipe) => {
-      const next = recipe(local, 7000);
-      const changed = next !== local;
-      local = next;
-      return changed;
-    }, raw, 'accountSwitch');
+    const result = applyCloudCopy(
+      (recipe) => {
+        const next = recipe(local, 7000);
+        const changed = next !== local;
+        local = next;
+        return changed;
+      },
+      raw,
+      'accountSwitch',
+    );
     expect(result).toMatchObject({ status: 'ok', ignoredFields: [] });
     const cloud = readCloudPlayerData(raw, LOCAL, 7000);
     if (cloud.status !== 'ok') {
@@ -104,7 +136,12 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
     }
     expect(local).toEqual(mergePlayerData(LOCAL, cloud.data, 'accountSwitch'));
     // M9: the account's 900 coins, less the 100 the guest spent of the 200 it started with.
-    expect(local).toMatchObject({ coins: 800, currentLevel: 8, noAds: true, displayName: 'Account Name' });
+    expect(local).toMatchObject({
+      coins: 800,
+      currentLevel: 8,
+      noAds: true,
+      displayName: 'Account Name',
+    });
     expect(local.prompts).toEqual({
       wins: 30,
       signInShown: 3,
@@ -112,6 +149,15 @@ describe('linking and switching (AC-52 cases 1 and 2)', () => {
       rateShown: 1,
       rateDueWin: 28,
       rateDone: true,
+    });
+    // M10: the account's copy is newer, so its daily pair and streak win; the best streak and the
+    // paid chest level take the larger value.
+    expect(local.rewards).toEqual({
+      dailyNextDay: 2,
+      dailyLastClaimDate: '2026-12-04',
+      winStreak: 1,
+      bestWinStreak: 8,
+      chestLevel: 0,
     });
   });
 });

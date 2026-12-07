@@ -15,11 +15,11 @@ export default function TabsLayout() {
       <TabSlot style={styles.slot} />
       <TabList asChild>
         <GameTabBar>
-          <TabTrigger name="shop" href="/shop" asChild>
-            <GameTabButton icon="storefront" label="Shop" />
-          </TabTrigger>
           <TabTrigger name="index" href="/" asChild>
             <GameTabButton icon="home-variant" label="Home" />
+          </TabTrigger>
+          <TabTrigger name="shop" href="/shop" asChild>
+            <GameTabButton icon="storefront" label="Shop" />
           </TabTrigger>
         </GameTabBar>
       </TabList>

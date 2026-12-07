@@ -1,3 +1,4 @@
+import { COIN_PACK_IDS } from '@/constants/shop';
 import {
   coinPackViews,
   noAdsView,
@@ -60,11 +61,13 @@ describe('coin pack cards (Table B)', () => {
     label: 'Loading...',
     disabled: true,
     accessibilityLabel: '2,500 coins, loading price',
+    tone: 'off',
   };
   const UNAVAILABLE = {
     label: 'Unavailable',
     disabled: true,
     accessibilityLabel: '2,500 coins, unavailable',
+    tone: 'off',
   };
   const BUY = 'Buy 2,500 coins for Price C, popular';
 
@@ -85,19 +88,24 @@ describe('coin pack cards (Table B)', () => {
     [
       'pending',
       state({ pending: ['coins_2500'], purchasing: 'no_ads' }),
-      { label: 'Price C', disabled: true, accessibilityLabel: '2,500 coins, purchase pending' },
+      {
+        label: 'Price C',
+        disabled: true,
+        accessibilityLabel: '2,500 coins, purchase pending',
+        tone: 'pending',
+      },
     ],
     [
       'purchasing',
       state({ purchasing: 'coins_500' }),
-      { label: 'Price C', disabled: true, accessibilityLabel: BUY },
+      { label: 'Price C', disabled: true, accessibilityLabel: BUY, tone: 'ready' },
     ],
     [
       'restoring',
       state({ restoring: true }),
-      { label: 'Price C', disabled: true, accessibilityLabel: BUY },
+      { label: 'Price C', disabled: true, accessibilityLabel: BUY, tone: 'ready' },
     ],
-    ['ready', READY, { label: 'Price C', disabled: false, accessibilityLabel: BUY }],
+    ['ready', READY, { label: 'Price C', disabled: false, accessibilityLabel: BUY, tone: 'ready' }],
   ] as const)('is %p', (_case, shopState, button) => {
     expect(coinPackViews(shopState)[2]?.button).toEqual(button);
   });
@@ -129,17 +137,32 @@ describe('the No Ads card (Table B, AC-33)', () => {
     [
       'loading',
       INITIAL_SHOP_STATE,
-      { label: 'Loading...', disabled: true, accessibilityLabel: 'No Ads, loading price' },
+      {
+        label: 'Loading...',
+        disabled: true,
+        accessibilityLabel: 'No Ads, loading price',
+        tone: 'off',
+      },
     ],
     [
       'unavailable',
       state({ prices: {} }),
-      { label: 'Unavailable', disabled: true, accessibilityLabel: 'No Ads, unavailable' },
+      {
+        label: 'Unavailable',
+        disabled: true,
+        accessibilityLabel: 'No Ads, unavailable',
+        tone: 'off',
+      },
     ],
     [
       'ready',
       READY,
-      { label: 'Price E', disabled: false, accessibilityLabel: 'Buy No Ads for Price E' },
+      {
+        label: 'Price E',
+        disabled: false,
+        accessibilityLabel: 'Buy No Ads for Price E',
+        tone: 'ready',
+      },
     ],
   ] as const)('offers the price button when %p', (_case, shopState, button) => {
     expect(noAdsView(shopState, false)).toEqual({ owned: false, statusText: null, button });
@@ -149,7 +172,12 @@ describe('the No Ads card (Table B, AC-33)', () => {
     expect(noAdsView(state({ pending: ['no_ads'] }), false)).toEqual({
       owned: false,
       statusText: 'Purchase pending',
-      button: { label: 'Price E', disabled: true, accessibilityLabel: 'No Ads, purchase pending' },
+      button: {
+        label: 'Price E',
+        disabled: true,
+        accessibilityLabel: 'No Ads, purchase pending',
+        tone: 'pending',
+      },
     });
   });
 });
@@ -176,6 +204,13 @@ describe('the store note (Table S)', () => {
     ['ready with every price', READY, null],
   ] as const)('is right when %p', (_case, shopState, text) => {
     expect(storeNoteText(shopState)).toBe(text);
+  });
+
+  it('ignores a missing price for a product the Shop does not offer', () => {
+    const { no_ads: _noAds, ...coinPrices } = PRICES;
+    const shopState = state({ prices: coinPrices });
+    expect(storeNoteText(shopState)).not.toBeNull();
+    expect(storeNoteText(shopState, COIN_PACK_IDS)).toBeNull();
   });
 });
 

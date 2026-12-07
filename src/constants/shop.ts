@@ -37,6 +37,9 @@ export const COIN_PACKS: Readonly<Record<CoinPackId, CoinPack>> = Object.freeze(
   coins_6500: { coins: 6500, badge: 'bestValue', pileCoins: 5 },
 });
 
+/** Coins the Shop's FREE COINS card gives for one rewarded video. There is no daily limit. */
+export const FREE_COINS_REWARD = 30;
+
 /** The Android package name; Google Play reports it on each purchase. */
 export const ANDROID_PACKAGE_NAME = 'com.water.sort.game.puzzle';
 

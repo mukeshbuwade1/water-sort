@@ -1,30 +1,38 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { type Dispatch, type SetStateAction, useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { ADS_ENABLED } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { AccountConfirmPanel } from '@/components/account/account-confirm-panel';
+import { DailyRewardPanel } from '@/components/daily-reward/daily-reward-panel';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
+import { HomeOfferRow } from '@/components/home/home-offer-row';
 import { HomeTopBar } from '@/components/home/home-top-bar';
+import { NextChestHint } from '@/components/home/next-chest-hint';
+import { PlayCta } from '@/components/home/play-cta';
 import { ProfilePanel } from '@/components/profile/profile-panel';
 import { SettingsPanel } from '@/components/settings/settings-panel';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
-import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { Layout, Spacing, Typography } from '@/constants/theme';
+import { Layout, Spacing } from '@/constants/theme';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
+import { useDailyRewardAutoOpen } from '@/game-ui/use-daily-reward-auto-open';
 import { useCurrentLevel, useNoAds } from '@/hooks/use-player';
 import { useScreenPadding } from '@/hooks/use-screen-padding';
 import { getPlayerSnapshot } from '@/player/store';
 
 /** Largest width of the PLAY button on Home. */
 const PLAY_MAX_WIDTH = 300;
+/** The title art, rendered from assets/brand/home-logo.mjs by scripts/render-brand.mjs. */
+const HOME_LOGO = require('@/assets/images/home-logo.png');
+
+const LOGO_MAX_WIDTH = 440;
 
 /** Home's panels; at most one is open. SIGN OUT and DELETE ACCOUNT open from Profile. */
-type HomePanel = 'settings' | 'hearts' | 'profile' | 'signOut' | 'deleteAccount';
+type HomePanel = 'settings' | 'hearts' | 'profile' | 'signOut' | 'deleteAccount' | 'daily';
 
 /**
  * The open panel, and the hearts panel's mode. They share one value so the out-of-hearts request
@@ -36,29 +44,54 @@ type HomePanels = { open: HomePanel | null; heartsMode: HeartsMode };
 const NO_PANEL: HomePanels = { open: null, heartsMode: 'outOfHearts' };
 const OUT_OF_HEARTS: HomePanels = { open: 'hearts', heartsMode: 'outOfHearts' };
 
-export default function HomeScreen() {
-  const { width } = useWindowDimensions();
-  const columnPadding = useScreenPadding({ bottomInset: false });
-  const currentLevel = useCurrentLevel();
-  const noAds = useNoAds();
-  const [panels, setPanels] = useState<HomePanels>(NO_PANEL);
-  useScreenView('home');
+/**
+ * A level the player had no hearts for asks for OUT OF HEARTS; it opens shortly after Home gains
+ * focus, unless Home loses focus first or another panel is already open. Returns true while such a
+ * request waits to open, so DAILY REWARD stays back and OUT OF HEARTS goes first.
+ */
+function useOutOfHeartsRequest(setPanels: Dispatch<SetStateAction<HomePanels>>): boolean {
+  const [isOutOfHeartsPending, setIsOutOfHeartsPending] = useState(false);
 
-  // A level the player had no hearts for asks for OUT OF HEARTS; it opens shortly after Home gains
-  // focus, unless Home loses focus first or another panel is already open.
   useFocusEffect(
     useCallback(() => {
       if (!takeOutOfHeartsRequest()) {
         return undefined;
       }
+      setIsOutOfHeartsPending(true);
       const timeout = setTimeout(() => {
+        setIsOutOfHeartsPending(false);
         setPanels((current) => (current.open === null ? OUT_OF_HEARTS : current));
       }, HOME_PANEL_DELAY_MS);
-      return () => clearTimeout(timeout);
-    }, []),
+      return () => {
+        clearTimeout(timeout);
+        setIsOutOfHeartsPending(false);
+      };
+    }, [setPanels]),
   );
 
-  const isWide = width >= Layout.wideBreakpoint;
+  return isOutOfHeartsPending;
+}
+
+export default function HomeScreen() {
+  const router = useRouter();
+  const columnPadding = useScreenPadding({ bottomInset: false });
+  const currentLevel = useCurrentLevel();
+  const noAds = useNoAds();
+  // The NO ADS offer leads to the Shop; without ads, or once No Ads is owned, it is hidden.
+  const showNoAds = ADS_ENABLED && !noAds;
+  const [panels, setPanels] = useState<HomePanels>(NO_PANEL);
+  useScreenView('home');
+  const isOutOfHeartsPending = useOutOfHeartsRequest(setPanels);
+
+  // DAILY REWARD opens by itself only into a free Home, in the same functional update as the check.
+  const openDailyIfFree = useCallback(() => {
+    setPanels((current) => (current.open === null ? { ...current, open: 'daily' } : current));
+  }, []);
+  const { canClaim: canClaimDaily } = useDailyRewardAutoOpen({
+    isPanelOpen: panels.open !== null,
+    isOutOfHeartsPending,
+    onAutoOpen: openDailyIfFree,
+  });
 
   function openPanel(open: HomePanel) {
     setPanels((current) => ({ ...current, open }));
@@ -105,39 +138,29 @@ export default function HomeScreen() {
           onSettings={() => openPanel('settings')}
         />
 
-        {/* The NO ADS offer leads to the Shop; once No Ads is owned there is nothing to offer. */}
-        {noAds ? null : (
-          <View style={styles.offerRow}>
-            <RoundIconButton
-              size="lg"
-              icon="advertisements-off"
-              badge="NO ADS"
-              accessibilityLabel="No ads"
-              onPress={() => router.navigate('/shop')}
-            />
-          </View>
-        )}
+        <HomeOfferRow
+          canClaimDaily={canClaimDaily}
+          onDaily={() => openPanel('daily')}
+          showNoAds={showNoAds}
+          onNoAds={() => router.navigate('/shop')}
+        />
 
         <View style={styles.titleArea}>
-          <View accessible accessibilityRole="header" accessibilityLabel="Water Sort: Liquid Color">
-            <GameText variant="title" style={isWide ? styles.titleWide : styles.centered}>
-              WATER SORT
-            </GameText>
-            <GameText variant="heading" style={styles.centered}>
-              LIQUID COLOR
-            </GameText>
-          </View>
+          <Image
+            source={HOME_LOGO}
+            contentFit="contain"
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel="Water Sort: Liquid Color"
+            style={styles.logo}
+          />
         </View>
 
         <View style={styles.playSlot}>
-          <PillButton
-            size="lg"
-            icon="play"
-            label="PLAY"
-            accessibilityLabel={`Play level ${currentLevel}`}
-            onPress={play}
-          />
+          <PlayCta label="PLAY" accessibilityLabel={`Play level ${currentLevel}`} onPress={play} />
         </View>
+
+        <NextChestHint maxWidth={PLAY_MAX_WIDTH} />
       </View>
 
       <ProfilePanel
@@ -159,6 +182,7 @@ export default function HomeScreen() {
         onDone={closePanel}
       />
       <SettingsPanel visible={panels.open === 'settings'} onClose={closePanel} />
+      <DailyRewardPanel visible={panels.open === 'daily'} onClose={closePanel} />
       <HeartsPanel
         visible={panels.open === 'hearts'}
         mode={panels.heartsMode}
@@ -177,22 +201,15 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: Spacing.three,
   },
-  offerRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    alignItems: 'flex-start',
-  },
   titleArea: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  centered: {
-    textAlign: 'center',
-  },
-  titleWide: {
-    ...Typography.titleWide,
-    textAlign: 'center',
+  logo: {
+    width: '100%',
+    height: '100%',
+    maxWidth: LOGO_MAX_WIDTH,
   },
   playSlot: {
     width: '100%',

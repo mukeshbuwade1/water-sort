@@ -71,7 +71,10 @@ export function setupAccountEmulators(): () => AccountServices {
 
   beforeEach(() => {
     counter += 1;
-    const app = initializeApp({ projectId: PROJECT_ID, apiKey: 'demo-api-key' }, `account-${counter}`);
+    const app = initializeApp(
+      { projectId: PROJECT_ID, apiKey: 'demo-api-key' },
+      `account-${counter}`,
+    );
     const auth = getAuth(app);
     connectAuthEmulator(auth, `http://${HOST}:${AUTH_PORT}`, { disableWarnings: true });
     const db = getFirestore(app);

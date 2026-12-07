@@ -1,10 +1,12 @@
 import { MAX_COINS, STARTING_COINS } from '@/player/coins';
 import { type PlayerPrompts } from '@/player/prompts';
+import { type PlayerRewards } from '@/player/rewards';
 import { CURRENT_SCHEMA_VERSION, type PlayerData, type StarRating } from '@/player/types';
 
 /**
- * The one merge policy for the local and cloud copies of the player document. Pure: no Firebase,
- * React or React Native, so it is unit-tested on its own.
+ * The one merge policy for the local and cloud copies of the player document, rules M0 to M11 (see
+ * `docs/firebase.md`, section 7). Pure: no Firebase, React or React Native, so it is unit-tested on
+ * its own.
  */
 
 type BestStars = PlayerData['bestStars'];
@@ -26,6 +28,18 @@ function isCloudNewer(local: PlayerData, cloud: PlayerData): boolean {
     return true;
   }
   return local.updatedAt === local.createdAt && cloud.updatedAt !== cloud.createdAt;
+}
+
+/**
+ * The copy the "newer copy" rules take their values from. M11: on an account switch it is always
+ * the account's (cloud) copy, since the guest was only this phone's stand-in for the returning
+ * player. A guest copy is nearly always changed within seconds (DAILY REWARD opens by itself on
+ * Home), so by M0 it would otherwise replace the account's name, hearts, settings, win streak and
+ * daily track. What the guest gained still counts: progress is the union, the coins follow M9, and
+ * the larger-of values (M8, M10) look at both copies. In a plain sync, M0 decides.
+ */
+function pickNewer(local: PlayerData, cloud: PlayerData, mode: MergeMode): PlayerData {
+  return mode === 'accountSwitch' || isCloudNewer(local, cloud) ? cloud : local;
 }
 
 /**
@@ -67,6 +81,26 @@ function mergePrompts(
 }
 
 /**
+ * M10: the daily reward pair and `winStreak` come from the newer copy (M0, or the account's copy
+ * on an account switch, M11), the daily pair as one; `bestWinStreak` is the largest of both
+ * copies' and the merged `winStreak`, and `chestLevel` the larger of the two, so a level chest
+ * never pays twice. A new object in canonical key order.
+ */
+function mergeRewards(
+  local: Readonly<PlayerRewards>,
+  cloud: Readonly<PlayerRewards>,
+  newer: Readonly<PlayerRewards>,
+): PlayerRewards {
+  return {
+    dailyNextDay: newer.dailyNextDay,
+    dailyLastClaimDate: newer.dailyLastClaimDate,
+    winStreak: newer.winStreak,
+    bestWinStreak: Math.max(local.bestWinStreak, cloud.bestWinStreak, newer.winStreak),
+    chestLevel: Math.max(local.chestLevel, cloud.chestLevel),
+  };
+}
+
+/**
  * M9: on an account switch the coins are the account's balance plus what the guest gained or spent
  * on this phone since it started with `STARTING_COINS`, kept between 0 and `MAX_COINS`. Coins
  * bought or earned on either side are never dropped for the other's, and signing out and in again
@@ -80,15 +114,16 @@ function switchCoins(guest: PlayerData, account: PlayerData): number {
 /**
  * Merges the two copies into a new document in canonical key order, never mutating either:
  * progress (level, stars, no-ads) is the union, the balances, lives, settings and name come from
- * the newer copy (M0), except the coins on an account switch (M9), the pop-up counters follow M8,
- * `createdAt` is the earlier and `updatedAt` the later of the two.
+ * the newer copy (M0; the account's copy on an account switch, M11), except the coins on an
+ * account switch (M9), the pop-up counters follow M8, the reward progress follows M10, `createdAt`
+ * is the earlier and `updatedAt` the later of the two.
  */
 export function mergePlayerData(
   local: PlayerData,
   cloud: PlayerData,
   mode: MergeMode = 'sync',
 ): PlayerData {
-  const newer = isCloudNewer(local, cloud) ? cloud : local;
+  const newer = pickNewer(local, cloud, mode);
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     displayName: newer.displayName,
@@ -101,6 +136,7 @@ export function mergePlayerData(
     noAds: local.noAds || cloud.noAds,
     piggyCoins: newer.piggyCoins,
     prompts: mergePrompts(local.prompts, cloud.prompts, newer.prompts),
+    rewards: mergeRewards(local.rewards, cloud.rewards, newer.rewards),
     createdAt: Math.min(local.createdAt, cloud.createdAt),
     updatedAt: Math.max(local.updatedAt, cloud.updatedAt),
   };

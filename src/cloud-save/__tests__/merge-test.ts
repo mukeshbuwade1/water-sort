@@ -14,6 +14,7 @@ const CANONICAL_KEYS = [
   'noAds',
   'piggyCoins',
   'prompts',
+  'rewards',
   'createdAt',
   'updatedAt',
 ];
@@ -25,6 +26,7 @@ function copy(data: PlayerData): PlayerData {
     bestStars: { ...data.bestStars },
     settings: { ...data.settings },
     prompts: { ...data.prompts },
+    rewards: { ...data.rewards },
   };
 }
 
@@ -54,7 +56,7 @@ describe('mergePlayerData', () => {
     expect(result.piggyCoins).toBe(10);
     expect(result.createdAt).toBe(500);
     expect(result.updatedAt).toBe(5000);
-    expect(result.schemaVersion).toBe(2);
+    expect(result.schemaVersion).toBe(3);
   });
 
   it('M2: takes the balances, lives, settings and name from a newer cloud copy', () => {
@@ -232,15 +234,68 @@ describe('mergePlayerData: coins on an account switch (M9 in docs/firebase.md)',
     expect(mergePlayerData(guest(999_999_999), C, 'accountSwitch').coins).toBe(999_999_999);
   });
 
-  it('changes only the coins: everything else follows the normal rules', () => {
-    const local = guest(350);
-    const { coins: _switched, ...rest } = mergePlayerData(local, C, 'accountSwitch');
-    const { coins: _normal, ...normal } = mergePlayerData(local, C);
-    expect(rest).toEqual(normal);
-  });
-
   it('the default mode is a plain sync, where the newer copy wins the coins', () => {
     expect(mergePlayerData(guest(350), C).coins).toBe(350);
+  });
+});
+
+describe('mergePlayerData: the account wins on an account switch (M11 in docs/firebase.md)', () => {
+  // A guest changed after the account's copy, as when DAILY REWARD was claimed right after install.
+  const guest: PlayerData = {
+    ...U,
+    displayName: 'Player 1000',
+    coins: 220,
+    currentLevel: 3,
+    bestStars: { '1': 3, '2': 1 },
+    lives: 1,
+    livesUpdatedAt: 9400,
+    settings: { sound: true, music: true, vibration: false },
+    noAds: false,
+    piggyCoins: 0,
+    updatedAt: 9500,
+  };
+
+  it("keeps the account's name, hearts, settings and piggy coins although the guest is newer", () => {
+    const result = mergePlayerData(guest, C, 'accountSwitch');
+    expect(result).toMatchObject(newerCopyFields({ ...C, coins: result.coins }));
+    // The plain sync rule would take them from the newer guest copy instead.
+    expect(mergePlayerData(guest, C)).toMatchObject(newerCopyFields(guest));
+  });
+
+  it('still keeps what the guest gained: progress is the union and its coin gain is added (M9)', () => {
+    const result = mergePlayerData(guest, C, 'accountSwitch');
+    expect(result.currentLevel).toBe(Math.max(guest.currentLevel, C.currentLevel));
+    expect(result.bestStars).toEqual(mergePlayerData(guest, C).bestStars);
+    expect(result.noAds).toBe(C.noAds);
+    expect(result.coins).toBe(C.coins + 20);
+    expect(result.createdAt).toBe(C.createdAt);
+    expect(result.updatedAt).toBe(guest.updatedAt);
+  });
+
+  it("takes the account's pop-up counters, with the larger shown counts of both (M8)", () => {
+    const shown = { ...guest, prompts: { ...guest.prompts, signInShown: 9, rateShown: 9 } };
+    const { prompts } = mergePlayerData(shown, C, 'accountSwitch');
+    expect(prompts).toEqual({
+      ...C.prompts,
+      signInShown: 9,
+      rateShown: 9,
+      rateDone: C.prompts.rateDone,
+    });
+  });
+
+  it('gives the same result for an untouched guest', () => {
+    const { coins: _a, ...touched } = mergePlayerData(guest, C, 'accountSwitch');
+    const untouchedGuest = { ...guest, updatedAt: guest.createdAt };
+    const { coins: _b, ...untouched } = mergePlayerData(untouchedGuest, C, 'accountSwitch');
+    expect(touched).toEqual({ ...untouched, updatedAt: touched.updatedAt });
+  });
+});
+
+describe('mergePlayerData: coins on an account switch, never mutating (M9)', () => {
+  it('never mutates either copy', () => {
+    const local = deepFreeze(copy({ ...U, coins: 350, updatedAt: 9_500 }));
+    const cloud = deepFreeze(copy(C));
+    expect(() => mergePlayerData(local, cloud, 'accountSwitch')).not.toThrow();
   });
 });
 

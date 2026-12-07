@@ -1,7 +1,7 @@
 /**
- * Analytics: typed Firebase Analytics events and screen views, sent in the background with no
- * personal data. With native Firebase off (Expo Go, no `google-services.json`, iOS or web) every
- * call does nothing.
+ * Analytics: typed events and screen views, sent in the background with no personal data to
+ * Firebase Analytics (off in Expo Go, without `google-services.json`, on iOS and on web) and to
+ * Mixpanel (off without `EXPO_PUBLIC_MIXPANEL_TOKEN`). With both off every call does nothing.
  */
 export { logEvent, logScreenView } from '@/analytics/analytics';
 export {

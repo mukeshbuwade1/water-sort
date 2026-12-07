@@ -9,13 +9,17 @@ import {
 
 /**
  * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
- * the game's own icon and splash colours and the overlay permission blocked.
+ * the game's own icon and splash colours, the overlay permission blocked and EAS Update set up.
  */
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
   slug: 'water-sort',
   owner: 'mukeshbuwade1',
   version: '1.0.0',
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: {
+    url: 'https://u.expo.dev/e41e3c0e-e5c1-4cfe-96c0-7722690d9420',
+  },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'watersort',
@@ -109,14 +113,18 @@ describe('createAppConfig with google-services.json (AC-4)', () => {
     admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
   });
 
-  it('adds the Android google-services file and the RNFB app plugin last', () => {
+  it('adds the Android google-services file, then the RNFB app and Crashlytics plugins last', () => {
     expect(config).toEqual({
       ...CONFIG_WITHOUT_GOOGLE_SERVICES,
       android: {
         ...CONFIG_WITHOUT_GOOGLE_SERVICES.android,
         googleServicesFile: './google-services.json',
       },
-      plugins: [...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []), '@react-native-firebase/app'],
+      plugins: [
+        ...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []),
+        '@react-native-firebase/app',
+        '@react-native-firebase/crashlytics',
+      ],
     });
   });
 
@@ -194,6 +202,17 @@ describe('createAppConfig on EAS', () => {
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
     });
     expect(config.android?.googleServicesFile).toBe('/home/expo/workingdir/google-services.json');
+  });
+
+  it('takes EAS Update updates from the project, matched by native fingerprint', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: true,
+      admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+    });
+    expect(config.updates).toEqual({
+      url: 'https://u.expo.dev/e41e3c0e-e5c1-4cfe-96c0-7722690d9420',
+    });
+    expect(config.runtimeVersion).toEqual({ policy: 'fingerprint' });
   });
 
   it('belongs to the EAS project', () => {

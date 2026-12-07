@@ -18,9 +18,10 @@ export type SettingValueParam = 'on' | 'off';
 
 export type AdFormatParam = 'banner' | 'interstitial' | 'rewarded';
 
-export type AdPlacementParam = 'game_banner' | 'level_complete' | 'double_coins' | 'free_heart';
+export type AdPlacementParam =
+  'game_banner' | 'level_complete' | 'double_coins' | 'free_heart' | 'shop_coins';
 
-export type RewardedPlacementParam = 'double_coins' | 'free_heart';
+export type RewardedPlacementParam = 'double_coins' | 'free_heart' | 'shop_coins';
 
 export type AdStageParam = 'load' | 'show';
 
@@ -66,7 +67,7 @@ export type AnalyticsEvents = {
   setting_changed: { key: SettingKey; value: SettingValueParam };
   ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
-  /** `amount`: the coins for `double_coins`, 1 heart for `free_heart`. */
+  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`. */
   ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
   purchase_started: { product: ShopProductParam };
   purchase_completed: { product: ShopProductParam };
@@ -88,6 +89,22 @@ export type AnalyticsEvents = {
   rate_prompt_shown: { level: number };
   rate_prompt_result: { result: RatePromptResultParam };
   play_store_opened: { placement: AccountPlacementParam };
+  /** `day`: the claimable day, 1 to 7. */
+  daily_reward_shown: { day: number };
+  /** `day`: 1 to 7; `coins`: the day's Remote Config amount, even when the coin cap trims it. */
+  daily_reward_claimed: { day: number; coins: number };
+  /** `streak`: the streak a first-time win reached; `coins`: its Remote Config bonus, even when capped. */
+  streak_bonus: { streak: number; coins: number };
+  /** `streak`: the streak KEEP STREAK kept; `cost`: the coins it cost. */
+  streak_saved: { streak: number; cost: number };
+  /** `streak`: the streak that was reset. */
+  streak_lost: { streak: number };
+  /**
+   * Each chest paid. `level`: the level completed; `coins`: the chest's Remote Config amount, even
+   * when the coin cap trims it; `hearts`: 5 for a big chest (full hearts, even when they were
+   * already full), 0 for a level chest.
+   */
+  level_chest_opened: { level: number; coins: number; hearts: number };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

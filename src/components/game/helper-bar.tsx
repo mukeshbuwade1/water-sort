@@ -2,7 +2,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CoinIcon } from '@/components/ui/coin-icon';
 import { type IconName, RoundIconButton } from '@/components/ui/round-icon-button';
-import { Layout, Spacing } from '@/constants/theme';
+import { type BadgeColorName, Layout, Spacing } from '@/constants/theme';
 import { type HelperButtonModel } from '@/game-ui/use-game-helpers';
 
 type HelperBarProps = {
@@ -27,23 +27,25 @@ export function HelperBar({ undo, reset, addBottle }: HelperBarProps) {
     <View style={[styles.row, isCompact ? styles.rowCompact : styles.rowWide]}>
       <HelperButton icon="undo-variant" size={size} model={undo} />
       <HelperButton icon="restart" size={size} model={reset} />
-      <HelperButton icon="bottle-tonic-plus" size={size} model={addBottle} />
+      <HelperButton icon="bottle-tonic-plus" variant="mint" size={size} model={addBottle} />
     </View>
   );
 }
 
 type HelperButtonProps = {
   icon: IconName;
+  /** Badge colour; defaults to violet. */
+  variant?: BadgeColorName;
   size: 'sm' | 'lg';
   model: HelperButtonModel;
 };
 
-function HelperButton({ icon, size, model }: HelperButtonProps) {
+function HelperButton({ icon, variant = 'violet', size, model }: HelperButtonProps) {
   return (
     <RoundIconButton
       icon={icon}
       size={size}
-      variant="violet"
+      variant={variant}
       accessibilityLabel={model.accessibilityLabel}
       badge={model.badge.text}
       badgeIcon={model.badge.isPrice ? <CoinIcon size={BADGE_COIN_SIZE} /> : undefined}

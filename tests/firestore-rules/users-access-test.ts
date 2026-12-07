@@ -17,7 +17,11 @@ describe('users/{uid}: the owner', () => {
 
   it('R2: updates the existing document with a valid one', async () => {
     await seedUser(getEnv(), 'alice', validDoc());
-    await assertSucceeds(alice().doc('users/alice').set(validDoc({ coins: 300 })));
+    await assertSucceeds(
+      alice()
+        .doc('users/alice')
+        .set(validDoc({ coins: 300 })),
+    );
   });
 
   it('R3: gets their document', async () => {
@@ -52,7 +56,11 @@ describe('users/{uid}: anyone else', () => {
 
   it('R4: another user cannot update the document', async () => {
     await seedUser(getEnv(), 'alice', validDoc());
-    await assertFails(dbFor(getEnv(), 'bob').doc('users/alice').set(validDoc({ coins: 300 })));
+    await assertFails(
+      dbFor(getEnv(), 'bob')
+        .doc('users/alice')
+        .set(validDoc({ coins: 300 })),
+    );
   });
 
   it('R5: an unauthenticated user cannot get the document', async () => {
@@ -82,7 +90,20 @@ describe('users/{uid}: schemaVersion never goes down', () => {
     [3, true],
   ])('R19: over a version 2 document, version %p is allowed: %p', async (version, allowed) => {
     await seedUser(getEnv(), 'alice', validDoc({ schemaVersion: 2 }));
-    const write = alice().doc('users/alice').set(validDoc({ schemaVersion: version }));
+    const write = alice()
+      .doc('users/alice')
+      .set(validDoc({ schemaVersion: version }));
+    await (allowed ? assertSucceeds(write) : assertFails(write));
+  });
+
+  it.each([
+    [2, false],
+    [3, true],
+  ])('R19: over a version 3 document, version %p is allowed: %p', async (version, allowed) => {
+    await seedUser(getEnv(), 'alice', validDoc({ schemaVersion: 3 }));
+    const write = alice()
+      .doc('users/alice')
+      .set(validDoc({ schemaVersion: version }));
     await (allowed ? assertSucceeds(write) : assertFails(write));
   });
 });

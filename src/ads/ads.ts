@@ -1,17 +1,33 @@
 import { createAdsController } from '@/ads/ads-controller';
-import { readAdsEnv } from '@/ads/env';
+import { readAdsEnabled, readAdsEnv } from '@/ads/env';
 import { loadMobileAds } from '@/ads/load-mobile-ads';
-import { type AdsState, type BannerAdHandle, type RewardedRequest } from '@/ads/types';
+import {
+  type AdsState,
+  type BannerAdHandle,
+  type MobileAdsLoad,
+  type RewardedRequest,
+} from '@/ads/types';
 import { logEvent } from '@/analytics/analytics';
 import { getPlayerSnapshot } from '@/player/store';
 import { getRemoteSettings } from '@/remote-settings';
+
+/**
+ * Whether this build shows ads (`EXPO_PUBLIC_ADS_ENABLED=true`). When off, the controller never
+ * loads the ads package: no consent form, no SDK start and no ad requests, every ad format is
+ * unavailable, and the No Ads offers are hidden.
+ */
+export const ADS_ENABLED = readAdsEnabled();
+
+function loadAdsSwitchedOff(): MobileAdsLoad {
+  return { native: null, reason: 'disabled' };
+}
 
 /**
  * The app's one ads controller. Creating it calls nothing native and starts no async work: the
  * adapter loads, and consent is gathered, only when `startAds()` runs.
  */
 const controller = createAdsController({
-  load: loadMobileAds,
+  load: ADS_ENABLED ? loadMobileAds : loadAdsSwitchedOff,
   isDev: __DEV__,
   env: readAdsEnv(),
   getSettings: getRemoteSettings,

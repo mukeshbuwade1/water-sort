@@ -2,7 +2,7 @@
  * Board layout and motion constants for the game screen. Pure values only: no React Native, so the
  * layout and pour maths can be unit-tested in Node.
  */
-import { Spacing } from '@/constants/theme';
+import { Motion, Spacing } from '@/constants/theme';
 
 /** Most bottles in one row. The bottle width always assumes a full row, so sizes stay steady. */
 export const MAX_BOTTLES_PER_ROW = 5;
@@ -73,14 +73,49 @@ export const TIMER_RESUME_GRACE_MS = 400;
 /** Pause between the winning pour landing and COMPLETED! showing, so the sparkles play out. */
 export const WIN_REVEAL_DELAY_MS = SPARKLE_MS;
 
-/** Pause after Home gains focus before a requested OUT OF HEARTS panel opens. */
+/**
+ * Pause after Home gains focus before a requested OUT OF HEARTS panel opens, and before DAILY
+ * REWARD opens by itself once Home is free. It also covers a previous panel's closing fade, so two
+ * panels never show or animate at once.
+ */
 export const HOME_PANEL_DELAY_MS = 400;
+
+/** How long DAILY REWARD stays open after a claim (the tick pop and the coin count-up). */
+export const DAILY_REWARD_CELEBRATION_MS = 1500;
 
 /**
  * Pause between COMPLETED! appearing and its coin reward rising in. The coin sound plays at the
  * same moment, so the two stay in step.
  */
 export const REWARD_REVEAL_DELAY_MS = 300;
+
+/**
+ * Pause between COMPLETED! appearing and its streak line rising in, when the win paid a streak
+ * bonus. The reward counts up to include the bonus, and a second coin sound plays, at the same
+ * moment.
+ */
+export const STREAK_BONUS_DELAY_MS = 600;
+
+/**
+ * Pause between COMPLETED! appearing and a level chest popping in, closed, when the win paid no
+ * streak bonus: the chest takes the streak line's slot in time.
+ */
+export const CHEST_REVEAL_DELAY_MS = 600;
+
+/**
+ * Pause between COMPLETED! appearing and a level chest popping in when the win also paid a streak
+ * bonus: after the streak line's count has finished, so the chest comes last.
+ */
+export const CHEST_REVEAL_AFTER_STREAK_MS = STREAK_BONUS_DELAY_MS + Motion.coinCountMs;
+
+/**
+ * Pause between a level chest popping in and opening. As it opens, its payout row rises in, the
+ * reward counts up by the chest coins and the coin sound plays.
+ */
+export const CHEST_OPEN_DELAY_MS = 400;
+
+/** How long a level chest's lid takes to lift, as its glow blooms and its body pulses. */
+export const CHEST_LID_OPEN_MS = 300;
 
 /**
  * Pause between the Settings panel closing on REPLAY and RESET LEVEL opening, so the Settings Modal

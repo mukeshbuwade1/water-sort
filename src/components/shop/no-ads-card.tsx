@@ -1,9 +1,10 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
 
-import { shopCardStyles } from '@/components/shop/card-frame';
+import { CandyCard } from '@/components/shop/candy-card';
+import { PriceButton } from '@/components/shop/price-button';
+import { CandyBadge } from '@/components/ui/candy-badge';
+import { GameIcon } from '@/components/ui/game-icon';
 import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
 import { GameColors, Radius, Spacing } from '@/constants/theme';
 import {
   NO_ADS_DESCRIPTION,
@@ -18,38 +19,31 @@ type NoAdsCardProps = {
   onBuy: () => void;
 };
 
-const ICON_SIZE = 44;
+const ICON_SIZE = 52;
 const OWNED_HEIGHT = 52;
 const OWNED_BORDER = 3;
 const OWNED_ICON_SIZE = 22;
 
 /**
- * The full-width No Ads card: the icon, title and what it does, a "Purchase pending" line while
+ * The full-width No Ads card, in bubblegum pink: a violet No Ads badge, the title and what it does, a "Purchase pending" line while
  * pending, then the price button, or a non-pressable OWNED pill once the player has No Ads.
  */
 export function NoAdsCard({ view, onBuy }: NoAdsCardProps) {
   const { statusText, button } = view;
 
   return (
-    <View style={[shopCardStyles.frame, styles.card]}>
+    <CandyCard tone="pink" style={styles.card}>
       <View style={styles.row}>
-        <MaterialCommunityIcons
-          aria-hidden
-          name="advertisements-off"
-          size={ICON_SIZE}
-          color={GameColors.violetBottom}
-        />
+        <CandyBadge size={ICON_SIZE} variant="violet" icon="advertisements-off" />
         <View style={styles.text}>
-          <GameText variant="heading" tone="dark" numberOfLines={1} adjustsFontSizeToFit>
+          <GameText variant="heading" numberOfLines={1} adjustsFontSizeToFit>
             {NO_ADS_TITLE}
           </GameText>
-          <GameText variant="label" tone="dark">
-            {NO_ADS_DESCRIPTION}
-          </GameText>
+          <GameText variant="label">{NO_ADS_DESCRIPTION}</GameText>
         </View>
       </View>
       {statusText === null ? null : (
-        <GameText variant="label" tone="dark" style={styles.status}>
+        <GameText variant="label" style={styles.status}>
           {statusText}
         </GameText>
       )}
@@ -59,25 +53,13 @@ export function NoAdsCard({ view, onBuy }: NoAdsCardProps) {
           accessibilityRole="text"
           accessibilityLabel={NO_ADS_OWNED_ACCESSIBILITY_LABEL}
           style={styles.owned}>
-          <MaterialCommunityIcons
-            name="check-bold"
-            size={OWNED_ICON_SIZE}
-            color={GameColors.greenBottom}
-          />
+          <GameIcon name="check-bold" size={OWNED_ICON_SIZE} color={GameColors.greenBottom} />
           <GameText tone="dark">{NO_ADS_OWNED_TEXT}</GameText>
         </View>
       ) : (
-        <PillButton
-          variant="green"
-          size="md"
-          fitLabel
-          label={button.label}
-          accessibilityLabel={button.accessibilityLabel}
-          disabled={button.disabled}
-          onPress={onBuy}
-        />
+        <PriceButton button={button} onPress={onBuy} />
       )}
-    </View>
+    </CandyCard>
   );
 }
 

@@ -26,7 +26,7 @@ Run lint and typecheck before declaring any task done.
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+- Import `Link`, `useRouter`, and `useLocalSearchParams` from `expo-router`, and navigate with the router that `useRouter()` returns inside the component. Never import the global `router` object: when Android recreates the activity (for example after a font or display size change), it can be left unbound and crash the app on the next navigation. ESLint rejects that import.
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Building with EAS

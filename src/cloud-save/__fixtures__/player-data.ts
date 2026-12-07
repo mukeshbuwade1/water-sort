@@ -5,7 +5,7 @@ import { CURRENT_SCHEMA_VERSION, type PlayerData } from '@/player/types';
 
 /** The local copy: changed at 5000, after the cloud copy. */
 export const L: PlayerData = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   displayName: 'Local Name',
   coins: 100,
   currentLevel: 5,
@@ -23,13 +23,20 @@ export const L: PlayerData = {
     rateDueWin: 15,
     rateDone: false,
   },
+  rewards: {
+    dailyNextDay: 3,
+    dailyLastClaimDate: '2026-12-05',
+    winStreak: 4,
+    bestWinStreak: 6,
+    chestLevel: 0,
+  },
   createdAt: 1000,
   updatedAt: 5000,
 };
 
 /** The cloud copy: changed at 4000. */
 export const C: PlayerData = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   displayName: 'Cloud Name',
   coins: 900,
   currentLevel: 8,
@@ -47,6 +54,13 @@ export const C: PlayerData = {
     rateDueWin: 28,
     rateDone: true,
   },
+  rewards: {
+    dailyNextDay: 6,
+    dailyLastClaimDate: '2026-12-02',
+    winStreak: 2,
+    bestWinStreak: 9,
+    chestLevel: 0,
+  },
   createdAt: 500,
   updatedAt: 4000,
 };
@@ -62,7 +76,7 @@ export const U: PlayerData = {
   updatedAt: 9000,
 };
 
-/** C's 13 fields plus the server timestamp, as `snapshot.data()` returns it. */
+/** C's 14 fields plus the server timestamp, as `snapshot.data()` returns it. */
 export const RAW: Readonly<Record<string, unknown>> = {
   ...C,
   serverUpdatedAt: { seconds: 1, nanoseconds: 0 },

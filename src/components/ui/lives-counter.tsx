@@ -1,9 +1,9 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { COUNTER_ICON_SIZE, CounterPill } from '@/components/ui/counter-pill';
-import { GameText } from '@/components/ui/game-text';
-import { GameColors } from '@/constants/theme';
+import { HeartIcon } from '@/components/ui/heart-icon';
+import { OutlinedText } from '@/components/ui/outlined-text';
+import { CounterColors } from '@/constants/theme';
 import { heartsPillAccessibilityLabel } from '@/game-ui/hearts-model';
 import { formatCountdown, toWholeCount } from '@/utils/format';
 
@@ -15,15 +15,19 @@ type LivesCounterProps = {
   onPress?: () => void;
 };
 
-/** Red heart with the hearts count and a cream pill showing FULL or the refill countdown. */
+/** Candy heart with the hearts count and a cream pill showing FULL or the refill countdown. */
 export function LivesCounter({ lives, nextLifeInSeconds, onPress }: LivesCounterProps) {
   const heart = (
     <View style={styles.heart}>
-      <MaterialCommunityIcons name="heart" size={COUNTER_ICON_SIZE} color={GameColors.redBottom} />
+      <HeartIcon size={COUNTER_ICON_SIZE} />
       <View style={styles.count}>
-        <GameText variant="label" numberOfLines={1}>
-          {toWholeCount(lives)}
-        </GameText>
+        <OutlinedText
+          variant="body"
+          outline={CounterColors.heartNumberOutline}
+          width={1.5}
+          style={styles.number}>
+          {String(toWholeCount(lives))}
+        </OutlinedText>
       </View>
     </View>
   );
@@ -48,5 +52,10 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingBottom: 2,
+  },
+  number: {
+    fontSize: 17,
+    lineHeight: 21,
   },
 });
