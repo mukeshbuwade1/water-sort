@@ -2,3 +2,11 @@ allowBuilds:
   '@firebase/util': false
   protobufjs: false
   '@parcel/watcher': false
+
+# Security patches for transitive deps (pnpm audit, 2026-12-07).
+# Each one stays within the major the parent package asked for.
+overrides:
+  cross-spawn@^7: ^7.1.1
+  websocket-driver@<0.8.3: ^0.8.3
+  '@grpc/grpc-js@^1': ^1.13.6
+  minimatch@^11: ^11.0.10
