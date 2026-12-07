@@ -34,6 +34,18 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 6. **You, any time: AdMob** (Phase 3). Create the app, the three ad units, payment details and consent messages, and send the IDs. **Claude** then adds them to EAS and publishes `app-ads.txt`.
 7. **Claude**, after 2 and 3: the next production build, with the new `google-services.json`, a higher version code and, if ready, the AdMob IDs. **You** upload it to internal testing.
 8. **You**: test on a real phone from the internal testing link (Phase 7). Then do the closed test (Phase 8) or go to production (Phase 9).
+   | Area                                                                            | Status                                                                               |
+   | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+   | Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36 |
+   | Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, **not committed yet**                                                          |
+   | Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                 |
+   | Store screenshots                                                               | Not made                                                                             |
+   | Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)              |
+   | Firebase CLI login on this Mac                                                  | **Not logged in** (checked 2026-12-04)                                               |
+   | Website and Firestore rules                                                     | Built; **not deployed** (every page returns 404)                                     |
+   | EAS (Expo builds)                                                               | Project `@mukeshbuwade2017s-team/water-sort` linked; EAS env vars not copied yet     |
+   | AdMob                                                                           | Not set up; the app has no real ad IDs                                               |
+   | Play Console app                                                                | Not created (as far as this repo knows)                                              |
 
 ## How long it takes
 
@@ -58,7 +70,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 - [x] Six phone screenshots in `store/play/screenshots/` (level 10 board, level in progress, level complete, Home, Profile, Settings), 1080 x 2337 with the status bar cropped. Copies are in `~/Downloads/Water Sort Play Store/screenshots/`.
 - [x] Website links in Settings and Profile (Feedback, Report a bug, Privacy policy, Terms; Delete my data for guests).
 - [x] Leaderboard tab hidden; the screen is kept for later.
-- [x] EAS project, `eas.json` profiles (`development`, `preview` APK, `production` App Bundle) and the Firebase variables in EAS.
+- [ ] EAS project, `eas.json` profiles (`development`, `preview` APK, `production` App Bundle) and the Firebase variables in EAS (needs Firebase variables re-added on `@mukeshbuwade2017s-team/water-sort`).
 - [x] Release crash at launch fixed: a keep rule for WorkManager's Room database through `expo-build-properties`.
 - [x] Placeholders on the website replaced with the publisher details.
 
@@ -85,6 +97,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 - [ ] **Mixpanel** (launch-todo §3, Mixpanel): create the project (choose its data residency), set data retention to 24 months, and add the token to EAS. Builds without the token simply send nothing to Mixpanel.
 - [ ] **Crashlytics** (launch-todo §3, Crashlytics): open Crashlytics once in the Firebase console. It shows data after the first release build is launched.
 - [x] Expo account: logged in on this Mac as `mukeshbuwade1`.
+- [x] Expo account: logged in on this Mac as `mukeshbuwade2017` (team `@mukeshbuwade2017s-team`).
 - [x] Firebase console setup: Android and Web apps, Anonymous and Google sign-in, Firestore in production mode, and the delete page's redirect on the Web OAuth client.
 
 ## Phase 4: Website and rules live (Claude, after the Firebase CLI login)

@@ -14,7 +14,7 @@ import {
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
   slug: 'water-sort',
-  owner: 'mukeshbuwade1',
+  owner: 'mukeshbuwade2017s-team',
   version: '1.0.0',
   runtimeVersion: { policy: 'fingerprint' },
   updates: {
@@ -70,7 +70,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
     reactCompiler: true,
   },
   extra: {
-    eas: { projectId: 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420' },
+    eas: { projectId: '0fe26bc4-da12-4361-b4fd-cbf774db9bff' },
   },
 };
 
@@ -221,8 +221,8 @@ describe('createAppConfig on EAS', () => {
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
     });
     expect(config).toMatchObject({
-      owner: 'mukeshbuwade1',
-      extra: { eas: { projectId: 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420' } },
+      owner: 'mukeshbuwade2017s-team',
+      extra: { eas: { projectId: '0fe26bc4-da12-4361-b4fd-cbf774db9bff' } },
     });
   });
 });

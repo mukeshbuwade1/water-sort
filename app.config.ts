@@ -12,8 +12,8 @@ const GOOGLE_SERVICES_FILE = './google-services.json';
 export const ROOM_KEEP_RULE = '-keep class * extends androidx.room.RoomDatabase { <init>(); }';
 
 /** The game's EAS project (`eas init`), owned by the Expo account below. */
-export const EAS_PROJECT_ID = 'e41e3c0e-e5c1-4cfe-96c0-7722690d9420';
-export const EXPO_OWNER = 'mukeshbuwade1';
+export const EAS_PROJECT_ID = '0fe26bc4-da12-4361-b4fd-cbf774db9bff';
+export const EXPO_OWNER = 'mukeshbuwade2017s-team';
 
 /** Where the app checks for EAS Update (over-the-air) updates: the EAS project's update URL. */
 export const EAS_UPDATE_URL = `https://u.expo.dev/${EAS_PROJECT_ID}`;
