@@ -77,18 +77,30 @@ export function breakWinStreak(): boolean {
 }
 
 /**
- * Pays the streak saver's price so the win streak is kept as it is. False, changing nothing, when
- * the saver is not offered for this streak or the player cannot afford it.
+ * Pays the streak saver's price and gives back `streak`, the win streak the failed attempt broke
+ * (the failure resets the stored streak as soon as the saver is offered, so closing the app on
+ * FAILED! never keeps it for free). The stored streak becomes the larger of `streak` and its
+ * current value, and `bestWinStreak` is raised to it. False, changing nothing, when the saver is
+ * not offered for `streak` or the player cannot afford it.
  */
-export function buyStreakSaver(): boolean {
+export function buyStreakSaver(streak: number): boolean {
   const settings = getRemoteSettings();
   return updatePlayer((current) => {
-    const offer = getStreakSaverOffer(current.rewards.winStreak, current.coins, settings);
-    if (!offer.isOffered || !offer.isAffordable) {
+    const offer = getStreakSaverOffer(streak, current.coins, settings);
+    if (!offer.isOffered || !offer.isAffordable || streak > MAX_WIN_STREAK) {
       return current;
     }
     const coins = spendFromBalance(current.coins, offer.costCoins);
-    return coins === null ? current : { ...current, coins };
+    if (coins === null) {
+      return current;
+    }
+    const winStreak = Math.max(current.rewards.winStreak, streak);
+    const rewards = {
+      ...copyRewards(current.rewards),
+      winStreak,
+      bestWinStreak: Math.max(current.rewards.bestWinStreak, winStreak),
+    };
+    return { ...current, coins, rewards };
   });
 }
 

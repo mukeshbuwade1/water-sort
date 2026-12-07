@@ -29,9 +29,12 @@ export type WinStreakOutcome = {
   recordFailure: () => void;
   /** The saver on FAILED! for this attempt; null when none is offered or it was declined. */
   saver: StreakSaverState | null;
-  /** KEEP STREAK: pays the saver. False, changing nothing, when it is not offered or affordable. */
+  /**
+   * KEEP STREAK: pays the saver and gives the streak back. False, changing nothing, when it is not
+   * offered or affordable.
+   */
   keepStreak: () => boolean;
-  /** TRY AGAIN, Home or back on FAILED!: resets the streak while the saver is still offered. */
+  /** TRY AGAIN, Home or back on FAILED!: declines the saver while it is still offered. */
   declineSaver: () => void;
 };
 
@@ -44,11 +47,13 @@ function loseStreak(streak: number): void {
 
 /**
  * The win streak for one play area (one attempt): a first-time win counts towards it (and may pay
- * a bonus); a failed new level resets it, or offers the streak saver when the streak is long
- * enough. The offer is held here, in memory, until the player keeps it, declines it (TRY AGAIN,
- * Home or back) or leaves the level, which also declines. A win and a failure are mutually
- * exclusive and each is recorded at most once, through a ref. State changes only in handlers and
- * timer callbacks; analytics go through `logEvent`.
+ * a bonus); a failed new level resets it, and offers the streak saver when the streak was long
+ * enough. The stored streak is reset as soon as the saver is offered, so closing the app on
+ * FAILED! never keeps it for free; KEEP STREAK pays and gives it back. The offer is held here, in
+ * memory, until the player keeps it, declines it (TRY AGAIN, Home or back) or leaves the level,
+ * which also declines; `streak_lost` is logged then. A win and a failure are mutually exclusive and
+ * each is recorded at most once, through a ref. State changes only in handlers and timer
+ * callbacks; analytics go through `logEvent`.
  */
 export function useWinStreakOutcome({ isReplay }: WinStreakOutcomeInput): WinStreakOutcome {
   const [streakBonus, setStreakBonus] = useState<StreakBonus | null>(null);
@@ -101,13 +106,15 @@ export function useWinStreakOutcome({ isReplay }: WinStreakOutcomeInput): WinStr
     if (plan.kind === 'lose') {
       loseStreak(plan.streak);
     } else if (plan.kind === 'offer') {
+      // Reset now, not on decline: a killed app never runs the decline or the unmount cleanup.
+      breakWinStreak();
       updateSaver({ streak: plan.streak, costCoins: plan.costCoins, status: 'offered' });
     }
   }
 
   function keepStreak(): boolean {
     const current = saverRef.current;
-    if (current?.status !== 'offered' || !buyStreakSaver()) {
+    if (current?.status !== 'offered' || !buyStreakSaver(current.streak)) {
       return false;
     }
     updateSaver({ ...current, status: 'kept' });
@@ -122,16 +129,17 @@ export function useWinStreakOutcome({ isReplay }: WinStreakOutcomeInput): WinStr
       return;
     }
     updateSaver(null);
-    loseStreak(current.streak);
+    logEvent('streak_lost', { streak: current.streak });
   }
 
-  // Leaving the level by any other route while the saver is still offered declines it.
+  // Leaving the level by any other route while the saver is still offered declines it. The stored
+  // streak was already reset when the saver was offered, so only the loss is logged.
   useEffect(
     () => () => {
       const current = saverRef.current;
       if (current?.status === 'offered') {
         saverRef.current = null;
-        loseStreak(current.streak);
+        logEvent('streak_lost', { streak: current.streak });
       }
     },
     [],

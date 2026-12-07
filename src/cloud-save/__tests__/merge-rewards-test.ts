@@ -78,16 +78,44 @@ describe('mergePlayerData: rewards (M10)', () => {
     expect(result.rewards).not.toBe(C.rewards);
   });
 
-  it('merges rewards the same way on an account switch', () => {
+  it("takes the account's daily pair and streak on an account switch, although the guest is newer (M11)", () => {
+    // The guest claimed Day 1 right after install and won 4 levels; the account was on Day 6.
     const guest = withRewards(
       { ...U, coins: 350, updatedAt: 9_500 },
-      { winStreak: 4, bestWinStreak: 4, chestLevel: 0 },
+      {
+        dailyNextDay: 1,
+        dailyLastClaimDate: '2026-12-07',
+        winStreak: 4,
+        bestWinStreak: 4,
+        chestLevel: 0,
+      },
     );
-    const account = withRewards(C, { chestLevel: 30 });
-    expect(mergePlayerData(guest, account, 'accountSwitch').rewards).toEqual(
-      mergePlayerData(guest, account, 'sync').rewards,
+    const account = withRewards(C, { winStreak: 12, bestWinStreak: 12, chestLevel: 30 });
+    expect(mergePlayerData(guest, account, 'accountSwitch').rewards).toEqual({
+      dailyNextDay: account.rewards.dailyNextDay,
+      dailyLastClaimDate: account.rewards.dailyLastClaimDate,
+      winStreak: 12,
+      bestWinStreak: 12,
+      chestLevel: 30,
+    });
+    // A plain sync of the same copies follows M0: the newer guest copy's pair and streak.
+    expect(mergePlayerData(guest, account, 'sync').rewards).toMatchObject({
+      dailyNextDay: 1,
+      winStreak: 4,
+    });
+  });
+
+  it("keeps the guest's larger best streak and chest level on an account switch", () => {
+    const guest = withRewards(
+      { ...U, updatedAt: 9_500 },
+      { winStreak: 15, bestWinStreak: 15, chestLevel: 40 },
     );
-    expect(mergePlayerData(L, C, 'accountSwitch').rewards).toEqual(mergePlayerData(L, C).rewards);
+    const account = withRewards(C, { winStreak: 2, bestWinStreak: 9, chestLevel: 10 });
+    expect(mergePlayerData(guest, account, 'accountSwitch').rewards).toMatchObject({
+      winStreak: 2,
+      bestWinStreak: 15,
+      chestLevel: 40,
+    });
   });
 
   it('returns a new object in canonical order and never mutates either copy', () => {
@@ -192,8 +220,10 @@ describe('no level chest pays twice after a merge (AC-6)', () => {
     (_name, local, cloud, mode) => {
       const localNewer = mergePlayerData({ ...local, ...NEWER }, { ...cloud, ...OLDER }, mode);
       const cloudNewer = mergePlayerData({ ...local, ...OLDER }, { ...cloud, ...NEWER }, mode);
-      // The swap took effect: the newer copy's streak wins each time (M0).
-      expect(localNewer.rewards.winStreak).toBe(local.rewards.winStreak);
+      // The swap took effect: the newer copy's streak wins each time (M0), except on an account
+      // switch, where the account's streak always wins (M11).
+      const localNewerStreak = mode === 'accountSwitch' ? cloud : local;
+      expect(localNewer.rewards.winStreak).toBe(localNewerStreak.rewards.winStreak);
       expect(cloudNewer.rewards.winStreak).toBe(cloud.rewards.winStreak);
       expect(cloudNewer.rewards.chestLevel).toBe(localNewer.rewards.chestLevel);
       expect(cloudNewer.rewards.bestWinStreak).toBe(localNewer.rewards.bestWinStreak);

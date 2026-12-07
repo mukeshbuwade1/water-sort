@@ -204,28 +204,39 @@ describe('breakWinStreak', () => {
 });
 
 describe('buyStreakSaver', () => {
-  it('spends the price and keeps the streak, in one commit', () => {
-    load(player(100, { winStreak: 3, bestWinStreak: 7 }));
-    expect(buyStreakSaver()).toBe(true);
+  // The failure already reset the stored streak when the saver was offered.
+  it('spends the price and gives the broken streak back, in one commit', () => {
+    load(player(100, { winStreak: 0, bestWinStreak: 7 }));
+    expect(buyStreakSaver(3)).toBe(true);
     expect(saved().coins).toBe(40);
     expect(saved().rewards).toMatchObject({ winStreak: 3, bestWinStreak: 7 });
     expect(mockStore).toMatchObject({ calls: 1, commits: 1 });
   });
 
   it('spends exactly the balance when it equals the price', () => {
-    load(player(60, { winStreak: 3, bestWinStreak: 3 }));
-    expect(buyStreakSaver()).toBe(true);
+    load(player(60, { winStreak: 0, bestWinStreak: 3 }));
+    expect(buyStreakSaver(3)).toBe(true);
     expect(saved().coins).toBe(0);
+    expect(saved().rewards.winStreak).toBe(3);
+  });
+
+  it('never lowers a stored streak that is already higher, and raises the best one', () => {
+    load(player(100, { winStreak: 9, bestWinStreak: 9 }));
+    expect(buyStreakSaver(4)).toBe(true);
+    expect(saved().rewards).toMatchObject({ winStreak: 9, bestWinStreak: 9 });
+    load(player(100, { winStreak: 0, bestWinStreak: 2 }));
+    expect(buyStreakSaver(5)).toBe(true);
+    expect(saved().rewards).toMatchObject({ winStreak: 5, bestWinStreak: 5 });
   });
 
   it.each([
     ['the streak is too short', 2, 1000],
     ['the player cannot afford it', 3, 59],
-  ])('returns false and changes nothing when %s', (_reason, winStreak, coins) => {
-    load(player(coins, { winStreak, bestWinStreak: winStreak }));
-    expect(buyStreakSaver()).toBe(false);
+  ])('returns false and changes nothing when %s', (_reason, streak, coins) => {
+    load(player(coins, { winStreak: 0, bestWinStreak: streak }));
+    expect(buyStreakSaver(streak)).toBe(false);
     expect(saved().coins).toBe(coins);
-    expect(saved().rewards.winStreak).toBe(winStreak);
+    expect(saved().rewards.winStreak).toBe(0);
     expect(mockStore).toMatchObject({ calls: 1, commits: 0 });
   });
 
@@ -235,16 +246,15 @@ describe('buyStreakSaver', () => {
       streakSaverCostCoins: 100,
       streakSaverMinStreak: 5,
     };
-    load(player(500, { winStreak: 4, bestWinStreak: 4 }));
-    expect(buyStreakSaver()).toBe(false);
-    load(player(500, { winStreak: 5, bestWinStreak: 5 }));
-    expect(buyStreakSaver()).toBe(true);
+    load(player(500, { winStreak: 0, bestWinStreak: 5 }));
+    expect(buyStreakSaver(4)).toBe(false);
+    expect(buyStreakSaver(5)).toBe(true);
     expect(saved().coins).toBe(400);
   });
 
   it('changes nothing before hydration', () => {
     load(null);
-    expect(buyStreakSaver()).toBe(false);
+    expect(buyStreakSaver(3)).toBe(false);
     expect(mockStore.commits).toBe(0);
   });
 });
