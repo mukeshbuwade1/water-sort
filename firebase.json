@@ -1,5 +1,8 @@
 {
   "firestore": { "rules": "firestore.rules" },
+  "react-native": {
+    "google_analytics_adid_collection_enabled": false
+  },
   "hosting": {
     "public": "web",
     "cleanUrls": true,
