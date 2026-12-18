@@ -46,6 +46,20 @@ const ALWAYS_BLOCKED_PERMISSIONS = [
 export const AD_ID_PERMISSION = 'com.google.android.gms.permission.AD_ID';
 
 /**
+ * Android's Privacy Sandbox ad permissions (the AdServices ad ID, attribution reporting and
+ * Topics), which the Mobile Ads SDK and Firebase Analytics also merge in. A build without ads blocks
+ * them too, so nothing in it can reach an advertising ID or ad measurement through AdServices.
+ */
+export const AD_SERVICES_PERMISSIONS = [
+  'android.permission.ACCESS_ADSERVICES_AD_ID',
+  'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+  'android.permission.ACCESS_ADSERVICES_TOPICS',
+];
+
+/** Path of the config plugin that keeps the game's data out of backups and device transfers. */
+export const NO_DEVICE_TRANSFER_PLUGIN = './plugins/with-no-device-transfer';
+
+/**
  * Whether the build has ads: `EXPO_PUBLIC_ADS_ENABLED` is `true` (any case). The same rule as
  * `areAdsEnabled` in `src/ads/env.ts`, which the app reads at run time.
  */
@@ -119,12 +133,13 @@ export function createAppConfig({
       },
       predictiveBackGestureEnabled: false,
       // No Android backup: it would copy the Firebase refresh token, the save and the granted
-      // purchase tokens to Google Drive and to new phones. Signed-in players get their save back
-      // from the cloud instead.
+      // purchase tokens to Google Drive. On Android 12 and later this switch doesn't cover moving
+      // to a new phone, so NO_DEVICE_TRANSFER_PLUGIN (below) excludes the data from that too.
+      // Signed-in players get their save back from the cloud instead.
       allowBackup: false,
       blockedPermissions: adsEnabled
         ? ALWAYS_BLOCKED_PERMISSIONS
-        : [...ALWAYS_BLOCKED_PERMISSIONS, AD_ID_PERMISSION],
+        : [...ALWAYS_BLOCKED_PERMISSIONS, AD_ID_PERMISSION, ...AD_SERVICES_PERMISSIONS],
       ...(hasGoogleServicesFile ? { googleServicesFile } : {}),
     },
     web: {
@@ -157,6 +172,7 @@ export function createAppConfig({
           },
         },
       ],
+      NO_DEVICE_TRANSFER_PLUGIN,
       // Crashlytics' plugin adds its Gradle plugin, which needs the app plugin's google-services setup.
       ...(hasGoogleServicesFile
         ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']

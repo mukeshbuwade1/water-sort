@@ -2,9 +2,11 @@ import { type ExpoConfig } from 'expo/config';
 
 import {
   AD_ID_PERMISSION,
+  AD_SERVICES_PERMISSIONS,
   ADMOB_SAMPLE_ANDROID_APP_ID,
   createAppConfig,
   isAdsBuild,
+  NO_DEVICE_TRANSFER_PLUGIN,
   resolveAdmobAndroidAppId,
   ROOM_KEEP_RULE,
 } from '../app.config';
@@ -13,7 +15,8 @@ import { areAdsEnabled } from '../src/ads/env';
 /**
  * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
  * the game's own icon and splash colours, unused permissions and (without ads) the Advertising ID
- * blocked, Android backup off and EAS Update set up.
+ * and the Privacy Sandbox ad permissions blocked, Android backup and device transfer off, and EAS
+ * Update set up.
  */
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
@@ -46,6 +49,9 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      'android.permission.ACCESS_ADSERVICES_TOPICS',
     ],
   },
   web: {
@@ -74,6 +80,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
         },
       },
     ],
+    './plugins/with-no-device-transfer',
   ],
   experiments: {
     typedRoutes: true,
@@ -100,12 +107,13 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
     expect(config).toEqual(CONFIG_WITHOUT_GOOGLE_SERVICES);
   });
 
-  it('places the AdMob plugin right after expo-splash-screen', () => {
+  it('places the AdMob plugin right after expo-splash-screen, and the device transfer plugin last', () => {
     expect(pluginNames(config)).toEqual([
       'expo-router',
       'expo-splash-screen',
       'react-native-google-mobile-ads',
       'expo-build-properties',
+      NO_DEVICE_TRANSFER_PLUGIN,
     ]);
   });
 
@@ -238,16 +246,30 @@ describe('createAppConfig on EAS', () => {
 });
 
 describe('createAppConfig and the ads switch', () => {
-  it('blocks the Advertising ID by default, and keeps the AdMob plugin', () => {
+  it('blocks the Advertising ID and the AdServices ad permissions by default, and keeps the AdMob plugin', () => {
     const config = createAppConfig({
       hasGoogleServicesFile: false,
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
     });
-    expect(config.android?.blockedPermissions).toContain(AD_ID_PERMISSION);
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([AD_ID_PERMISSION, ...AD_SERVICES_PERMISSIONS]),
+    );
     expect(pluginNames(config)).toContain('react-native-google-mobile-ads');
   });
 
-  it('allows the Advertising ID in a build with ads, and changes nothing else', () => {
+  it('keeps the device transfer plugin with or without ads', () => {
+    for (const adsEnabled of [false, true]) {
+      const config = createAppConfig({
+        hasGoogleServicesFile: false,
+        admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+        adsEnabled,
+      });
+      expect(config.android?.allowBackup).toBe(false);
+      expect(pluginNames(config)).toContain(NO_DEVICE_TRANSFER_PLUGIN);
+    }
+  });
+
+  it('allows the Advertising ID and the AdServices permissions in a build with ads, and changes nothing else', () => {
     const config = createAppConfig({
       hasGoogleServicesFile: false,
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,

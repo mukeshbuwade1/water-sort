@@ -209,8 +209,8 @@ module.exports = defineConfig([
   },
 
   {
-    // The website's plain JavaScript tests (__tests__/web) run in Jest
-    files: ['__tests__/web/**/*.js'],
+    // Plain JavaScript tests (the website's in __tests__/web, and the config plugins') run in Jest
+    files: ['__tests__/**/*.js'],
     languageOptions: {
       globals: {
         describe: 'readonly',
