@@ -9,6 +9,20 @@ import type * as MixpanelModule from 'mixpanel-react-native';
 export const MIXPANEL_FAILED_WARNING =
   'A Mixpanel call failed, so Mixpanel is off for the rest of this session; Firebase Analytics is not affected.';
 
+/** Warning A4, logged at most once per app session; detail: the number of unsent events. */
+export const MIXPANEL_QUEUE_FULL_WARNING =
+  'Mixpanel has too many unsent events (the phone is probably offline), so new events skip Mixpanel until they are sent; Firebase Analytics is not affected.';
+
+/**
+ * The most unsent events Mixpanel may hold. In JavaScript mode its queue has no limit: it keeps
+ * every unsent event in memory, rewrites the whole queue to AsyncStorage on each new one, and
+ * reloads it at the next launch. 500 events are about 80 levels played offline.
+ */
+export const MAX_QUEUED_MIXPANEL_EVENTS = 500;
+
+/** When the queue can't be read, the most events one app session sends to Mixpanel. */
+export const MAX_MIXPANEL_EVENTS_PER_SESSION = 2000;
+
 /** Warning A3, logged once at app start; detail: the region as set. */
 export const MIXPANEL_REGION_WARNING =
   'EXPO_PUBLIC_MIXPANEL_REGION must be us, eu or in (the Mixpanel project data residency), so Mixpanel is off.';
@@ -42,6 +56,8 @@ export type MixpanelClient = {
     serverURL: string,
   ): Promise<void>;
   track(eventName: string, properties: MixpanelProperties): void;
+  /** How many events Mixpanel holds unsent, or null when that can't be read. */
+  queuedEventCount(): number | null;
 };
 
 export type MixpanelSink = {
@@ -98,8 +114,10 @@ export type MixpanelSinkDeps = {
 /**
  * Makes the Mixpanel sink. The client is made and initialised on the first event; events sent
  * meanwhile wait for it and go out in order. Any failure (making the client, initialising it or
- * sending an event) warns A2 once and turns Mixpanel off for the session. No user ID is ever set:
- * Mixpanel identifies the install by its own random ID.
+ * sending an event) warns A2 once and turns Mixpanel off for the session. While Mixpanel holds
+ * `MAX_QUEUED_MIXPANEL_EVENTS` unsent events, new events skip it (warning A4 once), so an offline
+ * session can't grow its queue without limit. No user ID is ever set: Mixpanel identifies the
+ * install by its own random ID.
  */
 export function createMixpanelSink({
   config,
@@ -110,6 +128,8 @@ export function createMixpanelSink({
   /** The initialised client, or null once initialising has failed. */
   let ready: Promise<MixpanelClient | null> | null = null;
   let isOff = false;
+  let sentThisSession = 0;
+  let hasWarnedQueueFull = false;
 
   function turnOff(detail: string) {
     if (isOff) {
@@ -134,12 +154,34 @@ export function createMixpanelSink({
     );
   }
 
+  /** Whether Mixpanel already holds as many unsent events as it may (warning A4 once if so). */
+  function isQueueFull(client: MixpanelClient): boolean {
+    const queued = client.queuedEventCount();
+    const isFull =
+      queued === null
+        ? sentThisSession >= MAX_MIXPANEL_EVENTS_PER_SESSION
+        : queued >= MAX_QUEUED_MIXPANEL_EVENTS;
+    if (isFull && !hasWarnedQueueFull) {
+      hasWarnedQueueFull = true;
+      try {
+        warn(MIXPANEL_QUEUE_FULL_WARNING, String(queued ?? sentThisSession));
+      } catch {
+        // A failing logger must not reach the caller.
+      }
+    }
+    return isFull;
+  }
+
   function send(client: MixpanelClient | null, name: string, properties: MixpanelProperties) {
     if (client === null || isOff) {
       return;
     }
     try {
+      if (isQueueFull(client)) {
+        return;
+      }
       client.track(name, properties);
+      sentThisSession += 1;
     } catch {
       turnOff(name);
     }
@@ -162,6 +204,39 @@ export function createMixpanelSink({
   };
 }
 
+/** The part of the package's JavaScript-mode queue manager the queue count reads. */
+type MixpanelQueueModule = {
+  MixpanelQueueManager: { getQueue(token: string, type: string): readonly unknown[] };
+};
+type MixpanelConstantsModule = { MixpanelType: { EVENTS: string } };
+
+/**
+ * Reads how many events the package's JavaScript mode holds unsent for `token`. The package keeps
+ * that queue in a module of its own (version 4.1, no `exports` map), which the client shares; if
+ * the module or its shape ever changes, the count is null and the sink falls back to a per-session
+ * limit.
+ */
+export function createQueuedEventCounter(token: string): () => number | null {
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports -- internal modules, loaded only with a token */
+    const { MixpanelQueueManager } =
+      require('mixpanel-react-native/javascript/mixpanel-queue') as MixpanelQueueModule;
+    const { MixpanelType } =
+      require('mixpanel-react-native/javascript/mixpanel-constants') as MixpanelConstantsModule;
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    return () => {
+      try {
+        const queue = MixpanelQueueManager.getQueue(token, MixpanelType.EVENTS);
+        return Array.isArray(queue) ? queue.length : null;
+      } catch {
+        return null;
+      }
+    };
+  } catch {
+    return () => null;
+  }
+}
+
 /**
  * Makes the real client in JavaScript mode (`useNative` false), with automatic events off. The
  * package loads only here, so nothing evaluates it in a build without a token.
@@ -169,5 +244,11 @@ export function createMixpanelSink({
 export function createMixpanelClient(token: string): MixpanelClient {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded lazily, only when a token is set
   const { Mixpanel } = require('mixpanel-react-native') as typeof MixpanelModule;
-  return new Mixpanel(token, false, false);
+  const mixpanel = new Mixpanel(token, false, false);
+  return {
+    init: (optOutTrackingDefault, superProperties, serverURL) =>
+      mixpanel.init(optOutTrackingDefault, superProperties, serverURL),
+    track: (eventName, properties) => mixpanel.track(eventName, properties),
+    queuedEventCount: createQueuedEventCounter(token),
+  };
 }

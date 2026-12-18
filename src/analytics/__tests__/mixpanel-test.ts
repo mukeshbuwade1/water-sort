@@ -11,7 +11,10 @@ import {
 } from '@/analytics/mixpanel';
 
 jest.mock('mixpanel-react-native', () => ({
-  Mixpanel: jest.fn().mockImplementation(() => ({ init: jest.fn(), track: jest.fn() })),
+  Mixpanel: jest.fn().mockImplementation(() => ({
+    init: jest.fn(() => Promise.resolve()),
+    track: jest.fn(),
+  })),
 }));
 
 const CONFIG: MixpanelConfig = { token: 'tok', serverUrl: MIXPANEL_SERVER_URLS.us };
@@ -19,12 +22,14 @@ const CONFIG: MixpanelConfig = { token: 'tok', serverUrl: MIXPANEL_SERVER_URLS.u
 type FakeClient = MixpanelClient & {
   init: jest.Mock<Promise<void>, Parameters<MixpanelClient['init']>>;
   track: jest.Mock<void, Parameters<MixpanelClient['track']>>;
+  queuedEventCount: jest.Mock<number | null, []>;
 };
 
 function fakeClient(init: () => Promise<void> = () => Promise.resolve()): FakeClient {
   return {
     init: jest.fn<Promise<void>, Parameters<MixpanelClient['init']>>(init),
     track: jest.fn<void, Parameters<MixpanelClient['track']>>(),
+    queuedEventCount: jest.fn<number | null, []>(() => 0),
   };
 }
 
@@ -228,5 +233,15 @@ describe('createMixpanelClient', () => {
     const { Mixpanel } = jest.requireMock<{ Mixpanel: jest.Mock }>('mixpanel-react-native');
     createMixpanelClient('tok');
     expect(Mixpanel).toHaveBeenCalledWith('tok', false, false);
+  });
+
+  it('forwards init and track to the package', async () => {
+    const { Mixpanel } = jest.requireMock<{ Mixpanel: jest.Mock }>('mixpanel-react-native');
+    const client = createMixpanelClient('tok');
+    const instance = Mixpanel.mock.results.at(-1)?.value as { init: jest.Mock; track: jest.Mock };
+    await client.init(false, { v: '1' }, 'https://api.mixpanel.com');
+    client.track('a', { n: 1 });
+    expect(instance.init).toHaveBeenCalledWith(false, { v: '1' }, 'https://api.mixpanel.com');
+    expect(instance.track).toHaveBeenCalledWith('a', { n: 1 });
   });
 });
