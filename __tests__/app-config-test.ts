@@ -18,7 +18,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   version: '1.0.0',
   runtimeVersion: { policy: 'fingerprint' },
   updates: {
-    url: 'https://u.expo.dev/e41e3c0e-e5c1-4cfe-96c0-7722690d9420',
+    url: 'https://u.expo.dev/0fe26bc4-da12-4361-b4fd-cbf774db9bff',
   },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -210,7 +210,7 @@ describe('createAppConfig on EAS', () => {
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
     });
     expect(config.updates).toEqual({
-      url: 'https://u.expo.dev/e41e3c0e-e5c1-4cfe-96c0-7722690d9420',
+      url: 'https://u.expo.dev/0fe26bc4-da12-4361-b4fd-cbf774db9bff',
     });
     expect(config.runtimeVersion).toEqual({ policy: 'fingerprint' });
   });
