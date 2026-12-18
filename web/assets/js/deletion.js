@@ -17,21 +17,17 @@ export async function findSavedGame(user) {
   };
 }
 
-/** References to every document in `name` sent by this account or naming it as the player. */
+/**
+ * References to every document in `name` this account sent. The rules let an account see only
+ * those: a report that merely names it as the player (an unverified `#pid=` link) stays hidden, and
+ * the manual deletion procedure (docs/web-pages.md) removes those.
+ */
 async function ownedRefs(services, name, uid) {
   const { db, dbSdk } = services;
-  const source = dbSdk.collection(db, name);
-  const snapshots = await Promise.all([
-    dbSdk.getDocs(dbSdk.query(source, dbSdk.where('uid', '==', uid))),
-    dbSdk.getDocs(dbSdk.query(source, dbSdk.where('playerId', '==', uid))),
-  ]);
-  const byPath = new Map();
-  for (const snapshot of snapshots) {
-    for (const docSnapshot of snapshot.docs) {
-      byPath.set(docSnapshot.ref.path, docSnapshot.ref);
-    }
-  }
-  return [...byPath.values()];
+  const snapshot = await dbSdk.getDocs(
+    dbSdk.query(dbSdk.collection(db, name), dbSdk.where('uid', '==', uid)),
+  );
+  return snapshot.docs.map((docSnapshot) => docSnapshot.ref);
 }
 
 async function deleteAll(services, refs) {
@@ -46,6 +42,21 @@ async function deleteAll(services, refs) {
 }
 
 /**
+ * Deletes the rate-limit stamp. The rules keep it for 60 s after a send (so deleting it can't skip
+ * the wait), so right after a send it stays: it holds only that time, under an id that is deleted.
+ */
+async function deleteRateLimitStamp(services, uid) {
+  const { db, dbSdk } = services;
+  try {
+    await dbSdk.deleteDoc(dbSdk.doc(db, 'rateLimits', uid));
+  } catch (error) {
+    if (errorCode(error) !== 'permission-denied') {
+      throw error;
+    }
+  }
+}
+
+/**
  * Deletes everything linked to the signed-in account: reports and screenshots, the rate-limit
  * stamp, the saved game, and finally the sign-in account itself.
  */
@@ -55,7 +66,7 @@ export async function deleteAccount(user) {
   for (const name of OWNED_COLLECTIONS) {
     await deleteAll(services, await ownedRefs(services, name, user.uid));
   }
-  await dbSdk.deleteDoc(dbSdk.doc(db, 'rateLimits', user.uid));
+  await deleteRateLimitStamp(services, user.uid);
   await dbSdk.deleteDoc(dbSdk.doc(db, 'users', user.uid));
   await authSdk.deleteUser(user);
 }

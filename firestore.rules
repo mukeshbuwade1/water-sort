@@ -239,9 +239,11 @@ service cloud.firestore {
         && d.createdAt == request.time;
     }
 
-    // Sent by this account, or naming it as the player.
+    // Sent by this account. A verified playerId always equals the sender's uid (isValidPlayerLink),
+    // and an unverified one comes from the page's link, which anyone can craft, so playerId never
+    // grants access on its own.
     function ownsReport(d) {
-      return request.auth != null && (d.uid == request.auth.uid || d.playerId == request.auth.uid);
+      return request.auth != null && d.uid == request.auth.uid;
     }
 
     match /reports/{reportId} {
@@ -266,7 +268,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['lastSubmitAt'])
         && request.resource.data.lastSubmitAt == request.time
         && request.time > resource.data.lastSubmitAt + duration.value(60, 's');
-      allow delete: if isOwner(uid);
+      // Only after the 60 s window: deleting the stamp early would make the next send a create,
+      // which has no earlier stamp to wait for.
+      allow delete: if isOwner(uid)
+        && request.time > resource.data.lastSubmitAt + duration.value(60, 's');
     }
   }
 }
