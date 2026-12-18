@@ -167,7 +167,7 @@ function createDeps(
     releaseCloudSave: jest.fn((release?: CloudReleaseOptions) =>
       world.order.push(releaseName(release)),
     ),
-    deleteCloudSaveDocument: jest.fn((uid: string) =>
+    deleteCloudData: jest.fn((uid: string) =>
       recorded(world, `deleteDoc:${uid}`, world.deleteDocs),
     ),
     resetPlayerData: jest.fn(() => {

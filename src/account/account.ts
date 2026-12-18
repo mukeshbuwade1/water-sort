@@ -6,6 +6,7 @@ import { parseWebClientId } from '@/account/config';
 import { readGoogleWebClientId } from '@/account/env';
 import { loadGoogleSignIn } from '@/account/load-google-sign-in';
 import { type AccountPlacement, type AccountState } from '@/account/types';
+import { deleteWebsiteData } from '@/account/website-data';
 import { logEvent } from '@/analytics/analytics';
 import {
   deleteCloudSaveDocument,
@@ -48,6 +49,19 @@ function getAccountFirebase(): AccountFirebase | null {
 }
 
 /**
+ * Deletes everything the account has in Firestore: what the website stored for it (reports,
+ * screenshots, the rate-limit stamp), then its saved game. Rejects with `unavailable` when Firebase
+ * is off for the session.
+ */
+async function deleteCloudData(uid: string): Promise<void> {
+  const services = getFirebaseServices();
+  if (services !== null) {
+    await deleteWebsiteData(services.db, uid);
+  }
+  await deleteCloudSaveDocument(uid);
+}
+
+/**
  * The app's one account controller. Creating it calls nothing native and starts no async work:
  * the native module is looked up, and Firebase read, only when `startAccount()` runs.
  */
@@ -64,7 +78,7 @@ const controller = createAccountController({
   flushCloudSave,
   holdCloudSave,
   releaseCloudSave,
-  deleteCloudSaveDocument,
+  deleteCloudData,
   resetPlayerData,
   logEvent,
   announce: announceAfterCurrentSpeech,

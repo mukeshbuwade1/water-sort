@@ -6,6 +6,7 @@ import {
   signInWithCredential,
 } from 'firebase/auth';
 
+import { deleteWebsiteData } from '../../src/account/website-data';
 import { applyCloudCopy } from '../../src/cloud-save/apply-cloud-copy';
 import {
   deleteCloudDocument,
@@ -24,8 +25,10 @@ import { type PlayerData } from '../../src/player/types';
 
 import {
   connectOtherAuth,
+  documentExists,
   fakeGoogleIdToken,
   newGoogleAccount,
+  seedDocument,
   setupAccountEmulators,
 } from './account-env';
 
@@ -190,6 +193,45 @@ describe('deleting and signing out (AC-52 cases 3 and 4)', () => {
     await linkGoogle(auth, fakeGoogleIdToken(sub, email));
     await signOutCurrentUser(auth);
     expect(auth.currentUser).toBeNull();
+  });
+});
+
+describe("deleting the account's website data (in-app DELETE ACCOUNT)", () => {
+  async function signedInPlayer(): Promise<string> {
+    const { auth } = getServices();
+    const { sub, email } = newGoogleAccount();
+    const guest = await signInAnonymously(auth);
+    await linkGoogle(auth, fakeGoogleIdToken(sub, email));
+    return guest.user.uid;
+  }
+
+  it("deletes the player's reports, screenshots and old stamp; leaves others' reports", async () => {
+    const uid = await signedInPlayer();
+    await seedDocument(`reports/${uid}-own`, { uid, playerId: uid, playerIdVerified: true });
+    await seedDocument(`reportScreenshots/${uid}-own`, { uid, playerId: uid });
+    // Sent from the website by another (anonymous) account, naming this player through a link.
+    await seedDocument(`reports/${uid}-named`, {
+      uid: 'anotherSender',
+      playerId: uid,
+      playerIdVerified: false,
+    });
+    await seedDocument(`rateLimits/${uid}`, { lastSubmitAt: new Date(Date.now() - 120_000) });
+
+    await deleteWebsiteData(getServices().db, uid);
+
+    await expect(documentExists(`reports/${uid}-own`)).resolves.toBe(false);
+    await expect(documentExists(`reportScreenshots/${uid}-own`)).resolves.toBe(false);
+    await expect(documentExists(`rateLimits/${uid}`)).resolves.toBe(false);
+    await expect(documentExists(`reports/${uid}-named`)).resolves.toBe(true);
+  });
+
+  it('succeeds with nothing to delete, and leaves a stamp still inside its minute', async () => {
+    const uid = await signedInPlayer();
+    await expect(deleteWebsiteData(getServices().db, uid)).resolves.toBeUndefined();
+
+    await seedDocument(`rateLimits/${uid}`, { lastSubmitAt: new Date(Date.now() - 5_000) });
+    await expect(deleteWebsiteData(getServices().db, uid)).resolves.toBeUndefined();
+    await expect(documentExists(`rateLimits/${uid}`)).resolves.toBe(true);
   });
 });
 
