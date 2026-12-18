@@ -12,7 +12,7 @@ Each item names who does it: **Dev** (code, builds, website), **Owner** (Play Co
 | -------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Package  | 0 high or critical; 8 moderate, none reachable in the shipped app                                        | Unchanged, accepted (section 5.1)                                                                    |
 | Code     | 4 stale tests on `main`; expo-doctor: missing `expo-asset`, 13 SDK mismatches                            | **Pass**: typecheck, lint, format, 2,017 tests, 216 rules tests, 8 emulator tests, expo-doctor 20/20 |
-| Security | No critical; 1 blocker (ads SDK, sample AdMob ID, Advertising ID); 2 Medium Firestore rules holes; 5 Low | **Blocker and Mediums fixed**; 4 of 5 Low fixed; rules and website still need deploying (section 1)  |
+| Security | No critical; 1 blocker (ads SDK, sample AdMob ID, Advertising ID); 2 Medium Firestore rules holes; 5 Low | **Blocker and Mediums fixed**; 4 of 5 Low fixed; rules and website deployed 2026-12-18               |
 | Memory   | Nothing grows per level online; 2 Medium items grow while offline; 2 Low                                 | **Both Mediums and one Low fixed**; runtime check on a phone still to do (section 5.4)               |
 
 ---
@@ -26,7 +26,7 @@ Found by the audits on 2026-12-18 (details in section 5). The code fixes are on 
 - [x] **SDK 58 packages aligned** with `npx expo install --fix` (`expo` 58.1.4, `react-native` 0.88.2, `expo-router` 58.1.1, `react-native-screens` 4.31.0, `@expo/ui` 58.2.0, `react-native-worklets` 0.13.3 and patch bumps; `@react-native/jest-preset` and `@react-native/metro-config` 0.88.2). expo-doctor passes 20/20.
 - [x] **Ads SDK, sample AdMob app ID and Advertising ID** (security H1). Decision: **keep the ads package, ads off**. The Mobile Ads package and plugin stay (the SDK needs an app ID or it crashes at launch), but the app never starts it, and a build without ads now blocks `AD_ID` and turns off Firebase Analytics' Advertising ID collection (section 2).
 - [x] **Two Firestore rules holes** (security M1, M2): reports and screenshots now belong only to the account that sent them (a crafted `#pid=` link no longer exposes a victim's report), and the rate-limit stamp can't be deleted inside its minute. Rules tests W27 and W28 added; 216 rules tests pass.
-- [ ] **Owner: deploy the rules and the website together** (the website's delete flow was changed to match the new rules):
+- [x] **Owner: deploy the rules and the website together** (the website's delete flow was changed to match the new rules). Done 2026-12-18 from `release/no-ads-launch-fixes` at `6ca88eb`; the live pages and delete script match the branch. Until the branch is merged, don't deploy from `main`: it would put the old rules and pages back.
 
   ```bash
   npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
@@ -42,7 +42,7 @@ Ads stay off at run time: with `EXPO_PUBLIC_ADS_ENABLED` unset, the app never st
 
 - [x] **Advertising ID**: a build without ads blocks `com.google.android.gms.permission.AD_ID` (`app.config.ts`), and `firebase.json` sets `google_analytics_adid_collection_enabled: false`. Answer **No** in Play's Advertising ID form. The switch is part of the native fingerprint (ads off `174e84…`, ads on `0de772…`), so an over-the-air update made with ads on can't reach a no-ads build.
 - [x] **Unused permissions**: `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` are blocked, next to `SYSTEM_ALERT_WINDOW`.
-- [x] **Website**: `web/privacy.html` and `web/terms.html` say this version shows no ads and doesn't use the advertising ID, drop No Ads and AdMob, and describe the backup change. Goes live with the deploy in section 1.
+- [x] **Website**: `web/privacy.html` and `web/terms.html` say this version shows no ads and doesn't use the advertising ID, drop No Ads and AdMob, and describe the backup change. Live since 2026-12-18.
 - [x] **Store description** in [play-store-release.md](play-store-release.md) now reads "free to play, with no ads"; that doc's Play Console answers (Ads: No, Advertising ID: No, four coin packs only) are updated too.
 - [ ] **Owner: keep `EXPO_PUBLIC_ADS_ENABLED` unset** in every EAS environment. Before each build, `npx expo config --json` must show `com.google.android.gms.permission.AD_ID` under `android.blockedPermissions`.
 - [ ] **Owner: check the economy without rewarded ads.** FREE HEART, x2 COINS and FREE COINS are gone, so play and coin packs are the only sources of hearts and coins. Play 20+ levels and confirm hearts refill fast enough; tune with Remote Config ([launch-todo.md §4](launch-todo.md)) rather than a new build if needed.
@@ -73,7 +73,7 @@ Ads stay off at run time: with `EXPO_PUBLIC_ADS_ENABLED` unset, the app never st
   - Must **not** be set (or set to anything but `true`): `EXPO_PUBLIC_ADS_ENABLED`. Leave every `EXPO_PUBLIC_ADMOB_*` empty.
 
 - [ ] **Owner: both SHA-1 fingerprints in Firebase** (Play Console, Test and release, App integrity: upload key and app signing key) → Firebase Android app → download the new `google-services.json` → update `GOOGLE_SERVICES_JSON` in EAS. Without this, Google sign-in fails in the Play-installed app.
-- [ ] **Owner: Firestore rules and website are live** from `main` after merging this branch (`npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af`), including the privacy page that names Crashlytics and Mixpanel.
+- [x] **Owner: Firestore rules and website are live** (`npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af`), including the privacy page that names Crashlytics and Mixpanel. Deployed 2026-12-18 from this branch (section 1).
 - [ ] **Owner: Play Console payments profile** set up (needed for the coin packs).
 
 ## 4. Audit gate: all green before the production build
@@ -102,7 +102,7 @@ Rerun on the exact commit you build. Results from 2026-12-18 are in section 5.
 
   Also `pnpm test:rules` (Firestore rules, needs the emulator) after any change to `firestore.rules`.
 
-- [ ] **Security:** H1, M1, M2, L1 and L3–L5 are fixed on the branch; the rules and website are deployed; L2 and the Info items are tracked.
+- [x] **Security:** H1, M1, M2, L1 and L3–L5 are fixed on the branch; the rules and website are deployed (2026-12-18); L2 and the Info items are tracked.
 - [ ] **Memory:** M1, M2 and L1 are fixed on the branch; the runtime check in section 5.4 passes on the release build.
 - [ ] **CI:** the GitHub "PR checks" workflow is green on `main`.
 
@@ -145,8 +145,8 @@ Read-only review of `firestore.rules`, `firebase.json`, `web/`, `app.config.ts`,
 | Id  | Severity | Finding                                                                                                                                                                                                                                                                                      | Status                                                                                            |
 | --- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | H1  | High     | No-ads build still ships the Mobile Ads SDK, Google's sample AdMob app ID and `AD_ID`, while the privacy page says the game shows AdMob ads (`app.config.ts:26,38-41,106-110`). Declarations would not match the bundle.                                                                     | **Fixed**: package kept, ads off; `AD_ID` blocked, Advertising ID collection off, website updated |
-| M1  | Medium   | Website forms' 60 s rate limit bypassed by deleting `rateLimits/{uid}` (`firestore.rules:269`): unlimited reports with screenshots, so Firestore storage, writes and cost can be run up.                                                                                                     | **Fixed** in the rules (deploy pending)                                                           |
-| M2  | Medium   | Unverified `playerId` from a crafted `#pid=` link lets an attacker list a victim's report and screenshot (`firestore.rules:243-245`, `web/assets/js/reports.js:35`).                                                                                                                         | **Fixed** in the rules (deploy pending)                                                           |
+| M1  | Medium   | Website forms' 60 s rate limit bypassed by deleting `rateLimits/{uid}` (`firestore.rules:269`): unlimited reports with screenshots, so Firestore storage, writes and cost can be run up.                                                                                                     | **Fixed**, rules deployed 2026-12-18                                                              |
+| M2  | Medium   | Unverified `playerId` from a crafted `#pid=` link lets an attacker list a victim's report and screenshot (`firestore.rules:243-245`, `web/assets/js/reports.js:35`).                                                                                                                         | **Fixed**, rules deployed 2026-12-18                                                              |
 | L1  | Low      | `android:allowBackup="true"`: refresh token, save and purchase tokens go to Drive backup and device transfer.                                                                                                                                                                                | **Fixed**: `allowBackup: false`                                                                   |
 | L2  | Low      | Economy is client-controlled: the rules let a player write any coin count to their own save, and granted purchase tokens are tracked only on the device, so an unconsumed purchase seen after a reinstall could grant twice (PLAUSIBLE). Impact: free coins only; the leaderboard is hidden. | After launch: server purchase checks ([launch-todo.md §7](launch-todo.md))                        |
 | L3  | Low      | Guest deletion requests aren't verified: the manual procedure in `docs/web-pages.md:144-149` deletes the save and the Auth user for any submitted ID.                                                                                                                                        | **Fixed**: `docs/web-pages.md` procedure checks the account is anonymous, confirms by email       |
