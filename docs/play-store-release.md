@@ -127,7 +127,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
   - Content rating: the IARC questionnaire. No violence, gambling or user-generated content; no ads; it has digital purchases.
   - Target audience and content: 13 and older. Answer the "appeals to children" question honestly; the bright art may prompt Google to ask more.
   - Data safety: the answers in launch-todo §8. The deletion URL is `https://water-sort-517af.web.app/delete-account`.
-  - Advertising ID: **No**. A build without ads blocks the `AD_ID` permission (`app.config.ts`) and turns off Firebase Analytics' Advertising ID collection (`firebase.json`).
+  - Advertising ID: **No**. A build without ads blocks the `AD_ID` permission and the Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`) and turns off Firebase Analytics' Advertising ID collection (`firebase.json`).
   - Government apps, financial features, health, news: none apply. Complete each form Play shows.
 - [ ] **Countries and pricing**: the countries from Phase 1; the app is free.
 - [x] **Internal testing release**: the first `.aab` is uploaded by hand (2026-12-05).
