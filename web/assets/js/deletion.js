@@ -1,6 +1,7 @@
 import { errorCode, getServices } from './firebase.js';
 
 const OWNED_COLLECTIONS = Object.freeze(['reports', 'reportScreenshots']);
+const DELETED_ACCOUNTS = 'deletedAccounts';
 const BATCH_LIMIT = 400;
 
 /** The player's saved game, or null when this account has none. */
@@ -58,7 +59,9 @@ async function deleteRateLimitStamp(services, uid) {
 
 /**
  * Deletes everything linked to the signed-in account: reports and screenshots, the rate-limit
- * stamp, the saved game, and finally the sign-in account itself.
+ * stamp, the saved game, and finally the sign-in account itself. Before the saved game it records
+ * the deletion in `deletedAccounts/{uid}`, so the owner also removes the reports that only name this
+ * player, which the account can't see (the app's DELETE ACCOUNT does the same).
  */
 export async function deleteAccount(user) {
   const services = await getServices();
@@ -67,6 +70,9 @@ export async function deleteAccount(user) {
     await deleteAll(services, await ownedRefs(services, name, user.uid));
   }
   await deleteRateLimitStamp(services, user.uid);
+  await dbSdk.setDoc(dbSdk.doc(db, DELETED_ACCOUNTS, user.uid), {
+    deletedAt: dbSdk.serverTimestamp(),
+  });
   await dbSdk.deleteDoc(dbSdk.doc(db, 'users', user.uid));
   await authSdk.deleteUser(user);
 }

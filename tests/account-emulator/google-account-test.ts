@@ -205,10 +205,23 @@ describe("deleting the account's website data (in-app DELETE ACCOUNT)", () => {
     return guest.user.uid;
   }
 
-  it("deletes the player's reports, screenshots and old stamp; leaves others' reports", async () => {
+  it("deletes the player's reports, screenshots and old stamp, records the deletion, and leaves others' reports", async () => {
     const uid = await signedInPlayer();
-    await seedDocument(`reports/${uid}-own`, { uid, playerId: uid, playerIdVerified: true });
+    await seedDocument(`reports/${uid}-own`, {
+      uid,
+      playerId: uid,
+      playerIdVerified: true,
+      hasScreenshot: true,
+    });
     await seedDocument(`reportScreenshots/${uid}-own`, { uid, playerId: uid });
+    await seedDocument(`reports/${uid}-plain`, {
+      uid,
+      playerId: uid,
+      playerIdVerified: true,
+      hasScreenshot: false,
+    });
+    // A screenshot whose report an earlier, unfinished delete already removed.
+    await seedDocument(`reportScreenshots/${uid}-leftover`, { uid, playerId: uid });
     // Sent from the website by another (anonymous) account, naming this player through a link.
     await seedDocument(`reports/${uid}-named`, {
       uid: 'anotherSender',
@@ -221,13 +234,18 @@ describe("deleting the account's website data (in-app DELETE ACCOUNT)", () => {
 
     await expect(documentExists(`reports/${uid}-own`)).resolves.toBe(false);
     await expect(documentExists(`reportScreenshots/${uid}-own`)).resolves.toBe(false);
+    await expect(documentExists(`reports/${uid}-plain`)).resolves.toBe(false);
+    await expect(documentExists(`reportScreenshots/${uid}-leftover`)).resolves.toBe(false);
     await expect(documentExists(`rateLimits/${uid}`)).resolves.toBe(false);
     await expect(documentExists(`reports/${uid}-named`)).resolves.toBe(true);
+    // The owner finds the report that only names this player through this record.
+    await expect(documentExists(`deletedAccounts/${uid}`)).resolves.toBe(true);
   });
 
   it('succeeds with nothing to delete, and leaves a stamp still inside its minute', async () => {
     const uid = await signedInPlayer();
     await expect(deleteWebsiteData(getServices().db, uid)).resolves.toBeUndefined();
+    await expect(documentExists(`deletedAccounts/${uid}`)).resolves.toBe(true);
 
     await seedDocument(`rateLimits/${uid}`, { lastSubmitAt: new Date(Date.now() - 5_000) });
     await expect(deleteWebsiteData(getServices().db, uid)).resolves.toBeUndefined();

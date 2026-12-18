@@ -273,5 +273,16 @@ service cloud.firestore {
       allow delete: if isOwner(uid)
         && request.time > resource.data.lastSubmitAt + duration.value(60, 's');
     }
+
+    // Account deletion (in the app or on the delete page) records the account's ID and the time,
+    // just before the account is deleted. Reports another website session sent that only name this
+    // player (an unverified playerId) are hidden from the account, so the owner removes those by
+    // hand from this list (docs/web-pages.md). Only the account itself writes its entry; nobody
+    // reads or deletes it from the app or the website.
+    match /deletedAccounts/{uid} {
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['deletedAt'])
+        && request.resource.data.deletedAt == request.time;
+    }
   }
 }

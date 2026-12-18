@@ -1,49 +1,74 @@
 import {
   DELETE_BATCH_LIMIT,
+  DELETED_ACCOUNTS_COLLECTION,
   deleteWebsiteData,
   RATE_LIMITS_COLLECTION,
-  WEBSITE_REPORT_COLLECTIONS,
+  REPORTS_COLLECTION,
+  SCREENSHOTS_COLLECTION,
 } from '@/account/website-data';
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn((_db: unknown, name: string) => ({ collection: name })),
   deleteDoc: jest.fn(),
   doc: jest.fn((_db: unknown, name: string, id: string) => ({ path: `${name}/${id}` })),
+  getCountFromServer: jest.fn(),
   getDocs: jest.fn(),
   query: jest.fn((source: { collection: string }, filter: unknown) => ({ source, filter })),
+  serverTimestamp: jest.fn(() => 'SERVER_TIME'),
+  setDoc: jest.fn(),
   where: jest.fn((field: string, op: string, value: string) => ({ field, op, value })),
   writeBatch: jest.fn(),
 }));
 
 type Ref = { path: string };
-type Batch = { delete: jest.Mock; commit: jest.Mock };
-type FirestoreMocks = {
-  collection: jest.Mock;
-  deleteDoc: jest.Mock;
-  doc: jest.Mock;
-  getDocs: jest.Mock;
-  query: jest.Mock;
-  where: jest.Mock;
-  writeBatch: jest.Mock;
-};
+type Query = { source: { collection: string } };
+type FirestoreMocks = Record<
+  | 'collection'
+  | 'deleteDoc'
+  | 'doc'
+  | 'getCountFromServer'
+  | 'getDocs'
+  | 'query'
+  | 'setDoc'
+  | 'where'
+  | 'writeBatch',
+  jest.Mock
+>;
 
 const firestore = jest.requireMock<FirestoreMocks>('firebase/firestore');
 const db = { kind: 'db' } as unknown as Parameters<typeof deleteWebsiteData>[0];
 
-/** Every batch the code commits, with the paths it deleted, and the order of all writes. */
-let batches: Ref[][];
+/** Every batch the code commits, with the paths it deleted, and the order of all reads and writes. */
+let batches: string[][];
 let order: string[];
 
-function refs(name: string, count: number): Ref[] {
-  return Array.from({ length: count }, (_, index) => ({ path: `${name}/r${index}` }));
+/** A stored report: its ID, and whether it has a screenshot. */
+type StoredReport = { id: string; hasScreenshot: boolean };
+
+function reports(count: number, hasScreenshot: boolean, prefix = 'r'): StoredReport[] {
+  return Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, hasScreenshot }));
 }
 
-/** `getDocs` answers with these documents for each collection the query names. */
-function givenDocs(byCollection: Record<string, Ref[]>): void {
-  firestore.getDocs.mockImplementation((q: { source: { collection: string } }) => {
-    order.push(`list:${q.source.collection}`);
-    const found = byCollection[q.source.collection] ?? [];
-    return Promise.resolve({ docs: found.map((ref) => ({ ref })) });
+/** The documents the server holds for this account: its reports, and leftover screenshot IDs. */
+function given(stored: { reports?: StoredReport[]; leftoverScreenshots?: string[] }): void {
+  const sentReports = stored.reports ?? [];
+  const leftovers = stored.leftoverScreenshots ?? [];
+  firestore.getDocs.mockImplementation((q: Query) => {
+    const name = q.source.collection;
+    order.push(`list:${name}`);
+    const docs =
+      name === REPORTS_COLLECTION
+        ? sentReports.map((report) => ({
+            id: report.id,
+            ref: { path: `${REPORTS_COLLECTION}/${report.id}` },
+            get: (field: string) => (field === 'hasScreenshot' ? report.hasScreenshot : undefined),
+          }))
+        : leftovers.map((id) => ({ id, ref: { path: `${SCREENSHOTS_COLLECTION}/${id}` } }));
+    return Promise.resolve({ docs });
+  });
+  firestore.getCountFromServer.mockImplementation((q: Query) => {
+    order.push(`count:${q.source.collection}`);
+    return Promise.resolve({ data: () => ({ count: leftovers.length }) });
   });
 }
 
@@ -52,73 +77,107 @@ beforeEach(() => {
   batches = [];
   order = [];
   firestore.writeBatch.mockImplementation(() => {
-    const deleted: Ref[] = [];
-    const batch: Batch = {
-      delete: jest.fn((ref: Ref) => deleted.push(ref)),
+    const deleted: string[] = [];
+    return {
+      delete: jest.fn((ref: Ref) => deleted.push(ref.path)),
       commit: jest.fn(() => {
         batches.push(deleted);
         order.push(`commit:${deleted.length}`);
         return Promise.resolve();
       }),
     };
-    return batch;
   });
   firestore.deleteDoc.mockImplementation((ref: Ref) => {
     order.push(`delete:${ref.path}`);
     return Promise.resolve();
   });
-  givenDocs({});
+  firestore.setDoc.mockImplementation((ref: Ref) => {
+    order.push(`set:${ref.path}`);
+    return Promise.resolve();
+  });
+  given({});
 });
 
 describe('deleteWebsiteData', () => {
-  it('WD1: lists only the documents this account sent, in reports then screenshots', async () => {
+  it('WD1: queries only what this account sent, and downloads no screenshot when none is left over', async () => {
     await deleteWebsiteData(db, 'u1');
-    expect(WEBSITE_REPORT_COLLECTIONS).toEqual(['reports', 'reportScreenshots']);
     expect(firestore.where).toHaveBeenCalledTimes(2);
     expect(firestore.where).toHaveBeenNthCalledWith(1, 'uid', '==', 'u1');
     expect(firestore.where).toHaveBeenNthCalledWith(2, 'uid', '==', 'u1');
     expect(firestore.where).not.toHaveBeenCalledWith('playerId', expect.anything(), 'u1');
     expect(order).toEqual([
-      'list:reports',
-      'list:reportScreenshots',
+      `list:${REPORTS_COLLECTION}`,
+      `count:${SCREENSHOTS_COLLECTION}`,
       `delete:${RATE_LIMITS_COLLECTION}/u1`,
+      `set:${DELETED_ACCOUNTS_COLLECTION}/u1`,
     ]);
   });
 
-  it('WD2: deletes every report and screenshot, then the rate-limit stamp last', async () => {
-    const reports = refs('reports', 2);
-    const screenshots = refs('reportScreenshots', 1);
-    givenDocs({ reports, reportScreenshots: screenshots });
+  it('WD2: deletes each report with its screenshot (found by the report ID), then the stamp, then records the deletion', async () => {
+    given({ reports: [...reports(1, true, 'shot'), ...reports(1, false, 'plain')] });
     await deleteWebsiteData(db, 'u1');
-    expect(batches).toEqual([reports, screenshots]);
+    expect(batches).toEqual([['reports/shot0', 'reportScreenshots/shot0', 'reports/plain0']]);
     expect(order).toEqual([
       'list:reports',
-      'commit:2',
-      'list:reportScreenshots',
-      'commit:1',
+      'commit:3',
+      'count:reportScreenshots',
       'delete:rateLimits/u1',
+      'set:deletedAccounts/u1',
     ]);
+    expect(firestore.setDoc).toHaveBeenCalledWith(
+      { path: 'deletedAccounts/u1' },
+      { deletedAt: 'SERVER_TIME' },
+    );
   });
 
-  it('WD3: splits large deletions into batches under the Firestore limit', async () => {
-    givenDocs({ reports: refs('reports', DELETE_BATCH_LIMIT + 5) });
+  it('WD3: keeps batches under the Firestore limit without splitting a report from its screenshot', async () => {
+    // 399 reports fill the first batch to one under the limit; the last report's pair goes next.
+    given({ reports: reports(DELETE_BATCH_LIMIT - 1, false).concat(reports(1, true, 'last')) });
+    await deleteWebsiteData(db, 'u1');
+    expect(batches.map((batch) => batch.length)).toEqual([DELETE_BATCH_LIMIT - 1, 2]);
+    expect(batches[1]).toEqual(['reports/last0', 'reportScreenshots/last0']);
+
+    batches = [];
+    given({ reports: reports(DELETE_BATCH_LIMIT + 5, false) });
     await deleteWebsiteData(db, 'u1');
     expect(batches.map((batch) => batch.length)).toEqual([DELETE_BATCH_LIMIT, 5]);
     expect(DELETE_BATCH_LIMIT).toBeLessThanOrEqual(500);
   });
 
-  it('WD4: a stamp still inside its 60 s window (permission-denied) is left, not an error', async () => {
-    firestore.deleteDoc.mockRejectedValue({ code: 'permission-denied' });
-    await expect(deleteWebsiteData(db, 'u1')).resolves.toBeUndefined();
+  it('WD4: lists and deletes screenshots whose report is already gone, only when the count finds some', async () => {
+    given({ leftoverScreenshots: ['old1', 'old2'] });
+    await deleteWebsiteData(db, 'u1');
+    expect(batches).toEqual([['reportScreenshots/old1', 'reportScreenshots/old2']]);
+    expect(order).toEqual([
+      'list:reports',
+      'count:reportScreenshots',
+      'list:reportScreenshots',
+      'commit:2',
+      'delete:rateLimits/u1',
+      'set:deletedAccounts/u1',
+    ]);
   });
 
-  it('WD5: any other failure rejects, so the account is not deleted half-way', async () => {
+  it('WD5: a stamp still inside its 60 s window (permission-denied) is left, and the deletion still recorded', async () => {
+    firestore.deleteDoc.mockRejectedValue({ code: 'permission-denied' });
+    await expect(deleteWebsiteData(db, 'u1')).resolves.toBeUndefined();
+    expect(firestore.setDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('WD6: any other failure rejects before the deletion is recorded, so the account is not deleted half-way', async () => {
     firestore.deleteDoc.mockRejectedValue({ code: 'unavailable' });
     await expect(deleteWebsiteData(db, 'u1')).rejects.toEqual({ code: 'unavailable' });
+    expect(firestore.setDoc).not.toHaveBeenCalled();
 
     firestore.getDocs.mockRejectedValue({ code: 'unavailable' });
     firestore.deleteDoc.mockClear();
     await expect(deleteWebsiteData(db, 'u1')).rejects.toEqual({ code: 'unavailable' });
     expect(firestore.deleteDoc).not.toHaveBeenCalled();
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+
+    given({});
+    firestore.deleteDoc.mockResolvedValue(undefined);
+    firestore.setDoc.mockRejectedValue({ code: 'permission-denied' });
+    await expect(deleteWebsiteData(db, 'u1')).rejects.toEqual({ code: 'permission-denied' });
   });
 });
