@@ -20,7 +20,8 @@ function selectLivesUpdatedAt(data: PlayerData): number {
 /**
  * Lives right now and the whole seconds until the next life (null at full). While lives are below
  * full, the clock ticks once a second so the countdown and regenerated lives stay current; at full,
- * while the screen is not focused, and while the app is in the background, it stops. Seconds round up, so the countdown never shows 0 before a life arrives.
+ * while the screen is not focused, and while the app is in the background, it stops. Seconds round
+ * up, so the countdown never shows 0 before a life arrives.
  */
 export function useLivesStatus(): { lives: number; nextLifeInSeconds: number | null } {
   const lives = usePlayer(selectLives);

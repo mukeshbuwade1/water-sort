@@ -154,8 +154,9 @@ async function completeDelete(core: AccountCore, uid: string): Promise<void> {
 
 /**
  * AC-21: deletes the account's cloud data first (website reports, then the cloud copy; only the
- * signed-in owner may), then the Auth user, and only then resets this phone. When the user delete fails, the account may still be gone (a lost
- * answer); then the delete completes as if it had answered. Never rejects.
+ * signed-in owner may), then the Auth user, and only then resets this phone. When the user delete
+ * fails, the account may still be gone (a lost answer); then the delete completes as if it had
+ * answered. Never rejects.
  */
 export async function runDeleteAccount(core: AccountCore, job: AccountJob): Promise<void> {
   const { deps } = core;
