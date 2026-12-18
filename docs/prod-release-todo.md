@@ -12,7 +12,7 @@ Each item names who does it: **Dev** (code, builds, website), **Owner** (Play Co
 | -------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Package  | 0 high or critical; 8 moderate, none reachable in the shipped app                                        | Unchanged, accepted (section 5.1)                                                                    |
 | Code     | 4 stale tests on `main`; expo-doctor: missing `expo-asset`, 13 SDK mismatches                            | **Pass**: typecheck, lint, format, 2,017 tests, 216 rules tests, 8 emulator tests, expo-doctor 20/20 |
-| Security | No critical; 1 blocker (ads SDK, sample AdMob ID, Advertising ID); 2 Medium Firestore rules holes; 5 Low | **Blocker and Mediums fixed**; 4 of 5 Low fixed; rules and website need one more deploy (section 1)  |
+| Security | No critical; 1 blocker (ads SDK, sample AdMob ID, Advertising ID); 2 Medium Firestore rules holes; 5 Low | **Blocker and Mediums fixed**; 4 of 5 Low fixed; rules and website deployed 2026-12-19               |
 | Memory   | Nothing grows per level online; 2 Medium items grow while offline; 2 Low                                 | **Both Mediums and one Low fixed**; runtime check on a phone still to do (section 5.4)               |
 
 ---
@@ -26,7 +26,7 @@ Found by the audits on 2026-12-18 (details in section 5). The code fixes are on 
 - [x] **SDK 58 packages aligned** with `npx expo install --fix` (`expo` 58.1.4, `react-native` 0.88.2, `expo-router` 58.1.1, `react-native-screens` 4.31.0, `@expo/ui` 58.2.0, `react-native-worklets` 0.13.3 and patch bumps; `@react-native/jest-preset` and `@react-native/metro-config` 0.88.2). expo-doctor passes 20/20.
 - [x] **Ads SDK, sample AdMob app ID and Advertising ID** (security H1). Decision: **keep the ads package, ads off**. The Mobile Ads package and plugin stay (the SDK needs an app ID or it crashes at launch), but the app never starts it, and a build without ads now blocks `AD_ID` and turns off Firebase Analytics' Advertising ID collection (section 2).
 - [x] **Two Firestore rules holes** (security M1, M2): reports and screenshots now belong only to the account that sent them (a crafted `#pid=` link no longer exposes a victim's report), and the rate-limit stamp can't be deleted inside its minute. Rules tests W27 and W28 added; 216 rules tests pass.
-- [ ] **Owner: deploy the rules and the website together, again.** First done 2026-12-18 from `release/no-ads-launch-fixes` at `6ca88eb`. The PR review fixes add the `deletedAccounts` rule, which both the app's and the delete page's account deletion now write, plus privacy page changes. Deploy from the branch's latest commit before the production build ships; the delete page's new script needs the new rule, so keep them in one deploy. Until the branch is merged, don't deploy from `main`: it would put the old rules and pages back.
+- [x] **Owner: deploy the rules and the website together, again.** First done 2026-12-18 from `release/no-ads-launch-fixes` at `6ca88eb`. The PR review fixes add the `deletedAccounts` rule, which both the app's and the delete page's account deletion now write, plus privacy page changes; the delete page's new script needs the new rule, so they go in one deploy. Done 2026-12-19 from `66866e1`; the live pages and delete script match the branch. Until the branch is merged, don't deploy from `main`: it would put the old rules and pages back.
 
   ```bash
   npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
@@ -74,7 +74,7 @@ Ads stay off at run time: with `EXPO_PUBLIC_ADS_ENABLED` unset, the app never st
   - Must **not** be set (or set to anything but `true`): `EXPO_PUBLIC_ADS_ENABLED`. Leave every `EXPO_PUBLIC_ADMOB_*` empty.
 
 - [ ] **Owner: both SHA-1 fingerprints in Firebase** (Play Console, Test and release, App integrity: upload key and app signing key) → Firebase Android app → download the new `google-services.json` → update `GOOGLE_SERVICES_JSON` in EAS. Without this, Google sign-in fails in the Play-installed app.
-- [ ] **Owner: Firestore rules and website are live** (`npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af`), including the privacy page that names Crashlytics and Mixpanel. First deployed 2026-12-18 from this branch; deploy once more after the PR review fixes (section 1).
+- [x] **Owner: Firestore rules and website are live** (`npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af`), including the privacy page that names Crashlytics and Mixpanel. First deployed 2026-12-18 from this branch, and again with the PR review fixes on 2026-12-19 (section 1).
 - [ ] **Owner: Play Console payments profile** set up (needed for the coin packs).
 
 ## 4. Audit gate: all green before the production build
@@ -103,7 +103,7 @@ Rerun on the exact commit you build. Results from 2026-12-18 are in section 5.
 
   Also `pnpm test:rules` (Firestore rules, needs the emulator) after any change to `firestore.rules`.
 
-- [ ] **Security:** H1, M1, M2, L1 and L3–L5 are fixed on the branch; the rules and website are deployed with the PR review fixes; L2 and the Info items are tracked.
+- [x] **Security:** H1, M1, M2, L1 and L3–L5 are fixed on the branch; the rules and website are deployed with the PR review fixes (2026-12-19); L2 and the Info items are tracked.
 - [ ] **Memory:** M1, M2 and L1 are fixed on the branch; the runtime check in section 5.4 passes on the release build.
 - [ ] **CI:** the GitHub "PR checks" workflow is green on `main`.
 
