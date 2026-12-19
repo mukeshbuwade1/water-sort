@@ -70,17 +70,20 @@ describe('cloud sync controller: debounced writes', () => {
     expect(h.writeCount()).toBe(1);
   });
 
-  it('S25: does not wait for an earlier write that never settles', async () => {
+  it('S25: queues no second write behind one that never settles, and sends the latest once it does', async () => {
     const h = await startLive();
     h.changeLocal({ coins: 150 });
     jest.advanceTimersByTime(3_000);
     expect(h.writeCount()).toBe(2);
+    const first = h.lastWrite();
     h.changeLocal({ coins: 160 });
     jest.advanceTimersByTime(3_000);
+    expect(h.writeCount()).toBe(2);
+    jest.advanceTimersByTime(HOUR_MS);
+    expect(h.writeCount()).toBe(2);
+    await h.resolveWrite(first);
     expect(h.writeCount()).toBe(3);
     expect(h.lastWrite().data.coins).toBe(160);
-    jest.advanceTimersByTime(HOUR_MS);
-    expect(h.writeCount()).toBe(3);
   });
 
   it('S24: merges against the local document as it is when the read arrives', async () => {

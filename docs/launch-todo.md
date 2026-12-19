@@ -148,7 +148,7 @@ The app sends every event in the table above, and each screen view as `screen_vi
 - [ ] Set the project's data retention to 24 months, or change the Mixpanel line in the privacy page's section 8 to match.
 - [ ] Check: play a level in a build with the token, then look for `level_start` in Mixpanel's Events view (events go out in batches about every 10 seconds).
 
-Warnings: A2 (a Mixpanel call failed; Mixpanel turns off for the session) and A3 (`EXPO_PUBLIC_MIXPANEL_REGION` isn't `us`, `eu` or `in`; Mixpanel stays off so events never go to the wrong region).
+Warnings: A2 (a Mixpanel call failed; Mixpanel turns off for the session), A3 (`EXPO_PUBLIC_MIXPANEL_REGION` isn't `us`, `eu` or `in`; Mixpanel stays off so events never go to the wrong region) and A4 (Mixpanel already holds 500 unsent events, usually because the phone is offline; new events skip Mixpanel until they go out, so its queue can't grow without limit).
 
 ### Crashlytics
 
@@ -206,13 +206,14 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 
 The game shows a banner on the game screen, paced interstitials after COMPLETED! and three rewarded offers (x2 COINS, FREE HEART and the Shop's FREE COINS, all from one rewarded ad unit), on Android only. Until the steps below are done, development builds use Google's test ads and the sample app ID (`ca-app-pub-3940256099942544~3347511713`).
 
-**First release: no ads.** The AdMob account is still being verified, so the first release ships with ads switched off. Leave `EXPO_PUBLIC_ADS_ENABLED` unset (and the AdMob IDs empty) in EAS. The app then never starts the Mobile Ads SDK: no consent form and no ad requests. It hides x2 COINS, FREE HEART, FREE COINS and the NO ADS offer on Home, and the Shop doesn't sell No Ads. The package stays in the app, with Google's sample app ID in the manifest, but it is never started. For this release in Play Console:
+**First release: no ads.** The AdMob account is still being verified, so the first release ships with ads switched off. Leave `EXPO_PUBLIC_ADS_ENABLED` unset (and the AdMob IDs empty) in EAS. The app then never starts the Mobile Ads SDK: no consent form and no ad requests. It hides x2 COINS, FREE HEART, FREE COINS and the NO ADS offer on Home, and the Shop doesn't sell No Ads. The package stays in the app, with Google's sample app ID in the manifest, but it is never started. A build without ads also blocks the `com.google.android.gms.permission.AD_ID` permission and the Privacy Sandbox `android.permission.ACCESS_ADSERVICES_*` permissions (`app.config.ts`), and `firebase.json` turns off Firebase Analytics' Advertising ID collection, so the app doesn't use the Advertising ID at all. For this release in Play Console:
 
 - App content, Ads: "No, my app does not contain ads".
 - In-app products: don't create or activate `no_ads` yet. The Shop sells only the four coin packs.
-- Data safety: leave out the Google Mobile Ads entries (step 11). Firebase Analytics still uses the Advertising ID, so keep that declaration.
+- Data safety: leave out the Google Mobile Ads entries (step 11) and the Advertising ID.
+- Advertising ID: "No". Play checks this against the manifest, which has no `AD_ID` (or `ACCESS_ADSERVICES_AD_ID`) permission.
 
-To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_ENABLED` to `true` and the IDs in EAS, rebuild with a higher version code, and update the Play Console answers above.
+To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_ENABLED` to `true` and the IDs in EAS, and rebuild with a higher version code (ads need a new native build: the switch also brings back the `AD_ID` permission and changes the native fingerprint, so an over-the-air update can't turn ads on). Decide whether Firebase Analytics may use the Advertising ID again (`google_analytics_adid_collection_enabled` in `firebase.json`). Then update the privacy policy and terms (`web/`), the store description and the Play Console answers above.
 
 1. [ ] Create the AdMob account with the Google account that owns the Play Console developer account.
 2. [ ] Add the Android app in AdMob. To "Is the app listed on a supported app store?" answer **No** while the app is only on internal or closed testing: AdMob links only publicly available Play apps. Use the store name, Water Sort: Liquid Color. Copy the app ID (`ca-app-pub-…~…`). Until the app is public, linked and reviewed (status Requires review, then Getting ready, then Ready), real ads serve little or not at all, so testers mostly see no ads; register test devices (step 5) to see test ads with the real unit IDs.
@@ -314,10 +315,10 @@ The Shop sells four coin packs and No Ads through Google Play Billing, on Androi
 - [ ] **Analytics:** declare:
   - App activity (the in-app events in section 3);
   - App info and performance;
-  - Device or other IDs: the app instance ID, and the Advertising ID through the `com.google.android.gms.permission.AD_ID` permission (merged in by Firebase Analytics and AdMob).
+  - Device or other IDs: the app instance ID. Not the Advertising ID: a build without ads blocks the `com.google.android.gms.permission.AD_ID` and `ACCESS_ADSERVICES_*` permissions and `firebase.json` turns off its collection.
   - Purpose: analytics.
   - Google acts as a service provider; check Google's Firebase data-disclosure guidance for Play.
 - [ ] **Mixpanel:** the same App activity, plus Device or other IDs (Mixpanel's random install ID) and approximate location (from the IP address). Purpose: analytics. Mixpanel processes it as our service provider, so it counts as collected, not shared.
 - [ ] **Crashlytics:** declare App info and performance: Crash logs and Diagnostics, plus Device or other IDs (the Crashlytics installation ID). Purpose: analytics (app stability). Google acts as a service provider.
-- [ ] Declare Advertising ID use in Play Console's Advertising ID form.
+- [ ] Answer "No" in Play Console's Advertising ID form while ads are off (section 5).
 - [ ] **Purchases:** declare Financial info, Purchase history (the purchase analytics events in section 3; purpose: analytics). Payment itself is handled by Google Play.

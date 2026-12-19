@@ -1,15 +1,22 @@
 import { type ExpoConfig } from 'expo/config';
 
 import {
+  AD_ID_PERMISSION,
+  AD_SERVICES_PERMISSIONS,
   ADMOB_SAMPLE_ANDROID_APP_ID,
   createAppConfig,
+  isAdsBuild,
+  NO_DEVICE_TRANSFER_PLUGIN,
   resolveAdmobAndroidAppId,
   ROOM_KEEP_RULE,
 } from '../app.config';
+import { areAdsEnabled } from '../src/ads/env';
 
 /**
  * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
- * the game's own icon and splash colours, the overlay permission blocked and EAS Update set up.
+ * the game's own icon and splash colours, unused permissions and (without ads) the Advertising ID
+ * and the Privacy Sandbox ad permissions blocked, Android backup and device transfer off, and EAS
+ * Update set up.
  */
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
@@ -18,7 +25,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   version: '1.0.0',
   runtimeVersion: { policy: 'fingerprint' },
   updates: {
-    url: 'https://u.expo.dev/e41e3c0e-e5c1-4cfe-96c0-7722690d9420',
+    url: 'https://u.expo.dev/0fe26bc4-da12-4361-b4fd-cbf774db9bff',
   },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -36,7 +43,16 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
+    allowBackup: false,
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      'android.permission.ACCESS_ADSERVICES_TOPICS',
+    ],
   },
   web: {
     output: 'single',
@@ -64,6 +80,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
         },
       },
     ],
+    './plugins/with-no-device-transfer',
   ],
   experiments: {
     typedRoutes: true,
@@ -90,12 +107,13 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
     expect(config).toEqual(CONFIG_WITHOUT_GOOGLE_SERVICES);
   });
 
-  it('places the AdMob plugin right after expo-splash-screen', () => {
+  it('places the AdMob plugin right after expo-splash-screen, and the device transfer plugin last', () => {
     expect(pluginNames(config)).toEqual([
       'expo-router',
       'expo-splash-screen',
       'react-native-google-mobile-ads',
       'expo-build-properties',
+      NO_DEVICE_TRANSFER_PLUGIN,
     ]);
   });
 
@@ -210,7 +228,7 @@ describe('createAppConfig on EAS', () => {
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
     });
     expect(config.updates).toEqual({
-      url: 'https://u.expo.dev/e41e3c0e-e5c1-4cfe-96c0-7722690d9420',
+      url: 'https://u.expo.dev/0fe26bc4-da12-4361-b4fd-cbf774db9bff',
     });
     expect(config.runtimeVersion).toEqual({ policy: 'fingerprint' });
   });
@@ -224,5 +242,55 @@ describe('createAppConfig on EAS', () => {
       owner: 'mukeshbuwade2017s-team',
       extra: { eas: { projectId: '0fe26bc4-da12-4361-b4fd-cbf774db9bff' } },
     });
+  });
+});
+
+describe('createAppConfig and the ads switch', () => {
+  it('blocks the Advertising ID and the AdServices ad permissions by default, and keeps the AdMob plugin', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: false,
+      admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+    });
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([AD_ID_PERMISSION, ...AD_SERVICES_PERMISSIONS]),
+    );
+    expect(pluginNames(config)).toContain('react-native-google-mobile-ads');
+  });
+
+  it('keeps the device transfer plugin with or without ads', () => {
+    for (const adsEnabled of [false, true]) {
+      const config = createAppConfig({
+        hasGoogleServicesFile: false,
+        admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+        adsEnabled,
+      });
+      expect(config.android?.allowBackup).toBe(false);
+      expect(pluginNames(config)).toContain(NO_DEVICE_TRANSFER_PLUGIN);
+    }
+  });
+
+  it('allows the Advertising ID and the AdServices permissions in a build with ads, and changes nothing else', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: false,
+      admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+      adsEnabled: true,
+    });
+    expect(config).toEqual({
+      ...CONFIG_WITHOUT_GOOGLE_SERVICES,
+      android: {
+        ...CONFIG_WITHOUT_GOOGLE_SERVICES.android,
+        blockedPermissions: [
+          'android.permission.SYSTEM_ALERT_WINDOW',
+          'android.permission.READ_EXTERNAL_STORAGE',
+          'android.permission.WRITE_EXTERNAL_STORAGE',
+        ],
+      },
+    });
+  });
+
+  it('reads EXPO_PUBLIC_ADS_ENABLED exactly like the app does', () => {
+    for (const raw of [undefined, '', ' ', 'true', 'TRUE', ' True ', 'false', '1', 'yes']) {
+      expect(isAdsBuild(raw)).toBe(areAdsEnabled(raw));
+    }
   });
 });

@@ -47,6 +47,8 @@ example
 
 # Firebase
 google-services.json
+# Firebase CLI deploy cache
+.firebase/
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*

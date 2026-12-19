@@ -1,6 +1,7 @@
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import { type Auth, connectAuthEmulator, getAuth } from 'firebase/auth';
+import 'firebase/compat/firestore';
 import { connectFirestoreEmulator, type Firestore, getFirestore } from 'firebase/firestore';
 
 /**
@@ -16,6 +17,32 @@ const COMMAND =
   'npx -y firebase-tools@14.27.0 emulators:exec --only auth,firestore --project demo-water-sort "pnpm jest --config jest.emulator.config.js --runInBand"';
 
 export type AccountServices = { app: FirebaseApp; auth: Auth; db: Firestore };
+
+/** The rules test environment while the file's tests run, for setting up data past the rules. */
+let rulesEnv: RulesTestEnvironment | null = null;
+
+function requireRulesEnv(): RulesTestEnvironment {
+  if (rulesEnv === null) {
+    throw new Error(`The emulators did not start. Run: ${COMMAND}`);
+  }
+  return rulesEnv;
+}
+
+/** Writes a document with the rules off, as another sender or the website would have. */
+export async function seedDocument(path: string, data: Record<string, unknown>): Promise<void> {
+  await requireRulesEnv().withSecurityRulesDisabled(async (context) => {
+    await context.firestore().doc(path).set(data);
+  });
+}
+
+/** Whether a document exists, read with the rules off. */
+export async function documentExists(path: string): Promise<boolean> {
+  let exists = false;
+  await requireRulesEnv().withSecurityRulesDisabled(async (context) => {
+    exists = (await context.firestore().doc(path).get()).exists;
+  });
+  return exists;
+}
 
 /** The rules text, handed over by `jest.emulator.config.js`. */
 function readRules(): string {
@@ -67,6 +94,7 @@ export function setupAccountEmulators(): () => AccountServices {
       throw new Error(`Could not reach the emulators (${reason}). Run: ${COMMAND}`);
     }
     await env.clearFirestore();
+    rulesEnv = env;
   });
 
   beforeEach(() => {
@@ -90,6 +118,7 @@ export function setupAccountEmulators(): () => AccountServices {
   });
 
   afterAll(async () => {
+    rulesEnv = null;
     await env?.cleanup();
   });
 

@@ -1,5 +1,7 @@
 # Releasing Water Sort: Liquid Color on Google Play
 
+**The first release ships without ads.** [prod-release-todo.md](prod-release-todo.md) is the current checklist for it, with the pre-release audit results; where this page still disagrees, that one wins.
+
 Every task between today and a live Play Store listing, in order. **You** marks tasks that need your accounts or a decision. **Claude** marks code, builds, the website and text. Each phase needs the phases before it unless it says otherwise. [docs/launch-todo.md](launch-todo.md) has the details behind many steps, and section numbers like "launch-todo §6" point there.
 
 Status checked on 2026-12-05 (repo, website, EAS and Firebase CLI). Steps in your own consoles (Play, AdMob, Google Cloud) and in your other Expo account can't be seen from here, so tick them yourself. You reported the Google sign-in consent screen done on 2026-12-04. On 2026-12-05 you reported the first build (from another Mac and Expo account), its internal testing upload, and the privacy policy and contact email in Play Console. Play facts were checked against Google's help pages on 2026-12-01 (see Sources).
@@ -29,23 +31,11 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 1. **You: check the package name** in Play Console (Test and release, App bundle explorer). It must be `com.water.sort.game.puzzle`, the name Firebase and the code use. Play fixes the name with the first upload, so a different one means creating a new app.
 2. **You: copy both SHA-1s into Firebase** (Phase 5), then download the new `google-services.json` and give it to Claude (Phase 6, App integrity). Until then, Google sign-in fails in the app installed from Play.
 3. **You: move the upload key into `@mukeshbuwade1/water-sort`** (Phase 5), back it up, and tell Claude the uploaded version code. Every later bundle must be signed with that key, and Claude can only build from this Mac's account.
-4. **You: decisions** (Phase 1, about 15 minutes). Your developer account type and creation date, the 13+ audience, the five prices, the countries, and whether server purchase checks must come before launch. Send Claude the answers.
-5. **You: the rest of Phase 6**: the store listing (texts below; images in `store/play/`), category and website, every App content form, countries, testers, the five in-app products and license testers. Then send the release for review.
+4. **You: decisions** (Phase 1, about 15 minutes). Your developer account type and creation date, the 13+ audience, the four coin pack prices, the countries, and whether server purchase checks must come before launch. Send Claude the answers.
+5. **You: the rest of Phase 6**: the store listing (texts below; images in `store/play/`), category and website, every App content form, countries, testers, the four coin packs (not `no_ads`) and license testers. Then send the release for review.
 6. **You, any time: AdMob** (Phase 3). Create the app, the three ad units, payment details and consent messages, and send the IDs. **Claude** then adds them to EAS and publishes `app-ads.txt`.
 7. **Claude**, after 2 and 3: the next production build, with the new `google-services.json`, a higher version code and, if ready, the AdMob IDs. **You** upload it to internal testing.
 8. **You**: test on a real phone from the internal testing link (Phase 7). Then do the closed test (Phase 8) or go to production (Phase 9).
-   | Area                                                                            | Status                                                                               |
-   | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-   | Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36 |
-   | Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, **not committed yet**                                                          |
-   | Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                 |
-   | Store screenshots                                                               | Not made                                                                             |
-   | Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)              |
-   | Firebase CLI login on this Mac                                                  | **Not logged in** (checked 2026-12-04)                                               |
-   | Website and Firestore rules                                                     | Built; **not deployed** (every page returns 404)                                     |
-   | EAS (Expo builds)                                                               | Project `@mukeshbuwade2017s-team/water-sort` linked; EAS env vars not copied yet     |
-   | AdMob                                                                           | Not set up; the app has no real ad IDs                                               |
-   | Play Console app                                                                | Not created (as far as this repo knows)                                              |
 
 ## How long it takes
 
@@ -56,7 +46,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 
 - [ ] Check your developer account type and creation date (Play Console, Settings, Developer account). This decides whether Phase 8 applies.
 - [ ] Confirm the audience is 13 and older, so the app stays out of the Families programme.
-- [ ] Set the prices for `coins_500`, `coins_1200`, `coins_2500`, `coins_6500` and `no_ads`.
+- [ ] Set the prices for `coins_500`, `coins_1200`, `coins_2500` and `coins_6500` (`no_ads` waits for the release with ads).
 - [ ] Choose the countries to release in (all, or a list).
 - [ ] Decide whether server purchase checks (launch-todo §7) must exist before production. Until then purchases are checked only on the phone, so a modified phone could fake them. Most small games launch first and add the checks soon after. The checks need the Firebase Blaze plan.
 - [x] Publisher details for the website and listing: Mukesh Buwade, mukeshbuwade2017@gmail.com, India.
@@ -110,7 +100,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 
 - [x] Every page answers 200 with the publisher details: `/`, `/privacy`, `/terms`, `/delete-account`, `/feedback`, `/report-bug`.
 - [ ] **You, on your other Mac**: deploy the privacy page update that names Crashlytics and Mixpanel (branch `ui-refresh-analytics`) before a build with them reaches testers.
-- [ ] Add `app-ads.txt` with the AdMob publisher ID and deploy it. It must sit at the root of the developer website named in the Play listing. Google hasn't confirmed that a `*.web.app` address counts, so connecting a custom domain to Firebase Hosting is safer (optional, about 1 hour plus DNS time).
+- [ ] Later, for the release with ads: add `app-ads.txt` with the AdMob publisher ID and deploy it. It must sit at the root of the developer website named in the Play listing. Google hasn't confirmed that a `*.web.app` address counts, so connecting a custom domain to Firebase Hosting is safer (optional, about 1 hour plus DNS time).
 
 ## Phase 5: The first Play build (done, from another Mac)
 
@@ -132,18 +122,18 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 - [ ] **Store settings**: category Game, Puzzle; website `https://water-sort-517af.web.app`. The contact email is done (2026-12-05).
 - [ ] **App content**, every form:
   - Privacy policy: `https://water-sort-517af.web.app/privacy` (done 2026-12-05).
-  - Ads: yes.
+  - Ads: **No, my app does not contain ads** (ads are switched off in this release).
   - App access: all features work without special access (sign-in is optional).
-  - Content rating: the IARC questionnaire. No violence, gambling or user-generated content; it has ads and digital purchases.
+  - Content rating: the IARC questionnaire. No violence, gambling or user-generated content; no ads; it has digital purchases.
   - Target audience and content: 13 and older. Answer the "appeals to children" question honestly; the bright art may prompt Google to ask more.
   - Data safety: the answers in launch-todo §8. The deletion URL is `https://water-sort-517af.web.app/delete-account`.
-  - Advertising ID: yes, for advertising and analytics.
+  - Advertising ID: **No**. A build without ads blocks the `AD_ID` permission and the Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`) and turns off Firebase Analytics' Advertising ID collection (`firebase.json`).
   - Government apps, financial features, health, news: none apply. Complete each form Play shows.
 - [ ] **Countries and pricing**: the countries from Phase 1; the app is free.
 - [x] **Internal testing release**: the first `.aab` is uploaded by hand (2026-12-05).
 - [ ] **Internal testers**: if not done yet, add release notes and testers (an email list), and roll out.
 - [ ] **App integrity**: after adding both SHA-1s to Firebase (Phase 5), download the new `google-services.json` and give it to Claude; Claude updates it in EAS. Without this, Google sign-in fails in builds installed from Play.
-- [ ] **In-app products** (after the upload): create the five products with the exact IDs and your prices, and activate them (launch-todo §6).
+- [ ] **In-app products** (after the upload): create the four coin packs with the exact IDs and your prices, and activate them (launch-todo §6). Don't create `no_ads` yet.
 - [ ] **License testing**: add the testers' Google accounts, so purchases can be tested without real charges.
 - [ ] Send the release for review (Publishing overview).
 
@@ -152,8 +142,8 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 - [ ] **Claude**, once the upload key is in this account (Phase 5): make the next production build, with the final `google-services.json`, a higher version code and, if ready, the AdMob IDs. **You** upload it to internal testing. Test with this build rather than the first one: if the other account had no Firebase variables, sign-in and cloud save don't work in the first one.
 - [ ] **You**: on a real phone, install from the internal testing link and check:
   - play a few levels, with sound and music on (nobody has listened to the generated audio yet);
-  - the consent form, the banner, an interstitial after level 6, and the rewarded ads;
-  - buy each coin pack and No Ads with test cards, cancel a purchase, then use RESTORE PURCHASES after reinstalling (launch-todo §6, step 6);
+  - no ads, consent form, "watch an ad" offer or No Ads offer anywhere;
+  - buy each coin pack with test cards, cancel a purchase, then use RESTORE PURCHASES after reinstalling (launch-todo §6, step 6);
   - sign in with Google, sign out, sign in again, and delete the account;
   - the Feedback, Report a bug, Privacy and Terms links;
   - the SAVE YOUR PROGRESS pop-up after level 5 and the RATE WATER SORT pop-up after it.
@@ -168,7 +158,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 ## Phase 9: Production launch
 
 - [ ] Create the production release, ideally a staged rollout (for example 20%, then 100%), and send it for review.
-- [ ] Once the app is live, link it to its Play listing in AdMob, which starts AdMob's readiness review (usually 2 to 3 days). Check that AdMob finds `app-ads.txt` (it can take 24 hours).
+- [ ] Later, for the release with ads: once the app is live, link it to its Play listing in AdMob, which starts AdMob's readiness review (usually 2 to 3 days). Check that AdMob finds `app-ads.txt` (it can take 24 hours).
 - [ ] Turn on the Remote Config parameters if you want to tune prices and pop-ups without an update (launch-todo §4; the built-in defaults already work).
 
 ## Phase 10: After launch
@@ -225,7 +215,7 @@ WHAT'S INSIDE
 SAVE YOUR PROGRESS
 Play right away with no sign-up. Sign in with Google any time to keep your progress safe and continue on another phone.
 
-Water Sort: Liquid Color is free to play. It shows ads and offers optional in-app purchases, including coin packs and a one-time No Ads purchase.
+Water Sort: Liquid Color is free to play, with no ads. Optional coin packs are available as in-app purchases.
 ```
 
 ## Sources

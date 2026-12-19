@@ -67,8 +67,9 @@ export function releaseCloudSave(options?: CloudReleaseOptions): void {
 }
 
 /**
- * Sends the current document to the signed-in uid's cloud copy at once, even when unchanged.
- * Resolves true only when cloud save is live, not held, and the server acknowledges the write
+ * Sends the current document to the signed-in uid's cloud copy at once, even when unchanged; with
+ * a write already in flight, once that write settles (and only if the content changed). Resolves
+ * true only when cloud save is live, not held, and the server acknowledges the write
  * within `CLOUD_FLUSH_TIMEOUT_MS`; false otherwise. Never rejects.
  */
 export function flushCloudSave(): Promise<boolean> {

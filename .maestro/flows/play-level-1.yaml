@@ -1,0 +1,37 @@
+# The core loop: PLAY opens level 1, ten pours win it, COMPLETED! shows the stars and the coins,
+# CONTINUE opens level 2, and the progress survives a restart.
+appId: com.water.sort.game.puzzle
+name: Winning level 1 unlocks level 2
+tags:
+  - smoke
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- tapOn: 'Play level 1'
+- extendedWaitUntil:
+    visible: 'Level 1'
+    timeout: 15000
+- assertVisible: 'Difficulty: Easy'
+- runFlow: ../subflows/solve-level-1.yaml
+
+- extendedWaitUntil:
+    visible: 'COMPLETED!'
+    timeout: 15000
+- assertVisible: '3 of 3 stars'
+- assertVisible: 'You earned 10 coins'
+- tapOn: 'Continue to level 2'
+- extendedWaitUntil:
+    visible: 'Level 2'
+    timeout: 15000
+- assertVisible: 'Win streak: 1 win'
+- assertVisible: 'Coins: 230'
+
+# Home now offers level 2, also after a restart.
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: 'Play level 2'
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Play level 2'
+    timeout: 60000

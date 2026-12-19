@@ -231,9 +231,9 @@ describe('reports: reading and deleting', () => {
     await assertFails(visitor('anna').collection('reports').get());
   });
 
-  it('W17: a visitor lists the reports they sent, and the ones naming them', async () => {
+  it('W17: a visitor lists the reports they sent, but not the ones only naming them', async () => {
     await assertSucceeds(visitor('anna').collection('reports').where('uid', '==', 'anna').get());
-    await assertSucceeds(
+    await assertFails(
       visitor('anna', 'google.com').collection('reports').where('playerId', '==', 'anna').get(),
     );
   });
@@ -242,9 +242,31 @@ describe('reports: reading and deleting', () => {
     await assertFails(visitor('anna').collection('reports').where('uid', '==', 'bob').get());
   });
 
-  it('W19: the owner deletes their reports; others cannot', async () => {
-    await assertSucceeds(visitor('anna', 'google.com').doc('reports/aboutMe').delete());
+  it('W19: the sender deletes their reports; others cannot, even the player they name', async () => {
+    await assertSucceeds(visitor('anna').doc('reports/mine').delete());
+    await assertFails(visitor('anna', 'google.com').doc('reports/aboutMe').delete());
     await assertFails(visitor('anna').doc('reports/theirs').delete());
+  });
+
+  it("W27: a crafted #pid= link does not expose the victim's report or screenshot", async () => {
+    // Mallory sends the victim a link carrying her own uid; the victim's report names her.
+    await seed(
+      'reports/victims',
+      bug('victim', { playerId: 'mallory', hasScreenshot: true, createdAt: secondsAgo(5) }),
+    );
+    await seed(
+      'reportScreenshots/victims',
+      screenshot('victim', { playerId: 'mallory', createdAt: secondsAgo(5) }),
+    );
+    const mallory = visitor('mallory');
+    await assertFails(mallory.collection('reports').where('playerId', '==', 'mallory').get());
+    await assertFails(
+      mallory.collection('reportScreenshots').where('playerId', '==', 'mallory').get(),
+    );
+    await assertFails(mallory.doc('reports/victims').delete());
+    await assertSucceeds(
+      visitor('victim').collection('reportScreenshots').where('uid', '==', 'victim').get(),
+    );
   });
 
   it('W20: nobody can edit a report', async () => {
@@ -299,9 +321,15 @@ describe('rateLimits', () => {
     );
   });
 
-  it('W26: the owner deletes their stamp', async () => {
-    await seed('rateLimits/anna', { lastSubmitAt: secondsAgo(5) });
-    await assertSucceeds(visitor('anna').doc('rateLimits/anna').delete());
+  it('W26: the owner deletes their stamp once the minute is over; others cannot', async () => {
+    await seed('rateLimits/anna', { lastSubmitAt: secondsAgo(61) });
     await assertFails(visitor('bob').doc('rateLimits/anna').delete());
+    await assertSucceeds(visitor('anna').doc('rateLimits/anna').delete());
+  });
+
+  it('W28: deleting the stamp within the minute fails, so a resend cannot skip the wait', async () => {
+    await seed('rateLimits/anna', { lastSubmitAt: secondsAgo(5) });
+    await assertFails(visitor('anna').doc('rateLimits/anna').delete());
+    await assertFails(send(visitor('anna'), 'anna', [['reports/again', feedback('anna')]]));
   });
 });

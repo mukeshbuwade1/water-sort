@@ -1,0 +1,31 @@
+# DAILY REWARD opens by itself on a new player's first visit. CLAIM pays day 1 and the panel closes
+# by itself; after a restart the claimed reward stays paid and the panel stays shut.
+appId: com.water.sort.game.puzzle
+name: Daily reward pays day 1 once
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'DAILY REWARD'
+    timeout: 60000
+- assertVisible: "Day 1: 20 coins, today's reward"
+- assertVisible: 'Day 7 treasure chest: 150 coins'
+- tapOn: 'Claim Day 1: 20 coins'
+- extendedWaitUntil:
+    notVisible: 'DAILY REWARD'
+    timeout: 10000
+- assertVisible: 'Coins: 220'
+- assertVisible: 'Daily reward, come back tomorrow'
+
+# A restart keeps the coins, and the panel does not open again today.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Play level 1'
+    timeout: 60000
+- assertVisible: 'Coins: 220'
+- assertVisible: 'Daily reward, come back tomorrow'
+- assertNotVisible: 'DAILY REWARD'

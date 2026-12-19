@@ -28,6 +28,45 @@ export const ADMOB_SAMPLE_ANDROID_APP_ID = 'ca-app-pub-3940256099942544~33475117
 /** An AdMob app ID: `ca-app-pub-`, 16 digits, `~`, 10 digits. */
 const ADMOB_APP_ID_PATTERN = /^ca-app-pub-[0-9]{16}~[0-9]{10}$/;
 
+/**
+ * Permissions the game never uses. The prebuild template asks for drawing over other apps and for
+ * shared storage (READ/WRITE_EXTERNAL_STORAGE); the game does neither.
+ */
+const ALWAYS_BLOCKED_PERMISSIONS = [
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+];
+
+/**
+ * The Advertising ID permission, which the Mobile Ads SDK and Firebase Analytics both merge in. A
+ * build without ads blocks it, so Play's Advertising ID declaration can say the app doesn't use it
+ * (`firebase.json` also turns off Firebase Analytics' own Advertising ID collection).
+ */
+export const AD_ID_PERMISSION = 'com.google.android.gms.permission.AD_ID';
+
+/**
+ * Android's Privacy Sandbox ad permissions (the AdServices ad ID, attribution reporting and
+ * Topics), which the Mobile Ads SDK and Firebase Analytics also merge in. A build without ads blocks
+ * them too, so nothing in it can reach an advertising ID or ad measurement through AdServices.
+ */
+export const AD_SERVICES_PERMISSIONS = [
+  'android.permission.ACCESS_ADSERVICES_AD_ID',
+  'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+  'android.permission.ACCESS_ADSERVICES_TOPICS',
+];
+
+/** Path of the config plugin that keeps the game's data out of backups and device transfers. */
+export const NO_DEVICE_TRANSFER_PLUGIN = './plugins/with-no-device-transfer';
+
+/**
+ * Whether the build has ads: `EXPO_PUBLIC_ADS_ENABLED` is `true` (any case). The same rule as
+ * `areAdsEnabled` in `src/ads/env.ts`, which the app reads at run time.
+ */
+export function isAdsBuild(raw: string | undefined): boolean {
+  return raw?.trim().toLowerCase() === 'true';
+}
+
 const INVALID_ADMOB_APP_ID_WARNING =
   "EXPO_PUBLIC_ADMOB_ANDROID_APP_ID is not a valid AdMob app ID (ca-app-pub-<16 digits>~<10 digits>); using Google's sample app ID.";
 
@@ -44,16 +83,24 @@ export function resolveAdmobAndroidAppId(raw: string | undefined): string {
  * The whole app config. React Native Firebase is configured only when `google-services.json`
  * exists: its config plugin fails the prebuild without that file, so the development build builds
  * and runs before the file is supplied (with Firebase Analytics, Remote Config and Crashlytics off).
+ *
+ * The Mobile Ads package and its plugin stay in every build (the SDK needs an app ID in the manifest
+ * or it crashes at launch). `adsEnabled` only decides the Advertising ID permission. It is part of
+ * the native fingerprint, so an over-the-air update made with ads on never reaches a build without
+ * them.
  */
 export function createAppConfig({
   hasGoogleServicesFile,
   googleServicesFile = GOOGLE_SERVICES_FILE,
   admobAndroidAppId,
+  adsEnabled = false,
 }: {
   hasGoogleServicesFile: boolean;
   /** The file's path, when it is not `./google-services.json` (EAS builds). */
   googleServicesFile?: string;
   admobAndroidAppId: string;
+  /** `EXPO_PUBLIC_ADS_ENABLED` at build time; off by default. */
+  adsEnabled?: boolean;
 }): ExpoConfig {
   return {
     name: 'Water Sort: Liquid Color',
@@ -85,8 +132,14 @@ export function createAppConfig({
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
-      // The prebuild template asks for drawing over other apps; the game never does.
-      blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
+      // No Android backup: it would copy the Firebase refresh token, the save and the granted
+      // purchase tokens to Google Drive. On Android 12 and later this switch doesn't cover moving
+      // to a new phone, so NO_DEVICE_TRANSFER_PLUGIN (below) excludes the data from that too.
+      // Signed-in players get their save back from the cloud instead.
+      allowBackup: false,
+      blockedPermissions: adsEnabled
+        ? ALWAYS_BLOCKED_PERMISSIONS
+        : [...ALWAYS_BLOCKED_PERMISSIONS, AD_ID_PERMISSION, ...AD_SERVICES_PERMISSIONS],
       ...(hasGoogleServicesFile ? { googleServicesFile } : {}),
     },
     web: {
@@ -119,6 +172,7 @@ export function createAppConfig({
           },
         },
       ],
+      NO_DEVICE_TRANSFER_PLUGIN,
       // Crashlytics' plugin adds its Gradle plugin, which needs the app plugin's google-services setup.
       ...(hasGoogleServicesFile
         ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']
@@ -147,5 +201,6 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     ),
     googleServicesFile: easGoogleServicesFile,
     admobAndroidAppId: resolveAdmobAndroidAppId(rawAdmobAppId),
+    adsEnabled: isAdsBuild(process.env.EXPO_PUBLIC_ADS_ENABLED),
   });
 };

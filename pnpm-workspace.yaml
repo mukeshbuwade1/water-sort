@@ -10,3 +10,5 @@ overrides:
   websocket-driver@<0.8.3: ^0.8.3
   '@grpc/grpc-js@^1': ^1.13.6
   minimatch@^11: ^11.0.10
+  # react-native 0.88.2's CLI plugin wants exactly its own metro-config (an auto-installed peer).
+  '@react-native/metro-config': 0.88.2

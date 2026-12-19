@@ -47,7 +47,11 @@ export type AccountDeps = {
   flushCloudSave: () => Promise<boolean>;
   holdCloudSave: () => void;
   releaseCloudSave: (options?: CloudReleaseOptions) => void;
-  deleteCloudSaveDocument: (uid: string) => Promise<void>;
+  /**
+   * Deletes everything the account has in Firestore: its website reports, screenshots and
+   * rate-limit stamp, then its saved game (`users/{uid}`). Only the signed-in owner may.
+   */
+  deleteCloudData: (uid: string) => Promise<void>;
   resetPlayerData: () => boolean;
   logEvent: typeof logEvent;
   announce: (text: string) => void;

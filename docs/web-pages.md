@@ -34,13 +34,20 @@ Every page has the same menu and footer, so you can get from any page to any oth
 - Nothing is read from Firestore by the website except the visitor's own data during account deletion.
 - Before sending, a visitor is signed in anonymously in the background (or with Google if they chose
   to). Each send is one batch that also writes `rateLimits/{uid}`; the rules allow **one send per
-  minute per account**.
+  minute per account**. The stamp can only be deleted once its minute is over, so deleting it can't
+  skip the wait; an account deleted within a minute of a send leaves its stamp (only a time, under a
+  deleted ID).
 - Collections: `reports` (feedback and bug reports, field `type`), `reportScreenshots` (same ID as
   the report; the image is base64 WebP or JPEG, at most 700,000 characters), `deletionRequests`,
-  `rateLimits`.
+  `rateLimits`, and `deletedAccounts` (written by account deletion, see below).
 - A hidden "website" field catches simple bots: if it is filled in, the page pretends to send and sends nothing.
 - With Google sign-in, `playerId` is the verified account ID (`playerIdVerified: true`). Without it,
-  `playerId` is whatever the app put in the link (unverified).
+  `playerId` is whatever the app put in the link (unverified), so anyone can craft it. The rules
+  therefore let an account list and delete only the reports it **sent** (`uid`), never the ones that
+  merely name it as the player. Deleting an account (in the app or on the delete page) removes the
+  reports it sent, then writes `deletedAccounts/{uid}` (only `deletedAt`); reports another account
+  sent naming it are removed by hand from that list (below). The privacy policy promises this within
+  30 days.
 
 ## Linking from the app
 
@@ -141,14 +148,29 @@ under App Check → Apps → Manage debug tokens.
 
 - **Reports:** Firestore console → `reports`. A screenshot is in `reportScreenshots/<same id>`: copy
   `data`, then open `data:<mimeType>;base64,<data>` in a browser tab to see it.
-- **Guest deletion requests** (`deletionRequests`, promised within 30 days):
-  1. Delete the document `users/<playerId>` in Firestore.
-  2. Authentication → Users → search the UID `<playerId>` → delete the user.
-  3. Delete the request document (and any `reports` whose `playerId` is that ID).
-     Player IDs are long random strings, but anyone who has one can ask for it to be deleted; if in
-     doubt, reply to the email in the request first.
+- **Guest deletion requests** (`deletionRequests`, promised within 30 days). The request is not
+  proof that the sender owns the player ID (anyone who has the ID can send one), so check first:
+  1. Authentication → Users → search the UID `<playerId>`. Go on only if its provider is
+     **Anonymous**. If it is linked to Google, don't delete anything: reply that the owner can delete
+     it themselves on the delete page or in the app (Profile → Delete account) after signing in.
+  2. If the request has an email address, reply to it and wait for a confirmation before deleting.
+     Without one, go ahead: a player ID is a long random string that only shows up in the player's
+     own game and links.
+  3. Delete the document `users/<playerId>` in Firestore, then the Auth user.
+  4. Delete any `reports` and `reportScreenshots` whose `playerId` is that ID, then the request
+     document. Rate-limit stamps are kept under the website session's own ID, not the player ID:
+     delete `rateLimits/<uid>` for the request's `uid` (and each deleted report's `uid`) if it exists.
+- **Deleted accounts** (`deletedAccounts`, promised within 30 days of `deletedAt`). Each document ID
+  is a deleted account's player ID; the account already removed the reports it sent itself.
+  1. Authentication → Users → search the UID. If the user still exists, the deletion didn't finish:
+     delete only the `deletedAccounts` document.
+  2. Otherwise delete every `reports` document whose `playerId` is that ID, with its
+     `reportScreenshots/<same id>`, then the `deletedAccounts` document.
 - Nothing is deleted automatically yet; remove old reports and requests by hand to match the
-  privacy policy's retention periods.
+  privacy policy's retention periods. Always delete a report together with its
+  `reportScreenshots/<same id>`: the app's account deletion removes a report's screenshot in the
+  same batch, and the rules refuse to delete a screenshot that is already gone, so a report left
+  without its screenshot makes that player's in-app deletion fail.
 
 ## Limits (web/assets/js/config.js and firestore.rules)
 
