@@ -1,0 +1,4 @@
+# Maestro workspace config: `maestro test .maestro` runs every flow in flows/. Subflows in
+# subflows/ are steps the flows share; they never run on their own. See docs/e2e-tests.md.
+flows:
+  - 'flows/*'

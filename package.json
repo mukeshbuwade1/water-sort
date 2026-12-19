@@ -75,7 +75,9 @@
     "format:check": "prettier --check .",
     "test": "jest",
     "test:watch": "jest --watchAll",
-    "test:rules": "jest --config jest.rules.config.js --runInBand"
+    "test:rules": "jest --config jest.rules.config.js --runInBand",
+    "e2e:build": "EXPO_NO_DOTENV=1 expo run:android --variant release --no-bundler",
+    "e2e": "maestro test .maestro"
   },
   "jest": {
     "preset": "jest-expo",

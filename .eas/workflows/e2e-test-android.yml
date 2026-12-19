@@ -1,0 +1,20 @@
+# Builds an Android APK with the e2e-test profile (eas.json) and runs the Maestro flows on it.
+# It has no `on` trigger, so it runs only when started by hand, and never spends build credits on its
+# own: `npx eas-cli@latest workflow:run .eas/workflows/e2e-test-android.yml`. See docs/e2e-tests.md.
+name: e2e-test-android
+
+jobs:
+  build_android_for_e2e:
+    type: build
+    params:
+      platform: android
+      profile: e2e-test
+
+  maestro_test:
+    needs: [build_android_for_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_android_for_e2e.outputs.build_id }}
+      # The folder, so Maestro reads .maestro/config.yaml and runs every flow in flows/.
+      flow_path: '.maestro'
+      record_screen: true
