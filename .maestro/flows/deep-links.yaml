@@ -1,0 +1,23 @@
+# Links into a level (watersort://play/<level>): a locked or malformed level returns Home, and an
+# unlocked one opens its board.
+appId: com.water.sort.game.puzzle
+name: Level links open only unlocked levels
+---
+- runFlow: ../subflows/launch-fresh.yaml
+
+- openLink: 'watersort://play/5'
+- extendedWaitUntil:
+    visible: 'Play level 1'
+    timeout: 10000
+- assertNotVisible: 'Level 5'
+
+- openLink: 'watersort://play/not-a-level'
+- extendedWaitUntil:
+    visible: 'Play level 1'
+    timeout: 10000
+
+- openLink: 'watersort://play/1'
+- extendedWaitUntil:
+    visible: 'Level 1'
+    timeout: 10000
+- assertVisible: 'Bottle 5: empty'

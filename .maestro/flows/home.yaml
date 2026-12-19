@@ -1,0 +1,29 @@
+# A first-time player's Home: PLAY, full hearts, the starting coins, the top bar and the tabs. Also
+# opens the HEARTS panel from the hearts pill.
+appId: com.water.sort.game.puzzle
+name: Home shows a new player's game
+tags:
+  - smoke
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- assertVisible: 'Water Sort: Liquid Color'
+- assertVisible: 'Play level 1'
+- assertVisible: 'Hearts: 5 of 5, full'
+- assertVisible: 'Coins: 220'
+- assertVisible: 'Profile'
+- assertVisible: 'Settings'
+- assertVisible: 'Daily reward, come back tomorrow'
+- assertVisible: 'Chest in 10 levels'
+- assertVisible: 'Home'
+- assertVisible: 'Shop'
+
+# The hearts pill opens HEARTS, which says they are full.
+- tapOn: 'Hearts: 5 of 5, full'
+- extendedWaitUntil:
+    visible: 'All hearts are full'
+    timeout: 5000
+- tapOn: 'OK'
+- extendedWaitUntil:
+    notVisible: 'All hearts are full'
+    timeout: 5000
+- assertVisible: 'Play level 1'

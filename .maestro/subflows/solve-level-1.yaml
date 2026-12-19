@@ -1,0 +1,34 @@
+# Solves level 1 in 10 pours. Levels come from a fixed seed, so level 1 always starts as:
+#   Bottle 1: Yellow, Red, Red, Blue        (bottom to top)
+#   Bottle 2: Yellow, Yellow, Blue, Yellow
+#   Bottle 3: Blue, Red, Blue, Red
+#   Bottle 4: empty
+#   Bottle 5: empty
+# __tests__/e2e/solve-level-1-flow-test.js replays these taps against generateLevel(1), so a change
+# to the generator fails the unit tests before it breaks this flow.
+appId: com.water.sort.game.puzzle
+---
+- extendedWaitUntil:
+    visible: 'Bottle 5:.*'
+    timeout: 15000
+# Each pour is two taps: the bottle to pour from, then the bottle to pour into.
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 4:.*'
+- tapOn: 'Bottle 3:.*'
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 3:.*'
+- tapOn: 'Bottle 4:.*'
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 3:.*'
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 5:.*'
+- tapOn: 'Bottle 2:.*'
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 2:.*'
+- tapOn: 'Bottle 4:.*'
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 2:.*'
+- tapOn: 'Bottle 3:.*'
+- tapOn: 'Bottle 5:.*'
+- tapOn: 'Bottle 3:.*'
+- tapOn: 'Bottle 4:.*'

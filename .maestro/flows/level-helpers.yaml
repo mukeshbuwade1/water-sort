@@ -1,0 +1,55 @@
+# The helper bar on level 1: a free UNDO, RESET (cancelled, then confirmed) and ADD BOTTLE, which
+# costs coins and can be used once per attempt.
+appId: com.water.sort.game.puzzle
+name: Undo, reset and add bottle work on a level
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- tapOn: 'Play level 1'
+- extendedWaitUntil:
+    visible: 'Bottle 5: empty'
+    timeout: 15000
+- assertVisible: 'Undo, 3 free left'
+- assertVisible: 'Reset, free'
+- assertVisible: 'Add Bottle, 100 coins'
+
+# One pour, then UNDO puts it back and uses one of the free undos.
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 4:.*'
+- assertVisible: 'Bottle 1: Yellow, Red, Red, empty'
+- assertVisible: 'Bottle 4: Blue, empty, empty, empty'
+- tapOn: 'Undo, 3 free left'
+- assertVisible: 'Bottle 1: Yellow, Red, Red, Blue'
+- assertVisible: 'Bottle 4: empty'
+- assertVisible: 'Undo, 2 free left'
+
+# RESET asks first; CANCEL keeps the pour, RESET starts the level again.
+- tapOn: 'Bottle 1:.*'
+- tapOn: 'Bottle 4:.*'
+- tapOn: 'Reset, free'
+- extendedWaitUntil:
+    visible: 'Start this level again.*'
+    timeout: 5000
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    notVisible: 'Start this level again.*'
+    timeout: 5000
+- assertVisible: 'Bottle 4: Blue, empty, empty, empty'
+- tapOn: 'Reset, free'
+- extendedWaitUntil:
+    visible: 'Start this level again.*'
+    timeout: 5000
+- tapOn: 'Reset level'
+- extendedWaitUntil:
+    notVisible: 'Start this level again.*'
+    timeout: 5000
+- assertVisible: 'Bottle 1: Yellow, Red, Red, Blue'
+- assertVisible: 'Bottle 4: empty'
+
+# ADD BOTTLE spends 100 of the 220 coins for a sixth, empty bottle.
+- assertVisible: 'Coins: 220'
+- tapOn: 'Add Bottle, 100 coins'
+- extendedWaitUntil:
+    visible: 'Bottle 6: empty'
+    timeout: 5000
+- assertVisible: 'Coins: 120'
+- assertVisible: 'Add Bottle, used'

@@ -17,6 +17,12 @@
       "channel": "preview",
       "android": { "buildType": "apk" }
     },
+    "e2e-test": {
+      "withoutCredentials": true,
+      "distribution": "internal",
+      "env": { "EXPO_NO_DOTENV": "1" },
+      "android": { "buildType": "apk" }
+    },
     "production": {
       "environment": "production",
       "channel": "production",
