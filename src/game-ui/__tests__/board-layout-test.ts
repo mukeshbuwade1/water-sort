@@ -1,5 +1,13 @@
+import { Layout } from '@/constants/theme';
 import { computeBoardLayout } from '@/game-ui/board-layout';
-import { BOTTLE_ASPECT, BOTTLE_GAP_RATIO, LIFT_DISTANCE, ROW_GAP } from '@/game-ui/constants';
+import {
+  BOTTLE_ASPECT,
+  BOTTLE_GAP_RATIO,
+  LIFT_DISTANCE,
+  MIN_BOTTLE_ASPECT,
+  MIN_TOUCH_BOTTLE_WIDTH,
+  ROW_GAP,
+} from '@/game-ui/constants';
 
 const EPSILON = 1e-6;
 
@@ -22,17 +30,26 @@ const TABLE_B: [number, number[]][] = [
   [15, [5, 5, 5]],
 ];
 
-/** Table S: area, count and the expected bottle width. */
-const TABLE_S: { width: number; height: number; count: number; bottleWidth: number }[] = [
-  { width: 296, height: 428, count: 14, bottleWidth: 43 },
-  { width: 296, height: 2000, count: 14, bottleWidth: 45 },
-  { width: 528, height: 900, count: 14, bottleWidth: 72 },
-  { width: 296, height: 428, count: 5, bottleWidth: 45 },
-  { width: 296, height: 428, count: 6, bottleWidth: 45 },
-  { width: 358, height: 637, count: 14, bottleWidth: 55 },
-  { width: 296, height: 300, count: 14, bottleWidth: 27 },
-  { width: 1000, height: 300, count: 15, bottleWidth: 27 },
-  { width: 0, height: 500, count: 14, bottleWidth: 0 },
+/**
+ * Table S: area, count and the expected bottle size. Tall tubes are `BOTTLE_ASPECT` times their
+ * width; a shortened tube fills its row's height, (height - lift - row gaps) / rows.
+ */
+const TABLE_S: {
+  width: number;
+  height: number;
+  count: number;
+  bottleWidth: number;
+  bottleHeight: number;
+}[] = [
+  { width: 296, height: 428, count: 14, bottleWidth: 34, bottleHeight: 352 / 3 },
+  { width: 296, height: 2000, count: 14, bottleWidth: 45, bottleHeight: 45 * BOTTLE_ASPECT },
+  { width: 528, height: 900, count: 14, bottleWidth: 72, bottleHeight: 72 * BOTTLE_ASPECT },
+  { width: 296, height: 428, count: 5, bottleWidth: 45, bottleHeight: 45 * BOTTLE_ASPECT },
+  { width: 296, height: 428, count: 6, bottleWidth: 45, bottleHeight: 45 * BOTTLE_ASPECT },
+  { width: 358, height: 637, count: 14, bottleWidth: 50, bottleHeight: 50 * BOTTLE_ASPECT },
+  { width: 296, height: 300, count: 14, bottleWidth: 27, bottleHeight: 224 / 3 },
+  { width: 1000, height: 300, count: 15, bottleWidth: 27, bottleHeight: 224 / 3 },
+  { width: 0, height: 500, count: 14, bottleWidth: 0, bottleHeight: 0 },
 ];
 
 const AREAS = TABLE_S.map(({ width, height }) => ({ width, height }));
@@ -56,10 +73,10 @@ describe('computeBoardLayout rows (Table B)', () => {
 describe('computeBoardLayout sizing (Table S)', () => {
   it.each(TABLE_S)(
     '$width x $height with $count bottles is $bottleWidth wide',
-    ({ width, height, count, bottleWidth }) => {
+    ({ width, height, count, bottleWidth, bottleHeight }) => {
       const layout = computeBoardLayout(count, { width, height });
       expect(layout.bottleWidth).toBe(bottleWidth);
-      expect(layout.bottleHeight).toBe(bottleWidth * BOTTLE_ASPECT);
+      expect(layout.bottleHeight).toBeCloseTo(bottleHeight, 6);
       expect(layout.cellWidth).toBe(bottleWidth * (1 + BOTTLE_GAP_RATIO));
       expect(layout.slots).toHaveLength(bottleWidth === 0 ? 0 : count);
     },
@@ -70,6 +87,43 @@ describe('computeBoardLayout sizing (Table S)', () => {
     expect(layout.rows).toEqual([5, 5, 5]);
     expect(layout.bottleWidth).toBe(34);
     expect(layout.cellWidth).toBeGreaterThanOrEqual(44);
+  });
+
+  it('keeps the tall tube while its cells are at least a touch target wide', () => {
+    const layout = computeBoardLayout(15, { width: 343, height: 610 });
+    expect(layout.bottleWidth).toBe(48);
+    expect(layout.bottleHeight).toBeCloseTo(48 * BOTTLE_ASPECT, 6);
+  });
+
+  it('shortens the tube instead of letting a cell drop under a touch target', () => {
+    expect(MIN_TOUCH_BOTTLE_WIDTH * (1 + BOTTLE_GAP_RATIO)).toBeGreaterThanOrEqual(
+      Layout.minTouchTarget,
+    );
+    const layout = computeBoardLayout(15, { width: 343, height: 440 });
+    expect(layout.bottleWidth).toBe(MIN_TOUCH_BOTTLE_WIDTH);
+    expect(layout.cellWidth).toBeGreaterThanOrEqual(Layout.minTouchTarget);
+    expect(layout.bottleHeight / layout.bottleWidth).toBeLessThan(BOTTLE_ASPECT);
+  });
+
+  it('narrows the tube again only once it is at its shortest', () => {
+    const area = { width: 296, height: 300 };
+    const layout = computeBoardLayout(14, area);
+    const rowHeight = (area.height - LIFT_DISTANCE - 2 * ROW_GAP) / 3;
+    expect(layout.bottleWidth).toBeLessThan(MIN_TOUCH_BOTTLE_WIDTH);
+    expect(layout.bottleWidth).toBe(Math.floor(rowHeight / MIN_BOTTLE_ASPECT));
+  });
+
+  it('keeps every tube between its shortest and tallest aspect', () => {
+    for (const area of AREAS) {
+      for (const count of COUNTS) {
+        const { bottleWidth, bottleHeight } = computeBoardLayout(count, area);
+        if (bottleWidth === 0) {
+          continue;
+        }
+        expect(bottleHeight / bottleWidth).toBeLessThanOrEqual(BOTTLE_ASPECT + EPSILON);
+        expect(bottleHeight / bottleWidth).toBeGreaterThanOrEqual(MIN_BOTTLE_ASPECT - EPSILON);
+      }
+    }
   });
 
   it('gives zero sizes and no slots for empty or too-small areas', () => {

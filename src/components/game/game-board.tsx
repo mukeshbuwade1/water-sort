@@ -89,7 +89,7 @@ export function GameBoard({ session, reduceMotion, addBottleSlot }: GameBoardPro
   const { bottles, capacity, selected, status, activePour, lastEvent, attempt } = session;
   const isMeasured = size.width > 0 && size.height > 0;
   const layout = computeBoardLayout(bottles.length + (addBottleSlot ? 1 : 0), size);
-  const geometry = getBottleGeometry(layout.bottleWidth, capacity);
+  const geometry = getBottleGeometry(layout.bottleWidth, layout.bottleHeight, capacity);
   const pose =
     activePour !== null && layout.slots.length > 0
       ? getPourPose({ from: activePour.from, to: activePour.to, layout, boardWidth: size.width })

@@ -1,71 +1,101 @@
 import {
-  FLASK_HEIGHT,
-  FLASK_HIGHLIGHTS,
-  FLASK_OUTER_PATH,
-  FLASK_STOPPER,
-  FLASK_WIDTH,
   getBottleGeometry,
+  getTubeShape,
+  TUBE_STOPPER,
+  TUBE_WIDTH,
 } from '@/game-ui/bottle-geometry';
+import { BOTTLE_ASPECT, MIN_BOTTLE_ASPECT } from '@/game-ui/constants';
 
-describe('the flask', () => {
-  it('is 64 units wide and as tall as the bottle aspect', () => {
-    expect(FLASK_WIDTH).toBe(64);
-    expect(FLASK_HEIGHT).toBe(172.8);
+describe('getTubeShape', () => {
+  it('draws the tall tube on a 64-unit-wide box', () => {
+    const shape = getTubeShape(BOTTLE_ASPECT);
+    expect(TUBE_WIDTH).toBe(64);
+    expect(shape.height).toBe(236.8);
+    expect(shape.viewBox).toBe('0 0 64 236.8');
+    expect(shape.outerPath).toBe('M6.5 13V208.8A25.5 25.5 0 0 0 57.5 208.8V13');
+    expect(shape.wellBottom).toBe(232.8);
   });
 
-  it('has an outline path with round numbers only', () => {
-    expect(FLASK_OUTER_PATH).toBe(
-      'M23 7V26C23 33 5 37 5 53V144.3A27 27 0 0 0 59 144.3V53C59 37 41 33 41 26V7Z',
-    );
-    for (const path of Object.values(FLASK_HIGHLIGHTS)) {
-      expect(path).not.toMatch(/\d\.\d{3,}/);
+  it('draws the shortest tube with shorter sides and the same base', () => {
+    const shape = getTubeShape(MIN_BOTTLE_ASPECT);
+    expect(shape.height).toBe(172.8);
+    expect(shape.outerPath).toBe('M6.5 13V144.8A25.5 25.5 0 0 0 57.5 144.8V13');
+    expect(shape.wellBottom).toBe(168.8);
+  });
+
+  it('holds the aspect to the range the layout uses', () => {
+    expect(getTubeShape(9).height).toBe(getTubeShape(BOTTLE_ASPECT).height);
+    expect(getTubeShape(1).height).toBe(getTubeShape(MIN_BOTTLE_ASPECT).height);
+    expect(getTubeShape(Number.NaN).height).toBe(getTubeShape(BOTTLE_ASPECT).height);
+  });
+
+  it('has paths with round numbers only, whatever the aspect', () => {
+    for (const aspect of [2.7, 2.7651234, 3.1415926, 3.7]) {
+      const { outerPath, highlights } = getTubeShape(aspect);
+      for (const path of [outerPath, highlights.streak, highlights.line]) {
+        expect(path).not.toMatch(/\d\.\d{3,}/);
+      }
     }
   });
 });
 
 describe('getBottleGeometry', () => {
-  it('scales the flask for a 64pt bottle of capacity 4', () => {
-    const geometry = getBottleGeometry(64, 4);
+  it('scales the tall tube for a 64pt bottle of capacity 4', () => {
+    const geometry = getBottleGeometry(64, 236.8, 4);
     expect(geometry.width).toBe(64);
-    expect(geometry.height).toBeCloseTo(172.8);
+    expect(geometry.height).toBeCloseTo(236.8);
     expect(geometry.scale).toBe(1);
     expect(geometry.rim).toBe(3);
     expect(geometry.well).toEqual({
       left: 8,
-      top: 54,
+      top: 13,
       width: 48,
-      height: expect.closeTo(114.3, 5),
+      height: expect.closeTo(219.8, 5),
       bottomRadius: 24,
     });
-    expect(geometry.liquid.unitHeight).toBeCloseTo(25.075);
-    expect(geometry.band).toBe(3);
-    expect(geometry.cap).toEqual({ width: 34, height: 14, centerY: 3.5 });
+    expect(geometry.liquid.unitHeight).toBeCloseTo(50.45);
+    expect(geometry.surface).toBeCloseTo(11.52);
+    expect(geometry.cap).toEqual({ width: 66, height: 16, centerY: 5 });
   });
 
   it('scales every size with the width', () => {
-    const geometry = getBottleGeometry(32, 4);
+    const geometry = getBottleGeometry(32, 118.4, 4);
     expect(geometry.scale).toBe(0.5);
-    expect(geometry.height).toBeCloseTo(86.4);
+    expect(geometry.height).toBeCloseTo(118.4);
     expect(geometry.rim).toBe(1.5);
     expect(geometry.well.width).toBe(24);
-    expect(geometry.liquid.unitHeight).toBeCloseTo(12.5375);
-    expect(geometry.cap.width).toBe(FLASK_STOPPER.width / 2);
+    expect(geometry.liquid.unitHeight).toBeCloseTo(25.225);
+    expect(geometry.surface).toBeCloseTo(5.76);
+    expect(geometry.cap.width).toBe(TUBE_STOPPER.width / 2);
   });
 
-  it('keeps the band at least 1pt', () => {
-    expect(getBottleGeometry(16, 4).band).toBe(1);
+  it('gives a shorter tube a shorter well and shorter units, at the same width', () => {
+    const geometry = getBottleGeometry(64, 172.8, 4);
+    expect(geometry.height).toBeCloseTo(172.8);
+    expect(geometry.well.width).toBe(48);
+    expect(geometry.well.height).toBeCloseTo(155.8);
+    expect(geometry.liquid.unitHeight).toBeCloseTo(34.45);
   });
 
-  it('fits a full bottle inside the well, below the shoulders', () => {
-    for (const width of [27, 43, 55, 80]) {
-      const { well, liquid } = getBottleGeometry(width, 4);
-      expect(4 * liquid.unitHeight).toBeLessThan(well.height);
+  it('draws the tall tube, with no NaN, before the board is measured', () => {
+    const geometry = getBottleGeometry(0, 0, 4);
+    expect(geometry.shape.height).toBe(236.8);
+    expect(geometry.height).toBe(0);
+    expect(geometry.liquid.unitHeight).toBe(0);
+  });
+
+  it('fits a full bottle and its surface oval inside the well', () => {
+    for (const aspect of [MIN_BOTTLE_ASPECT, 3.2, BOTTLE_ASPECT]) {
+      for (const width of [27, 43, 55, 80]) {
+        const { well, liquid, surface } = getBottleGeometry(width, width * aspect, 4);
+        expect(4 * liquid.unitHeight + surface / 2).toBeLessThan(well.height);
+      }
     }
   });
 
   it('keeps a full bottle the same height whatever the capacity', () => {
-    const four = getBottleGeometry(50, 4).liquid.unitHeight * 4;
-    const five = getBottleGeometry(50, 5).liquid.unitHeight * 5;
+    const four = getBottleGeometry(50, 185, 4).liquid.unitHeight * 4;
+    const five = getBottleGeometry(50, 185, 5).liquid.unitHeight * 5;
     expect(five).toBeCloseTo(four);
   });
 });

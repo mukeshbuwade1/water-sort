@@ -4,6 +4,8 @@ import {
   LIFT_DISTANCE,
   MAX_BOTTLE_WIDTH,
   MAX_BOTTLES_PER_ROW,
+  MIN_BOTTLE_ASPECT,
+  MIN_TOUCH_BOTTLE_WIDTH,
   ROW_GAP,
 } from '@/game-ui/constants';
 
@@ -48,18 +50,41 @@ export function computeRows(count: number): number[] {
   return rows;
 }
 
-/** The bottle width for `rowCount` rows in the area, before flooring. */
-function rawBottleWidth(rowCount: number, width: number, height: number): number {
-  const byWidth = width / (MAX_BOTTLES_PER_ROW * (1 + BOTTLE_GAP_RATIO));
-  const byHeight = (height - LIFT_DISTANCE - (rowCount - 1) * ROW_GAP) / (rowCount * BOTTLE_ASPECT);
-  return Math.min(byWidth, byHeight, MAX_BOTTLE_WIDTH);
+/**
+ * The bottle size for `rowCount` rows in the area. The bottle is as wide as a full row allows, as
+ * a tall tube (`BOTTLE_ASPECT`) when the rows are tall enough. When they are not, the tall tube
+ * gets narrower, but only down to `MIN_TOUCH_BOTTLE_WIDTH`; from there the tube gets shorter
+ * instead, so every cell stays a touch target wide. Only once it reaches `MIN_BOTTLE_ASPECT` does
+ * it get narrower again. The width is floored to whole points; the height fills what is left.
+ */
+function bottleSize(
+  rowCount: number,
+  width: number,
+  height: number,
+): { bottleWidth: number; bottleHeight: number } {
+  const fitWidth = Math.min(
+    width / (MAX_BOTTLES_PER_ROW * (1 + BOTTLE_GAP_RATIO)),
+    MAX_BOTTLE_WIDTH,
+  );
+  const rowHeight = (height - LIFT_DISTANCE - (rowCount - 1) * ROW_GAP) / rowCount;
+  const tallWidth = Math.min(fitWidth, rowHeight / BOTTLE_ASPECT);
+  const wanted = Math.max(tallWidth, Math.min(fitWidth, MIN_TOUCH_BOTTLE_WIDTH));
+  const bottleWidth = Math.floor(Math.min(wanted, rowHeight / MIN_BOTTLE_ASPECT));
+  if (!(bottleWidth >= 1)) {
+    return { bottleWidth: 0, bottleHeight: 0 };
+  }
+  return {
+    bottleWidth,
+    bottleHeight: bottleWidth * Math.min(BOTTLE_ASPECT, rowHeight / bottleWidth),
+  };
 }
 
 /**
  * Lays out `count` bottles in centred rows inside `area`. The bottle width always assumes a full
  * row of `MAX_BOTTLES_PER_ROW`, so every level on a device shows the same bottle size unless the
- * height limits it. `LIFT_DISTANCE` is reserved above the top row so a lifted bottle stays inside
- * the board. An empty or too-small area gives zero sizes and no slots.
+ * height limits it; then the tube narrows or shortens as `bottleSize` says. `LIFT_DISTANCE` is
+ * reserved above the top row so a lifted bottle stays inside the board. An empty or too-small area
+ * gives zero sizes and no slots.
  */
 export function computeBoardLayout(
   count: number,
@@ -71,11 +96,10 @@ export function computeBoardLayout(
   if (rows.length === 0 || !(width > 0) || !(height > 0)) {
     return empty;
   }
-  const bottleWidth = Math.floor(rawBottleWidth(rows.length, width, height));
-  if (!(bottleWidth >= 1)) {
+  const { bottleWidth, bottleHeight } = bottleSize(rows.length, width, height);
+  if (bottleWidth === 0) {
     return empty;
   }
-  const bottleHeight = bottleWidth * BOTTLE_ASPECT;
   const cellWidth = bottleWidth * (1 + BOTTLE_GAP_RATIO);
   const blockHeight = rows.length * bottleHeight + (rows.length - 1) * ROW_GAP;
   const firstY = LIFT_DISTANCE + (height - LIFT_DISTANCE - blockHeight) / 2;

@@ -76,15 +76,16 @@ export const GlassColors = {
   /** The thin reflection line on the right. */
   highlightFaint: 'rgba(255, 255, 255, 0.28)',
   /**
-   * The gloss across the flask: light on the left, clear in the middle, shaded on the right. These
+   * The gloss across the tube: light on the left, clear in the middle, shaded on the right. These
    * are opaque, with the strength set as stop opacity, because react-native-svg on Android ignores
    * the alpha of an `rgba()` stop colour.
    */
   glossLight: '#FFFFFF',
   glossShade: '#12062E',
-  /** The lip's gradient, top to bottom. */
-  lipTop: '#FFFFFF',
-  lipBottom: '#D9CCFF',
+  /** The ring lip's gradient, top to bottom, and the dark opening across its middle. */
+  lipTop: '#C9F5F6',
+  lipBottom: '#5DBDC7',
+  lipOpening: '#2C7F8A',
   /** The glow around a selected bottle. */
   selectedGlow: 'rgba(255, 226, 122, 0.45)',
   /** The gold stopper of a completed bottle: its gradient, top to bottom, and its edge. */
@@ -246,13 +247,9 @@ export const LiquidColors = [
   { name: 'Purple', color: '#C29BFF' },
 ] as const;
 
-/**
- * Lighter shades of each liquid colour, by `ColourId`: `band` for the light band along the top of
- * each colour in a bottle, `surface` for the top of the liquid.
- */
+/** A lighter shade of each liquid colour, by `ColourId`, for the oval on the liquid's surface. */
 export const LiquidShades = LiquidColors.map(({ color }) => ({
-  band: lightenHex(color, 0.38),
-  surface: lightenHex(color, 0.45),
+  surface: lightenHex(color, 0.3),
 }));
 
 export const Spacing = {

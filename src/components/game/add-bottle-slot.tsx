@@ -2,15 +2,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
+import { TubeLip } from '@/components/game/tube-lip';
 import { GameIcon } from '@/components/ui/game-icon';
 import { GameText } from '@/components/ui/game-text';
 import { GameColors, GlassColors, Opacity, Typography } from '@/constants/theme';
-import {
-  type BottleGeometry,
-  FLASK_HEIGHT,
-  FLASK_OUTER_PATH,
-  FLASK_WIDTH,
-} from '@/game-ui/bottle-geometry';
+import { type BottleGeometry } from '@/game-ui/bottle-geometry';
 import { usePressScale } from '@/hooks/use-press-scale';
 
 type AddBottleSlotProps = {
@@ -23,18 +19,18 @@ type AddBottleSlotProps = {
 };
 
 const ICON_RATIO = 0.5;
-/** The caption is at most a quarter of the cell wide per point of type, so "BOTTLE" fits the cell. */
+/** The caption is at most a quarter of the cell wide per point of type, so "ADD" fits the tube. */
 const CELL_WIDTHS_PER_POINT = 4;
 const LINE_HEIGHT_RATIO = 1.3;
-const OUTLINE_VIEW_BOX = `0 0 ${FLASK_WIDTH} ${FLASK_HEIGHT}`;
-/** The dashed outline's width and dash pattern, in flask units. */
+/** The dashed outline's width and dash pattern, in tube units. */
 const OUTLINE_UNITS = 3;
 const OUTLINE_DASH = '7 6';
 
 /**
- * The dashed "+ ADD BOTTLE" cell after the last bottle. It is laid out like a bottle cell, so the
- * bottle bought here takes its place without moving any other. The full cell is the button; the
- * outline, icon and caption are decorative, and the caption may run into the cell's gaps.
+ * The dashed "+ ADD" cell after the last bottle: a dashed tube under the same outline lip as an
+ * unfinished bottle. It is laid out like a bottle cell, so the bottle bought here takes its place
+ * without moving any other. The full cell is the button and says "Add Bottle" to screen readers;
+ * the outline, icon and caption are decorative.
  */
 export function AddBottleSlot({
   frame,
@@ -74,15 +70,16 @@ export function AddBottleSlot({
           aria-hidden
           style={[styles.box, boxStyle, disabled ? styles.disabled : null, animatedStyle]}>
           <View style={[styles.outline, outlineStyle]}>
-            <Svg width={geometry.width} height={geometry.height} viewBox={OUTLINE_VIEW_BOX}>
+            <Svg width={geometry.width} height={geometry.height} viewBox={geometry.shape.viewBox}>
               <Path
-                d={FLASK_OUTER_PATH}
+                d={geometry.shape.outerPath}
                 fill={GlassColors.glass}
                 stroke={GlassColors.rim}
                 strokeWidth={OUTLINE_UNITS}
                 strokeDasharray={OUTLINE_DASH}
                 strokeLinejoin="round"
               />
+              <TubeLip />
             </Svg>
           </View>
           <GameIcon
@@ -92,9 +89,6 @@ export function AddBottleSlot({
           />
           <GameText variant="label" numberOfLines={1} style={[styles.caption, captionStyle]}>
             ADD
-          </GameText>
-          <GameText variant="label" numberOfLines={1} style={[styles.caption, captionStyle]}>
-            BOTTLE
           </GameText>
         </Animated.View>
       </Pressable>

@@ -4,12 +4,12 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import Svg, { Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { GlassColors, GlossColors } from '@/constants/theme';
-import { type BottleGeometry, FLASK_STOPPER } from '@/game-ui/bottle-geometry';
+import { type BottleGeometry, TUBE_STOPPER } from '@/game-ui/bottle-geometry';
 import { useSvgId } from '@/hooks/use-svg-id';
 
 const CAP_FROM_SCALE = 0.4;
 const CAP_SPRING = { dampingRatio: 0.5 } as const;
-const { x, width, height, radius, edge } = FLASK_STOPPER;
+const { x, width, height, radius, edge } = TUBE_STOPPER;
 const VIEW_BOX = `0 0 ${width} ${height + edge}`;
 const SPARK = { cx: 10, cy: 3.5, rx: 6, ry: 2 } as const;
 
@@ -31,7 +31,7 @@ export function BottleCap({ geometry }: { geometry: BottleGeometry }) {
   const unit = geometry.scale;
   const frame = {
     left: x * unit,
-    top: FLASK_STOPPER.y * unit,
+    top: TUBE_STOPPER.y * unit,
     width: width * unit,
     height: (height + edge) * unit,
   };
