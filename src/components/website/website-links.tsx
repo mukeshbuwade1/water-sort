@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AccountNote } from '@/components/account/account-note';
 import { GameText } from '@/components/ui/game-text';
 import { Layout, Spacing } from '@/constants/theme';
-import { type LinkScreen, openWebsitePage, type WebsitePage } from '@/website';
+import { useOpenWebsite, WEBSITE_FAILED_TEXT } from '@/hooks/use-open-website';
+import { type LinkScreen, type WebsitePage } from '@/website';
 
 type WebsiteLink = { page: WebsitePage; label: string };
 
@@ -16,9 +16,6 @@ const LINKS: readonly WebsiteLink[] = [
 ];
 
 const DELETE_DATA_LINK: WebsiteLink = { page: 'delete-account', label: 'Delete my data' };
-
-/** Shown when the browser could not open the page. */
-export const WEBSITE_FAILED_TEXT = "Couldn't open the page. Try again later.";
 
 type WebsiteLinksProps = {
   screen: LinkScreen;
@@ -32,19 +29,8 @@ type WebsiteLinksProps = {
  * request. They wrap onto more lines on narrow screens, and each has a 44-point touch target.
  */
 export function WebsiteLinks({ screen, showDeleteData = false }: WebsiteLinksProps) {
-  const [hasFailed, setHasFailed] = useState(false);
+  const { open, hasFailed } = useOpenWebsite(screen);
   const links = showDeleteData ? [...LINKS, DELETE_DATA_LINK] : LINKS;
-
-  function open(page: WebsitePage) {
-    setHasFailed(false);
-    // openWebsitePage never rejects; the catch only satisfies the promise rules.
-    openWebsitePage(page, screen)
-      .then((isOpened) => {
-        setHasFailed(!isOpened);
-        return undefined;
-      })
-      .catch(() => undefined);
-  }
 
   return (
     <View style={styles.block}>

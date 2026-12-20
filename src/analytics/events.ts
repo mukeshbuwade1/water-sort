@@ -114,7 +114,7 @@ export type AnalyticsEventArgs<N extends AnalyticsEventName> = AnalyticsEvents[N
   ? []
   : [params: AnalyticsEvents[N]];
 
-export type AnalyticsScreen = 'home' | 'shop' | 'leaderboard' | 'game';
+export type AnalyticsScreen = 'home' | 'shop' | 'me' | 'settings' | 'leaderboard' | 'game';
 
 const FAIL_REASON_PARAMS = { gaveUp: 'gave_up', timeout: 'timeout' } as const satisfies Record<
   FailReason,

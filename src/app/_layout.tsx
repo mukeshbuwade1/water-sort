@@ -1,5 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
+import {
+  Rubik_400Regular,
+  Rubik_500Medium,
+  Rubik_600SemiBold,
+  Rubik_700Bold,
+} from '@expo-google-fonts/rubik';
 import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +19,7 @@ import { startCloudSave } from '@/cloud-save';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
+import { KitProviders } from '@/kit/kit-providers';
 import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
@@ -45,7 +52,14 @@ const SCREEN_OPTIONS = { headerShown: false };
 export default function RootLayout() {
   // Mounted here, once, so the music keeps playing across every screen; the splash never waits on it.
   useGameAudio();
-  const [loaded, error] = useFonts({ LilitaOne_400Regular, ...MaterialCommunityIcons.font });
+  const [loaded, error] = useFonts({
+    LilitaOne_400Regular,
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+    ...MaterialCommunityIcons.font,
+  });
   const isPlayerReady = useIsPlayerReady();
   // The splash stays up until the fonts have settled and the stored player document has loaded.
   const isReady = (loaded || error !== null) && isPlayerReady;
@@ -85,9 +99,11 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={NAVIGATION_THEME}>
-      <StatusBar style="light" />
-      <Stack screenOptions={SCREEN_OPTIONS} />
-    </ThemeProvider>
+    <KitProviders>
+      <ThemeProvider value={NAVIGATION_THEME}>
+        <StatusBar style="light" />
+        <Stack screenOptions={SCREEN_OPTIONS} />
+      </ThemeProvider>
+    </KitProviders>
   );
 }

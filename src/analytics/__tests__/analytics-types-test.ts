@@ -18,7 +18,7 @@ function typeChecks() {
   // @ts-expect-error out_of_hearts takes no parameters
   logEvent('out_of_hearts', {});
   // @ts-expect-error unknown screen
-  logScreenView('settings');
+  logScreenView('profile');
   // @ts-expect-error unknown ad format
   logEvent('ad_shown', { format: 'native', placement: 'game_banner' });
   // @ts-expect-error amount must be a number, not a string

@@ -16,6 +16,7 @@ tags:
 - assertVisible: 'Chest in 10 levels'
 - assertVisible: 'Home'
 - assertVisible: 'Shop'
+- assertVisible: 'Me'
 
 # The hearts pill opens HEARTS, which says they are full.
 - tapOn: 'Hearts: 5 of 5, full'

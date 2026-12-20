@@ -1,0 +1,62 @@
+# Shared game kit
+
+Water Sort is moving onto the house style shared by all the games. The kit lives in its own private
+repository, [mukeshbuwade1/game-kit](https://github.com/mukeshbuwade1/game-kit), and is installed from
+GitHub Packages as `@mukeshbuwade1/game-ui`.
+
+## Installing it
+
+The packages are private, so every install needs a GitHub token that can read packages. pnpm 12
+reads registry tokens only from the user-level `~/.npmrc`, never from the project's `.npmrc`, so the
+repository holds the registry address and each machine holds the token.
+
+**On your Mac**, once:
+
+1. Create a classic token on GitHub with only the `read:packages` scope, and export it as
+   `GITHUB_TOKEN` in your shell profile.
+2. Add this line to `~/.npmrc`. It names the variable, so the token itself never lands in a file:
+
+   ```ini
+   //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+   ```
+
+**EAS builds**: add the same token as an EAS environment variable named `GITHUB_TOKEN`, with secret
+visibility, for every environment that builds. The `eas-build-pre-install` script in `package.json`
+writes the `~/.npmrc` line on the build server before EAS installs dependencies.
+
+**Pull request checks**: the workflow logs in with its own `GITHUB_TOKEN`. On GitHub, open each kit
+package's settings (Packages → the package → Package settings → Manage Actions access) and add this
+repository with **Read** access. Pull requests from forks still can't install the kit.
+
+pnpm waits a day before installing a version that was just published. `pnpm-workspace.yaml` exempts
+`@mukeshbuwade1/*`, so a new kit release installs at once.
+
+## Updating it
+
+```bash
+npx expo install @mukeshbuwade1/game-ui@^0.2.0
+```
+
+The kit is below 1.0, so `^0.1.0` takes patch releases only: each minor release is a deliberate
+upgrade. Read the kit's changelog first.
+
+## What uses it so far
+
+- The root layout mounts the kit's theme in Water Sort's colour, and its button sounds and haptics,
+  which follow the player's Sound and Vibration settings. Water Sort keeps its own music, which
+  pauses for ads, and its own board sounds and haptics.
+- Rubik, the house font, loads with the game's fonts.
+- The tab bar is the kit's, with Home, Shop and Me.
+- **Me** (`src/app/(tabs)/me.tsx`) replaces the Profile panel: the player card with name editing,
+  the stats, and the account (sign-in card, Rate us, Sign out, Delete account, or Delete my data
+  for a guest). Home's profile button opens it.
+- **Settings** (`src/app/settings.tsx`) replaces the Settings panel on Home and Me: Sound, Music
+  and Vibration, the account rows, help links, privacy options and the policy links. The game
+  screen keeps its Settings panel, with Home and Replay, until the game screen moves.
+- `src/kit/` holds Water Sort's own pieces in the house style, and `useKitStatusBar`, which sets
+  the status bar for the kit's light or dark theme while a kit screen has focus.
+
+Home, the game screen, the Shop and the popups still use Water Sort's own components; they move
+over one by one. Once they all have, remove the candy components, Lilita One, the
+MaterialCommunityIcons font and `react-native/no-unused-styles`'s file list in
+`eslint.config.js`.

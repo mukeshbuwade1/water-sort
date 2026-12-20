@@ -5,15 +5,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { ADS_ENABLED } from '@/ads';
 import { useScreenView } from '@/analytics';
-import { AccountConfirmPanel } from '@/components/account/account-confirm-panel';
 import { DailyRewardPanel } from '@/components/daily-reward/daily-reward-panel';
 import { type HeartsMode, HeartsPanel } from '@/components/hearts/hearts-panel';
 import { HomeOfferRow } from '@/components/home/home-offer-row';
 import { HomeTopBar } from '@/components/home/home-top-bar';
 import { NextChestHint } from '@/components/home/next-chest-hint';
 import { PlayCta } from '@/components/home/play-cta';
-import { ProfilePanel } from '@/components/profile/profile-panel';
-import { SettingsPanel } from '@/components/settings/settings-panel';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Spacing } from '@/constants/theme';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
@@ -31,8 +28,8 @@ const HOME_LOGO = require('@/assets/images/home-logo.png');
 
 const LOGO_MAX_WIDTH = 440;
 
-/** Home's panels; at most one is open. SIGN OUT and DELETE ACCOUNT open from Profile. */
-type HomePanel = 'settings' | 'hearts' | 'profile' | 'signOut' | 'deleteAccount' | 'daily';
+/** Home's panels; at most one is open. Profile and Settings are screens of their own. */
+type HomePanel = 'hearts' | 'daily';
 
 /**
  * The open panel, and the hearts panel's mode. They share one value so the out-of-hearts request
@@ -132,10 +129,10 @@ export default function HomeScreen() {
     <ScreenBackground>
       <View style={[styles.column, columnPadding]}>
         <HomeTopBar
-          onProfile={() => openPanel('profile')}
+          onProfile={() => router.navigate('/me')}
           onShop={() => router.navigate('/shop')}
           onHearts={openHearts}
-          onSettings={() => openPanel('settings')}
+          onSettings={() => router.navigate('/settings')}
         />
 
         <HomeOfferRow
@@ -163,25 +160,6 @@ export default function HomeScreen() {
         <NextChestHint maxWidth={PLAY_MAX_WIDTH} />
       </View>
 
-      <ProfilePanel
-        visible={panels.open === 'profile'}
-        onClose={closePanel}
-        onSignOut={() => openPanel('signOut')}
-        onDeleteAccount={() => openPanel('deleteAccount')}
-      />
-      <AccountConfirmPanel
-        visible={panels.open === 'signOut'}
-        mode="signOut"
-        onCancel={() => openPanel('profile')}
-        onDone={closePanel}
-      />
-      <AccountConfirmPanel
-        visible={panels.open === 'deleteAccount'}
-        mode="delete"
-        onCancel={() => openPanel('profile')}
-        onDone={closePanel}
-      />
-      <SettingsPanel visible={panels.open === 'settings'} onClose={closePanel} />
       <DailyRewardPanel visible={panels.open === 'daily'} onClose={closePanel} />
       <HeartsPanel
         visible={panels.open === 'hearts'}

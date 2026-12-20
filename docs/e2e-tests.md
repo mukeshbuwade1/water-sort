@@ -12,12 +12,12 @@ player (level 1, 5 hearts, 200 coins) and doesn't depend on the other flows. Eve
 
 | Flow                 | Checks                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `home.yaml`          | Home for a new player: PLAY, hearts, coins, top bar, tabs; the HEARTS panel                                           |
+| `home.yaml`          | Home for a new player: PLAY, hearts, coins, top bar, the Home, Shop and Me tabs; the HEARTS panel                     |
 | `daily-reward.yaml`  | DAILY REWARD opens by itself, CLAIM pays day 1, and after a restart the coins stay and the panel stays shut           |
 | `play-level-1.yaml`  | Ten pours win level 1, COMPLETED! shows 3 stars and 10 coins, CONTINUE opens level 2, and progress survives a restart |
 | `level-helpers.yaml` | UNDO puts a pour back, RESET asks first (cancel, then confirm), ADD BOTTLE costs 100 coins once per attempt           |
-| `settings.yaml`      | Sound, Music and Vibration switch off and stay off after a restart; the website links are listed                      |
-| `profile.yaml`       | A new player's stats, a name that's too short, a saved new name that survives a restart                               |
+| `settings.yaml`      | The Settings screen: Sound, Music and Vibration switch off and stay off after a restart; the website links are listed |
+| `profile.yaml`       | Me: a new player's stats, a name that's too short, a saved new name that survives a restart                           |
 | `shop.yaml`          | The Shop tab's balance, four coin packs and RESTORE PURCHASES; no NO ADS card in a build without ads                  |
 | `deep-links.yaml`    | `watersort://play/<level>` returns Home for a locked or malformed level and opens an unlocked one                     |
 
@@ -99,16 +99,16 @@ to the project on expo.dev.
 - Find elements by what a screen reader hears: the `accessibilityLabel`s in `src/` ("Play level 1",
   "Bottle 3: Blue, Red, Blue, Red", "Undo, 2 free left"). They are already unit-tested strings, so the
   flows need no test IDs. `maestro hierarchy` prints what is on screen now.
-- Maestro matches text without regard to case, and against the whole label. A panel title such as
-  SETTINGS also matches the Settings button, so wait for text only the panel shows ("Privacy
+- Maestro matches text without regard to case, and against the whole label. A screen title such as
+  Settings also matches the Settings button, so wait for text only the screen shows ("Privacy
   policy", "Edit name").
 - Start each flow with `runFlow: ../subflows/launch-fresh.yaml`, which clears the data and claims
   day 1 of DAILY REWARD. The panel opens by itself shortly after Home first shows each day, and while
   it is open Maestro can't see Home behind it; once claimed it stays shut, also after a restart.
 - Don't tap text fields. The name field focuses itself; tapping it can make Gboard open its one-time
   "Try out your stylus" tour over the app (`edit-name.yaml` closes it if it shows).
-- Don't tap anything that leaves the app or spends money: the website links, RATE US, SIGN IN WITH
-  GOOGLE, coin packs, RESTORE PURCHASES.
+- Don't tap anything that leaves the app or spends money: the website links, Rate us, Sign in with
+  Google, Delete my data, coin packs, RESTORE PURCHASES.
 
 Not covered yet: purchases, ads, Google sign-in and cloud save (they need store, AdMob or Firebase test
 setups), and losing a level (level 1 can't get stuck, and the early levels have no timer).

@@ -12,3 +12,8 @@ overrides:
   minimatch@^11: ^11.0.10
   # react-native 0.88.2's CLI plugin wants exactly its own metro-config (an auto-installed peer).
   '@react-native/metro-config': 0.88.2
+
+# pnpm waits a day before installing a newly published version. The game kit is our own, so its
+# releases install at once.
+minimumReleaseAgeExclude:
+  - '@mukeshbuwade1/*'
