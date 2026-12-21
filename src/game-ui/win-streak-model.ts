@@ -149,7 +149,7 @@ export function streakCounterLabel(winStreak: number): string {
 
 /** COMPLETED!'s streak line: `WIN STREAK x5! +50`. */
 export function streakBonusText(bonus: StreakBonus): string {
-  return `WIN STREAK x${groupThousands(bonus.winStreak)}! +${groupThousands(bonus.coins)}`;
+  return `Win streak x${groupThousands(bonus.winStreak)}! +${groupThousands(bonus.coins)}`;
 }
 
 /** The streak line's label: `Win streak 5: 50 bonus coins`. */

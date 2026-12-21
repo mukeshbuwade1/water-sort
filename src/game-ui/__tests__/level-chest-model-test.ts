@@ -37,7 +37,7 @@ describe('the COMPLETED! chest strings (Table L)', () => {
   });
 
   it('shows FULL HEARTS for a big chest only', () => {
-    expect(levelChestHeartsText(bigChest(200))).toBe('FULL HEARTS');
+    expect(levelChestHeartsText(bigChest(200))).toBe('Full hearts');
     expect(levelChestHeartsText(levelChest(50))).toBeNull();
   });
 });

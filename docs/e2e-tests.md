@@ -10,16 +10,16 @@ Each flow in [`.maestro/flows/`](../.maestro/flows) starts from cleared app data
 player (level 1, 5 hearts, 200 coins) and doesn't depend on the other flows. Every flow but
 `daily-reward.yaml` begins by claiming day 1 of the daily reward, so it plays with 220 coins.
 
-| Flow                 | Checks                                                                                                                |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `home.yaml`          | Home for a new player: Play, hearts, coins, top bar, the cards, the Home, Shop and Me tabs; the Hearts popup          |
-| `daily-reward.yaml`  | The daily reward opens by itself, Claim pays day 1, and after a restart the coins stay and the popup stays shut       |
-| `play-level-1.yaml`  | Ten pours win level 1, COMPLETED! shows 3 stars and 10 coins, CONTINUE opens level 2, and progress survives a restart |
-| `level-helpers.yaml` | UNDO puts a pour back, RESET asks first (cancel, then confirm), ADD BOTTLE costs 100 coins once per attempt           |
-| `settings.yaml`      | The Settings screen: Sound, Music and Vibration switch off and stay off after a restart; the website links are listed |
-| `profile.yaml`       | Me: a new player's stats, a name that's too short, a saved new name that survives a restart                           |
-| `shop.yaml`          | The Shop tab's balance, four coin packs and RESTORE PURCHASES; no NO ADS card in a build without ads                  |
-| `deep-links.yaml`    | `watersort://play/<level>` returns Home for a locked or malformed level and opens an unlocked one                     |
+| Flow                 | Checks                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `home.yaml`          | Home for a new player: Play, hearts, coins, top bar, the cards, the Home, Shop and Me tabs; the Hearts popup                         |
+| `daily-reward.yaml`  | The daily reward opens by itself, Claim pays day 1, and after a restart the coins stay and the popup stays shut                      |
+| `play-level-1.yaml`  | Ten pours win level 1, the win popup shows 3 stars, 10 moves and 10 coins, Next level opens level 2, and progress survives a restart |
+| `level-helpers.yaml` | UNDO puts a pour back, RESET asks first (cancel, then confirm), ADD BOTTLE costs 100 coins once per attempt                          |
+| `settings.yaml`      | The Settings screen: Sound, Music and Vibration switch off and stay off after a restart; the website links are listed                |
+| `profile.yaml`       | Me: a new player's stats, a name that's too short, a saved new name that survives a restart                                          |
+| `shop.yaml`          | The Shop tab's balance, four coin packs and RESTORE PURCHASES; no NO ADS card in a build without ads                                 |
+| `deep-links.yaml`    | `watersort://play/<level>` returns Home for a locked or malformed level and opens an unlocked one                                    |
 
 `home.yaml`, `daily-reward.yaml` and `play-level-1.yaml` are tagged `smoke`, for a quick check.
 

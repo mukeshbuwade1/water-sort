@@ -55,6 +55,13 @@ upgrade. Read the kit's changelog first.
 - **Popups**: the daily reward and Hearts (with Out of hearts) use `KitPopup` from
   `src/kit/kit-popup.tsx`, the kit's Popup with a title and a close button. The game screen shows
   Out of hearts in `KitPanel`, the same card inside its own outcome layer.
+- **Level complete** (`src/components/game/completed-overlay.tsx`) matches Word Search's win
+  popup: a dark card whatever the phone's setting (`DarkKitTheme`), three glossy stars over gold
+  rays (`src/kit/celebration-art.tsx`, the same art as Word Search's), the title and what the
+  stars mean, chips for moves and helpers, the reward with the streak bonus and the level chest,
+  and Home beside Next level, with the kit's confetti behind it. It doesn't use the kit's
+  `LevelCompletePopup`, which looks plainer and can't show the streak bonus or the chest; this
+  design should replace it in the kit.
 - **Me** (`src/app/(tabs)/me.tsx`) replaces the Profile panel: the player card with name editing,
   the stats, and the account (sign-in card, Rate us, Sign out, Delete account, or Delete my data
   for a guest). The Me tab opens it.
@@ -65,7 +72,7 @@ upgrade. Read the kit's changelog first.
   one status bar: a kit screen calls `useKitStatusBar`, and while one has focus the status bar
   suits the kit's light or dark theme.
 
-The game screen (with its win, fail, helper and Settings popups), the Shop and the other popups
+The rest of the game screen (with its fail, helper and Settings popups), the Shop and the other popups
 (rate us, the sign-in prompt, the Sign out and Delete confirmations) still use Water Sort's own
 components; they move over one by one. Once they all have, remove the candy components, Lilita One, the
 MaterialCommunityIcons font and `react-native/no-unused-styles`'s file list in

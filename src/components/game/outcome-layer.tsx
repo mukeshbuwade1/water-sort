@@ -1,3 +1,4 @@
+import { Confetti } from '@mukeshbuwade1/game-ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
@@ -10,6 +11,7 @@ import { OUT_OF_HEARTS_TITLE, OutOfHeartsContent } from '@/components/hearts/out
 import { GameColors, Motion } from '@/constants/theme';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { type LevelOutcome, type OutcomeContent } from '@/game-ui/use-level-outcome';
+import { DarkKitTheme } from '@/kit/dark-kit-theme';
 import { KitPanel } from '@/kit/kit-popup';
 
 type OutcomeLayerProps = {
@@ -148,16 +150,22 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
       );
     case 'completed':
       return outcome.won === null ? null : (
-        <CompletedOverlay
-          level={session.level.level}
-          stars={outcome.won.stars}
-          coins={outcome.won.coins}
-          streakBonus={outcome.won.streakBonus}
-          chest={outcome.won.chest}
-          reduceMotion={reduceMotion}
-          onContinue={outcome.continueToNext}
-          onShown={outcome.onResultShown}
-        />
+        <DarkKitTheme>
+          <Confetti play />
+          <CompletedOverlay
+            level={session.level.level}
+            stars={outcome.won.stars}
+            coins={outcome.won.coins}
+            moves={session.history.length}
+            helperUses={session.helperUses}
+            streakBonus={outcome.won.streakBonus}
+            chest={outcome.won.chest}
+            reduceMotion={reduceMotion}
+            onContinue={outcome.continueToNext}
+            onHome={outcome.goHome}
+            onShown={outcome.onResultShown}
+          />
+        </DarkKitTheme>
       );
     case 'stuck':
       return (

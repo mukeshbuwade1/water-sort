@@ -1,5 +1,5 @@
 /**
- * The rewarded offers' maths and text: x2 COINS on COMPLETED! and FREE HEART on OUT OF HEARTS.
+ * The rewarded offers' maths and text: double coins on a level win and Free heart on Out of hearts.
  * Pure: no React or React Native, so every rule and string is unit-tested.
  */
 import { groupThousands, toWholeCount } from '@/utils/format';
@@ -26,9 +26,14 @@ export function doubleCoinsExtra(winCoins: number, multiplier: number): number {
   return toWholeCount(winCoins) * Math.max(0, toWholeCount(multiplier) - 1);
 }
 
-/** "x2 COINS" */
-export function doubleCoinsLabel(multiplier: number): string {
-  return `x${toWholeCount(multiplier)} COINS`;
+/**
+ * The offer's button, with the reward it would make: "Watch ad · double to 20", or "Watch ad · x3
+ * to 30" for another multiplier.
+ */
+export function doubleCoinsLabel(multiplier: number, winCoins: number): string {
+  const times = toWholeCount(multiplier);
+  const total = groupThousands(toWholeCount(winCoins) * times);
+  return times === 2 ? `Watch ad · double to ${total}` : `Watch ad · x${times} to ${total}`;
 }
 
 /** "Watch an ad for 1,000 more coins" */

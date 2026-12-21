@@ -28,7 +28,7 @@ export type LevelChestEventParams = Readonly<{ level: number; coins: number; hea
 export type ChestTimeline = Readonly<{ revealAtMs: number; openAtMs: number }>;
 
 /** The big chest's hearts line on COMPLETED!. */
-export const FULL_HEARTS_TEXT = 'FULL HEARTS';
+export const FULL_HEARTS_TEXT = 'Full hearts';
 
 /** `count` and `unit`, with an `s` unless the count is exactly 1. */
 function countWords(count: number, unit: string): string {
@@ -47,7 +47,7 @@ export function levelChestCoinsText(chest: LevelChest): string {
   return `+${groupThousands(chest.coins)}`;
 }
 
-/** The payout row's hearts: `FULL HEARTS` for a big chest, null for a level chest. */
+/** The payout row's hearts: `Full hearts` for a big chest, null for a level chest. */
 export function levelChestHeartsText(chest: LevelChest): string | null {
   return chest.kind === 'big' ? FULL_HEARTS_TEXT : null;
 }

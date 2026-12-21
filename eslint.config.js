@@ -209,6 +209,9 @@ module.exports = defineConfig([
       'src/components/settings/settings-sections.tsx',
       'src/components/home/**',
       'src/components/daily-reward/**',
+      'src/components/game/completed-*.tsx',
+      'src/components/game/streak-bonus-line.tsx',
+      'src/components/game/win-stars.tsx',
     ],
     rules: {
       'react-native/no-unused-styles': 'off',

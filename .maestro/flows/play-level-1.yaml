@@ -1,5 +1,5 @@
-# The core loop: Play opens level 1, ten pours win it, COMPLETED! shows the stars and the coins,
-# CONTINUE opens level 2, and the progress survives a restart. Home's level card and the level's
+# The core loop: Play opens level 1, ten pours win it, the level complete popup shows the stars,
+# the moves and the coins, Next level opens level 2, and the progress survives a restart. Home's level card and the level's
 # header both read "Level 1", so the flow waits for text only the board shows.
 appId: com.water.sort.game.puzzle
 name: Winning level 1 unlocks level 2
@@ -15,11 +15,13 @@ tags:
 - runFlow: ../subflows/solve-level-1.yaml
 
 - extendedWaitUntil:
-    visible: 'COMPLETED!'
+    visible: 'Level 1 complete!'
     timeout: 15000
 - assertVisible: '3 of 3 stars'
+- assertVisible: '10 moves'
+- assertVisible: 'No helpers'
 - assertVisible: 'You earned 10 coins'
-- tapOn: 'Continue to level 2'
+- tapOn: 'Next level'
 - extendedWaitUntil:
     visible: 'Level 2'
     timeout: 15000

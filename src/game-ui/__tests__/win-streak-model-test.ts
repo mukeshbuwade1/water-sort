@@ -204,8 +204,8 @@ describe('streak strings (Table L)', () => {
     [streakCounterLabel(1), 'Win streak: 1 win'],
     [streakCounterLabel(5), 'Win streak: 5 wins'],
     [streakCounterLabel(12345), 'Win streak: 12,345 wins'],
-    [streakBonusText({ winStreak: 5, coins: 50 }), 'WIN STREAK x5! +50'],
-    [streakBonusText({ winStreak: 1000, coins: 10000 }), 'WIN STREAK x1,000! +10,000'],
+    [streakBonusText({ winStreak: 5, coins: 50 }), 'Win streak x5! +50'],
+    [streakBonusText({ winStreak: 1000, coins: 10000 }), 'Win streak x1,000! +10,000'],
     [streakBonusLabel({ winStreak: 5, coins: 50 }), 'Win streak 5: 50 bonus coins'],
     [streakBonusLabel({ winStreak: 15, coins: 1 }), 'Win streak 15: 1 bonus coin'],
     [

@@ -16,9 +16,10 @@ describe('x2 COINS (T9, AC-23, AC-24)', () => {
     expect(doubleCoinsExtra(0, 2)).toBe(0);
   });
 
-  it('labels the button with the multiplier', () => {
-    expect(doubleCoinsLabel(2)).toBe('x2 COINS');
-    expect(doubleCoinsLabel(3)).toBe('x3 COINS');
+  it('labels the button with the reward it would make', () => {
+    expect(doubleCoinsLabel(2, 10)).toBe('Watch ad · double to 20');
+    expect(doubleCoinsLabel(3, 10)).toBe('Watch ad · x3 to 30');
+    expect(doubleCoinsLabel(2, 5000)).toBe('Watch ad · double to 10,000');
   });
 
   it('describes and announces the extra, with thousands grouped', () => {
