@@ -7,10 +7,10 @@ import { CompletedOverlay } from '@/components/game/completed-overlay';
 import { FailedOverlay } from '@/components/game/failed-overlay';
 import { NoMovesPanel } from '@/components/game/no-moves-panel';
 import { OUT_OF_HEARTS_TITLE, OutOfHeartsContent } from '@/components/hearts/out-of-hearts-content';
-import { GamePanelFrame } from '@/components/ui/game-panel';
 import { GameColors, Motion } from '@/constants/theme';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { type LevelOutcome, type OutcomeContent } from '@/game-ui/use-level-outcome';
+import { KitPanel } from '@/kit/kit-popup';
 
 type OutcomeLayerProps = {
   outcome: LevelOutcome;
@@ -129,9 +129,9 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
   switch (content) {
     case 'outOfHearts':
       return (
-        <GamePanelFrame title={OUT_OF_HEARTS_TITLE} onClose={outcome.closeOutOfHearts}>
-          <OutOfHeartsContent continueLabel="TRY AGAIN" onContinue={outcome.continueAfterHearts} />
-        </GamePanelFrame>
+        <KitPanel title={OUT_OF_HEARTS_TITLE} onClose={outcome.closeOutOfHearts}>
+          <OutOfHeartsContent continueLabel="Try again" onContinue={outcome.continueAfterHearts} />
+        </KitPanel>
       );
     case 'failed':
       return outcome.failReason === null ? null : (

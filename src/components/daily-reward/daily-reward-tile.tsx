@@ -1,195 +1,141 @@
+import { Coin, Icon, Text, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 
-import { TreasureChestIcon } from '@/components/daily-reward/treasure-chest-icon';
-import { CANDY_CARD_RING, CandyCard } from '@/components/shop/candy-card';
-import { ShopBadge } from '@/components/shop/shop-badge';
-import { CandyBadge } from '@/components/ui/candy-badge';
-import { CoinIcon } from '@/components/ui/coin-icon';
-import { GameText } from '@/components/ui/game-text';
-import { Opacity, Spacing } from '@/constants/theme';
 import { type DailyRewardTile as TileView } from '@/game-ui/daily-reward-model';
-import { useEntrance } from '@/game-ui/use-entrance';
 
-type TileProps = {
+type DailyRewardTileProps = {
   tile: TileView;
-  /** This day was just claimed: its tick pops in (unless Reduce Motion is on). */
+  /** The day was claimed in this open: its tick pops in. */
   pop: boolean;
 };
 
-type TreasureTileProps = TileProps & {
-  /** The measured height of the Days 1-6 tiles (0 before layout); large text can grow them. */
-  otherTileHeight: number;
-};
+const COIN_SIZE = 20;
+const TREASURE_ICON_SIZE = 32;
+const CHECK_SIZE = 22;
+/** How far the Today and Next tags sit above the tile's top edge. */
+export const TILE_TAG_OVERHANG = 9;
 
-/** Days 1 to 6 are at least this tall; Day 7 is `TREASURE_EXTRA_HEIGHT` taller. */
-const TILE_MIN_HEIGHT = 84;
-const TREASURE_EXTRA_HEIGHT = 8;
-const COIN_SIZE = 24;
-const TICK_SIZE = 28;
-const CHEST_SIZE = 52;
-const TICK_POP_FROM = 0.3;
-const AMOUNT_MIN_FONT_SCALE = 0.6;
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    tile: {
+      flex: 1,
+      minHeight: 76,
+      borderRadius: t.radius.button,
+      borderWidth: 2,
+      borderColor: t.colors.transparent,
+      backgroundColor: t.colors.sunken,
+      paddingVertical: t.space.md,
+      paddingHorizontal: t.space.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: t.space.xs,
+    },
+    today: { backgroundColor: t.colors.accentSoft, borderColor: t.colors.accent },
+    next: { borderColor: t.colors.accent },
+    claimed: { opacity: 0.55 },
+    column: { alignItems: 'center', gap: t.space.xs },
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
+    treasure: { gap: t.space.md },
+    tag: {
+      position: 'absolute',
+      top: -TILE_TAG_OVERHANG,
+      alignSelf: 'center',
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.accent,
+      paddingHorizontal: t.space.sm,
+    },
+    check: {
+      position: 'absolute',
+      top: -t.space.xs,
+      right: -t.space.xs,
+      width: CHECK_SIZE,
+      height: CHECK_SIZE,
+      borderRadius: CHECK_SIZE / 2,
+      backgroundColor: t.colors.success,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });
 
-/** The tick that replaces the coin on a claimed day. It pops in only for the day just claimed. */
-function ClaimedTick({ pop }: { pop: boolean }) {
+/** The claimed tick: pops in for the day just claimed, unless Reduce Motion is on. */
+function ClaimedCheck({ pop }: { pop: boolean }) {
+  const styles = useThemedStyles(makeStyles);
   const reduceMotion = useReducedMotion();
-  const entrance = useEntrance({ reduceMotion: !pop || reduceMotion, popFrom: TICK_POP_FROM });
+  const scale = useSharedValue(pop && !reduceMotion ? 0 : 1);
+
+  useEffect(() => {
+    if (pop && !reduceMotion) {
+      scale.set(withSpring(1));
+    }
+  }, [pop, reduceMotion, scale]);
+
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
-    <Animated.View style={entrance}>
-      <CandyBadge size={TICK_SIZE} variant="mint" icon="check-bold" />
+    <Animated.View style={[styles.check, popStyle]}>
+      <Icon name="check" size={14} color="onAccent" strokeWidth={3.2} />
     </Animated.View>
   );
 }
 
-/** The coin, or the tick once claimed. Its height stays the coin's, so a tick never moves text. */
-function CoinSlot({ tile, pop }: TileProps) {
-  return (
-    <View style={styles.coinSlot}>
-      {tile.state === 'claimed' ? (
-        // Remounting when `pop` turns on replays the entrance even if the claim rendered first.
-        <ClaimedTick key={pop ? 'pop' : 'still'} pop={pop} />
-      ) : (
-        <CoinIcon size={COIN_SIZE} />
-      )}
+/**
+ * One day of the week in the kit's look: the day and its coins on a sunken tile, Today's tinted and
+ * outlined in the accent, Next's outlined, claimed days faded with a green tick. Day 7, the
+ * treasure, is the wide tile with a gift. Read as one element: "Day 4: 50 coins, today's reward".
+ */
+export function DailyRewardTile({ tile, pop }: DailyRewardTileProps) {
+  const styles = useThemedStyles(makeStyles);
+  const isClaimed = tile.state === 'claimed';
+  const day = (
+    <Text variant="label" tone="muted">
+      {tile.dayLabel}
+    </Text>
+  );
+  const amount = (
+    <View style={styles.row}>
+      <Coin size={COIN_SIZE} />
+      <Text variant="headline">{tile.amountText}</Text>
     </View>
   );
-}
-
-function TileTag({ tile }: { tile: TileView }) {
-  return tile.tag === null ? null : <ShopBadge text={tile.tag} />;
-}
-
-/**
- * Days 1 to 6: a violet candy tile with the day, its coin (a tick once claimed) and its amount. The
- * whole tile is one accessible element with the day's label; TODAY adds the gold ring and tag, NEXT
- * the tag, and a claimed day dims its text.
- */
-export function DailyRewardTile({ tile, pop }: TileProps) {
-  const isToday = tile.state === 'today';
-  const textStyle = [styles.centredText, tile.state === 'claimed' ? styles.dimmed : null];
 
   return (
     <View
       accessible
-      accessibilityRole="text"
       accessibilityLabel={tile.accessibilityLabel}
-      style={styles.slot}>
-      <CandyCard
-        tone="violet"
-        highlighted={isToday}
-        style={[styles.card, isToday ? styles.ringOutside : null]}>
-        <TileTag tile={tile} />
-        <GameText variant="label" numberOfLines={1} adjustsFontSizeToFit style={textStyle}>
-          {tile.dayLabel}
-        </GameText>
-        <CoinSlot tile={tile} pop={pop} />
-        <GameText
-          variant="body"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={AMOUNT_MIN_FONT_SCALE}
-          style={textStyle}>
-          {tile.amountText}
-        </GameText>
-      </CandyCard>
-    </View>
-  );
-}
-
-/**
- * Day 7: a full-width pink treasure tile, at least `TREASURE_EXTRA_HEIGHT` taller than the others
- * at any text size, with the chest, DAY 7 and its coins, and the same state marks as the other days.
- */
-export function TreasureTile({ tile, pop, otherTileHeight }: TreasureTileProps) {
-  const isToday = tile.state === 'today';
-  const dimmed = tile.state === 'claimed' ? styles.dimmed : null;
-  const heightStyle = {
-    minHeight: Math.max(TILE_MIN_HEIGHT, otherTileHeight) + TREASURE_EXTRA_HEIGHT,
-  };
-
-  return (
-    <View accessible accessibilityRole="text" accessibilityLabel={tile.accessibilityLabel}>
-      <CandyCard
-        tone="pink"
-        highlighted={isToday}
-        style={[styles.treasureCard, heightStyle, isToday ? styles.ringOutside : null]}>
-        <TileTag tile={tile} />
-        <View style={styles.treasureRow}>
-          <TreasureChestIcon size={CHEST_SIZE} />
-          <View style={styles.treasureText}>
-            <GameText variant="label" numberOfLines={1} style={dimmed}>
-              {tile.dayLabel}
-            </GameText>
-            <View style={styles.treasureAmount}>
-              <CoinSlot tile={tile} pop={pop} />
-              <GameText
-                variant="heading"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={AMOUNT_MIN_FONT_SCALE}
-                style={[styles.treasureAmountText, dimmed]}>
-                {tile.amountText}
-              </GameText>
-            </View>
+      style={[
+        styles.tile,
+        tile.state === 'today' && styles.today,
+        tile.state === 'next' && styles.next,
+      ]}>
+      {tile.isTreasure ? (
+        <View style={[styles.row, styles.treasure, isClaimed && styles.claimed]}>
+          <Icon name="gift" size={TREASURE_ICON_SIZE} color="gold" />
+          <View style={styles.column}>
+            {day}
+            {amount}
           </View>
         </View>
-      </CandyCard>
+      ) : (
+        <View style={[styles.column, isClaimed && styles.claimed]}>
+          {day}
+          {amount}
+        </View>
+      )}
+      {tile.tag === null ? null : (
+        <View style={styles.tag}>
+          <Text variant="caption" tone="onAccent">
+            {tile.tag}
+          </Text>
+        </View>
+      )}
+      {isClaimed ? <ClaimedCheck pop={pop} /> : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  slot: {
-    flex: 1,
-  },
-  card: {
-    flexGrow: 1,
-    minHeight: TILE_MIN_HEIGHT,
-    alignItems: 'center',
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.half,
-    paddingHorizontal: Spacing.one,
-  },
-  /** The gold ring is drawn outside the tile's own box, so TODAY keeps the same content size. */
-  ringOutside: {
-    margin: -CANDY_CARD_RING,
-  },
-  centredText: {
-    alignSelf: 'stretch',
-    textAlign: 'center',
-  },
-  dimmed: {
-    opacity: Opacity.disabled,
-  },
-  coinSlot: {
-    height: COIN_SIZE,
-    minWidth: TICK_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  treasureCard: {
-    justifyContent: 'center',
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
-  treasureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-  },
-  treasureText: {
-    flexShrink: 1,
-  },
-  treasureAmount: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  treasureAmountText: {
-    flexShrink: 1,
-  },
-});

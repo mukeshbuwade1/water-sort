@@ -47,16 +47,26 @@ upgrade. Read the kit's changelog first.
   pauses for ads, and its own board sounds and haptics.
 - Rubik, the house font, loads with the game's fonts.
 - The tab bar is the kit's, with Home, Shop and Me.
+- **Home** (`src/app/(tabs)/index.tsx`) follows the kit's home screen: Settings and the hearts and
+  coin pills on top, the game's logo and name with the win streak, a Daily reward card, the No Ads
+  row, the level card with progress to the next chest, and Play. Its pieces are in
+  `src/components/home/`. It doesn't use the kit's `HomeScreen` itself, which has no place for
+  hearts, the daily reward or the chest.
+- **Popups**: the daily reward and Hearts (with Out of hearts) use `KitPopup` from
+  `src/kit/kit-popup.tsx`, the kit's Popup with a title and a close button. The game screen shows
+  Out of hearts in `KitPanel`, the same card inside its own outcome layer.
 - **Me** (`src/app/(tabs)/me.tsx`) replaces the Profile panel: the player card with name editing,
   the stats, and the account (sign-in card, Rate us, Sign out, Delete account, or Delete my data
-  for a guest). Home's profile button opens it.
+  for a guest). The Me tab opens it.
 - **Settings** (`src/app/settings.tsx`) replaces the Settings panel on Home and Me: Sound, Music
   and Vibration, the account rows, help links, privacy options and the policy links. The game
   screen keeps its Settings panel, with Home and Replay, until the game screen moves.
-- `src/kit/` holds Water Sort's own pieces in the house style, and `useKitStatusBar`, which sets
-  the status bar for the kit's light or dark theme while a kit screen has focus.
+- `src/kit/` holds Water Sort's own pieces in the house style. Its `KitStatusBar` is the app's
+  one status bar: a kit screen calls `useKitStatusBar`, and while one has focus the status bar
+  suits the kit's light or dark theme.
 
-Home, the game screen, the Shop and the popups still use Water Sort's own components; they move
-over one by one. Once they all have, remove the candy components, Lilita One, the
+The game screen (with its win, fail, helper and Settings popups), the Shop and the other popups
+(rate us, the sign-in prompt, the Sign out and Delete confirmations) still use Water Sort's own
+components; they move over one by one. Once they all have, remove the candy components, Lilita One, the
 MaterialCommunityIcons font and `react-native/no-unused-styles`'s file list in
 `eslint.config.js`.

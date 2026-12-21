@@ -1,16 +1,17 @@
-# The core loop: PLAY opens level 1, ten pours win it, COMPLETED! shows the stars and the coins,
-# CONTINUE opens level 2, and the progress survives a restart.
+# The core loop: Play opens level 1, ten pours win it, COMPLETED! shows the stars and the coins,
+# CONTINUE opens level 2, and the progress survives a restart. Home's level card and the level's
+# header both read "Level 1", so the flow waits for text only the board shows.
 appId: com.water.sort.game.puzzle
 name: Winning level 1 unlocks level 2
 tags:
   - smoke
 ---
 - runFlow: ../subflows/launch-fresh.yaml
-- tapOn: 'Play level 1'
+- tapOn: 'Play'
 - extendedWaitUntil:
-    visible: 'Level 1'
+    visible: 'Difficulty: Easy'
     timeout: 15000
-- assertVisible: 'Difficulty: Easy'
+- assertVisible: 'Level 1'
 - runFlow: ../subflows/solve-level-1.yaml
 
 - extendedWaitUntil:
@@ -28,10 +29,12 @@ tags:
 # Home now offers level 2, also after a restart.
 - tapOn: 'Home'
 - extendedWaitUntil:
-    visible: 'Play level 2'
+    visible: 'Play'
     timeout: 10000
+- assertVisible: 'Level 2'
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: 'Play level 2'
+    visible: 'Play'
     timeout: 60000
+- assertVisible: 'Level 2'

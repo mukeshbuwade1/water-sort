@@ -1,10 +1,10 @@
-# Me, opened from Home's profile button: a new player's stats, a rejected short name, a saved new
-# name, and the name after a restart.
+# Me, opened from its tab: a new player's stats, a rejected short name, a saved new name, and the
+# name after a restart.
 appId: com.water.sort.game.puzzle
 name: Profile renames the player
 ---
 - runFlow: ../subflows/launch-fresh.yaml
-- tapOn: 'Profile'
+- tapOn: 'Me'
 - extendedWaitUntil:
     visible: 'Edit name'
     timeout: 5000
@@ -31,9 +31,9 @@ name: Profile renames the player
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 60000
-- tapOn: 'Profile'
+- tapOn: 'Me'
 - extendedWaitUntil:
     visible: 'Name: E2E Tester'
     timeout: 5000

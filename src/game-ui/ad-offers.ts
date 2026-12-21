@@ -13,7 +13,7 @@ export type RewardedOffer = {
   onPress: () => void;
 };
 
-export const FREE_HEART_LABEL = 'FREE HEART';
+export const FREE_HEART_LABEL = 'Free heart';
 export const FREE_HEART_ACCESSIBILITY_LABEL = 'Watch an ad for a free heart';
 /** Announced once the ad that paid the heart has closed. */
 export const FREE_HEART_ANNOUNCEMENT = 'You got a free heart.';

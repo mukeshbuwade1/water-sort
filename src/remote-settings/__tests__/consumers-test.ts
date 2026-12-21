@@ -1,4 +1,4 @@
-import { getRefillState, refillAccessibilityLabel } from '@/game-ui/hearts-model';
+import { getRefillState, refillButtonLabel } from '@/game-ui/hearts-model';
 import {
   addBottleAccessibilityLabel,
   addBottleBadge,
@@ -141,10 +141,7 @@ describe('remote settings consumers (T12)', () => {
     const status = { lives: 0, nextLifeInMs: 1000 };
     expect(getRefillState(status, 90)).toBe('affordable');
     expect(getRefillState(status, 89)).toBe('short');
-    expect(refillAccessibilityLabel('affordable')).toBe('Refill all hearts for 90 coins');
-    expect(refillAccessibilityLabel('short')).toBe(
-      'Refill all hearts for 90 coins, not enough coins',
-    );
+    expect(refillButtonLabel()).toBe('Refill for 90 coins');
   });
 
   it('buyLivesRefill spends the settings refill price', () => {

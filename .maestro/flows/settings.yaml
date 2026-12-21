@@ -39,7 +39,7 @@ name: Settings toggles persist
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 60000
 - tapOn: 'Settings'
 - extendedWaitUntil:

@@ -1,18 +1,19 @@
 # Starts the game as a first-time player: the app's data is cleared, so each flow starts on level 1
-# with full hearts and 200 coins. DAILY REWARD opens by itself shortly after Home first shows and
-# hides Home from the accessibility tree, so this waits for the panel, not for Home. It claims day 1
-# (220 coins after this), so the panel doesn't open again today when a flow restarts the app.
+# with full hearts and 200 coins. The daily reward popup opens by itself shortly after Home first
+# shows and hides Home from the accessibility tree, so this waits for the popup, not for Home. It
+# claims day 1 (220 coins after this), so the popup doesn't open again today when a flow restarts the
+# app. The popup closes by itself after the claim; Day 7's tile shows only in the popup.
 appId: com.water.sort.game.puzzle
 ---
 - launchApp:
     clearState: true
     stopApp: true
 - extendedWaitUntil:
-    visible: 'DAILY REWARD'
+    visible: 'Claim 20 coins'
     timeout: 60000
-- tapOn: 'Claim Day 1: 20 coins'
+- tapOn: 'Claim 20 coins'
 - extendedWaitUntil:
-    notVisible: 'DAILY REWARD'
+    notVisible: 'Day 7 treasure chest: 150 coins'
     timeout: 10000
-- assertVisible: 'Play level 1'
-- assertVisible: 'Coins: 220'
+- assertVisible: 'Play'
+- assertVisible: '220 coins'

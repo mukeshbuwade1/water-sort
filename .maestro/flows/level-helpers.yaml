@@ -4,7 +4,7 @@ appId: com.water.sort.game.puzzle
 name: Undo, reset and add bottle work on a level
 ---
 - runFlow: ../subflows/launch-fresh.yaml
-- tapOn: 'Play level 1'
+- tapOn: 'Play'
 - extendedWaitUntil:
     visible: 'Bottle 5: empty'
     timeout: 15000

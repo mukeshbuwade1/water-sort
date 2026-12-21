@@ -8,12 +8,12 @@ so the JavaScript bundle is inside the APK and no Metro server is needed.
 
 Each flow in [`.maestro/flows/`](../.maestro/flows) starts from cleared app data, so it plays as a new
 player (level 1, 5 hearts, 200 coins) and doesn't depend on the other flows. Every flow but
-`daily-reward.yaml` begins by claiming day 1 of DAILY REWARD, so it plays with 220 coins.
+`daily-reward.yaml` begins by claiming day 1 of the daily reward, so it plays with 220 coins.
 
 | Flow                 | Checks                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `home.yaml`          | Home for a new player: PLAY, hearts, coins, top bar, the Home, Shop and Me tabs; the HEARTS panel                     |
-| `daily-reward.yaml`  | DAILY REWARD opens by itself, CLAIM pays day 1, and after a restart the coins stay and the panel stays shut           |
+| `home.yaml`          | Home for a new player: Play, hearts, coins, top bar, the cards, the Home, Shop and Me tabs; the Hearts popup          |
+| `daily-reward.yaml`  | The daily reward opens by itself, Claim pays day 1, and after a restart the coins stay and the popup stays shut       |
 | `play-level-1.yaml`  | Ten pours win level 1, COMPLETED! shows 3 stars and 10 coins, CONTINUE opens level 2, and progress survives a restart |
 | `level-helpers.yaml` | UNDO puts a pour back, RESET asks first (cancel, then confirm), ADD BOTTLE costs 100 coins once per attempt           |
 | `settings.yaml`      | The Settings screen: Sound, Music and Vibration switch off and stay off after a restart; the website links are listed |
@@ -96,15 +96,19 @@ to the project on expo.dev.
 
 ## Writing flows
 
-- Find elements by what a screen reader hears: the `accessibilityLabel`s in `src/` ("Play level 1",
-  "Bottle 3: Blue, Red, Blue, Red", "Undo, 2 free left"). They are already unit-tested strings, so the
+- Find elements by what a screen reader hears: the `accessibilityLabel`s in `src/` ("220 coins",
+  "Bottle 3: Blue, Red, Blue, Red", "Undo, 2 free left"), and the text of kit buttons, which is
+  what they read ("Play", "Claim 20 coins"). They are already unit-tested strings, so the
   flows need no test IDs. `maestro hierarchy` prints what is on screen now.
 - Maestro matches text without regard to case, and against the whole label. A screen title such as
   Settings also matches the Settings button, so wait for text only the screen shows ("Privacy
-  policy", "Edit name").
+  policy", "Edit name"). Likewise Home's level card and a level's header both read "Level 1", and
+  Home's Daily reward card shares the popup's title, so wait for the board ("Bottle 5: empty") or a
+  popup's own text ("Claim 20 coins").
 - Start each flow with `runFlow: ../subflows/launch-fresh.yaml`, which clears the data and claims
-  day 1 of DAILY REWARD. The panel opens by itself shortly after Home first shows each day, and while
-  it is open Maestro can't see Home behind it; once claimed it stays shut, also after a restart.
+  day 1 of the daily reward. The popup opens by itself shortly after Home first shows each day, and
+  while it is open Maestro can't see Home behind it; once claimed it stays shut, also after a
+  restart.
 - Don't tap text fields. The name field focuses itself; tapping it can make Gboard open its one-time
   "Try out your stylus" tour over the app (`edit-name.yaml` closes it if it shows).
 - Don't tap anything that leaves the app or spends money: the website links, Rate us, Sign in with

@@ -25,7 +25,7 @@ const MS_PER_SECOND = 1000;
 const SECONDS_PER_LIFE = LIFE_REGEN_MS / MS_PER_SECOND;
 
 /** The title of Home's hearts panel when it opens with at least one heart. */
-export const HEARTS_PANEL_TITLE = 'HEARTS';
+export const HEARTS_PANEL_TITLE = 'Hearts';
 
 /** Shown, and read, when every heart is full. */
 export const ALL_HEARTS_FULL_TEXT = 'All hearts are full';
@@ -51,17 +51,9 @@ export function nextHeartAccessibilityLabel(seconds: number): string {
   return `No hearts left. Next heart in ${formatDurationWords(seconds)}`;
 }
 
-/** "Refill all hearts for 150 coins", plus why it cannot be bought when it cannot. */
-export function refillAccessibilityLabel(state: RefillState): string {
-  const label = `Refill all hearts for ${groupThousands(getRemoteSettings().refillLivesCostCoins)} coins`;
-  switch (state) {
-    case 'affordable':
-      return label;
-    case 'short':
-      return `${label}, not enough coins`;
-    case 'full':
-      return `${label}, hearts are full`;
-  }
+/** The Refill button, which reads its text aloud: "Refill for 150 coins". */
+export function refillButtonLabel(): string {
+  return `Refill for ${groupThousands(getRemoteSettings().refillLivesCostCoins)} coins`;
 }
 
 /** "Hearts: 1. You can play again" */
@@ -81,9 +73,9 @@ export function secondsUntilFull(lives: number, nextLifeInSeconds: number | null
   return nextLifeInSeconds + heartsAfterNext * SECONDS_PER_LIFE;
 }
 
-/** "3 OF 5 HEARTS" */
+/** "3 of 5 hearts" */
 export function heartsCountText(lives: number): string {
-  return `${toWholeCount(lives)} OF ${MAX_LIVES} HEARTS`;
+  return `${toWholeCount(lives)} of ${MAX_LIVES} hearts`;
 }
 
 /** "Hearts: 3 of 5" */

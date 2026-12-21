@@ -10,7 +10,7 @@ import {
   heartsStatusAccessibilityLabel,
   nextHeartAccessibilityLabel,
   REFILL_DONE_ANNOUNCEMENT,
-  refillAccessibilityLabel,
+  refillButtonLabel,
   type RefillState,
   secondsUntilFull,
 } from '@/game-ui/hearts-model';
@@ -42,8 +42,7 @@ describe('getRefillState (Table L)', () => {
 describe('hearts strings (Table A)', () => {
   it.each<[string, string]>([
     [nextHeartAccessibilityLabel(754), 'No hearts left. Next heart in 12 minutes 34 seconds'],
-    [refillAccessibilityLabel('affordable'), 'Refill all hearts for 150 coins'],
-    [refillAccessibilityLabel('short'), 'Refill all hearts for 150 coins, not enough coins'],
+    [refillButtonLabel(), 'Refill for 150 coins'],
     [heartsReadyAccessibilityLabel(1), 'Hearts: 1. You can play again'],
     [HEARTS_READY_ANNOUNCEMENT, 'You have a heart. You can play again.'],
     [REFILL_DONE_ANNOUNCEMENT, 'Hearts refilled.'],
@@ -79,7 +78,7 @@ describe('secondsUntilFull (Table H)', () => {
 
 describe('HEARTS panel strings (Table H)', () => {
   it.each<[string, string]>([
-    [heartsCountText(3), '3 OF 5 HEARTS'],
+    [heartsCountText(3), '3 of 5 hearts'],
     [heartsStatusAccessibilityLabel(5, null), 'Hearts: 5 of 5. All hearts are full'],
     [
       heartsStatusAccessibilityLabel(3, 754),
@@ -89,7 +88,7 @@ describe('HEARTS panel strings (Table H)', () => {
       heartsStatusAccessibilityLabel(4, 30),
       'Hearts: 4 of 5. Next heart in 0 minutes 30 seconds. All hearts full in 0 minutes 30 seconds',
     ],
-    [HEARTS_PANEL_TITLE, 'HEARTS'],
+    [HEARTS_PANEL_TITLE, 'Hearts'],
     [ALL_HEARTS_FULL_TEXT, 'All hearts are full'],
   ])('%s', (actual, expected) => {
     expect(actual).toBe(expected);

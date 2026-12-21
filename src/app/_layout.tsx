@@ -9,7 +9,6 @@ import {
 import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { startAccount } from '@/account';
@@ -20,6 +19,7 @@ import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { KitProviders } from '@/kit/kit-providers';
+import { KitStatusBar } from '@/kit/use-kit-status-bar';
 import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
@@ -101,7 +101,7 @@ export default function RootLayout() {
   return (
     <KitProviders>
       <ThemeProvider value={NAVIGATION_THEME}>
-        <StatusBar style="light" />
+        <KitStatusBar />
         <Stack screenOptions={SCREEN_OPTIONS} />
       </ThemeProvider>
     </KitProviders>

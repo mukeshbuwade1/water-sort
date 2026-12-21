@@ -31,7 +31,7 @@ describe('x2 COINS (T9, AC-23, AC-24)', () => {
 
 describe('FREE HEART (T9, AC-25, AC-26)', () => {
   it('has its label, accessibility label and announcement', () => {
-    expect(FREE_HEART_LABEL).toBe('FREE HEART');
+    expect(FREE_HEART_LABEL).toBe('Free heart');
     expect(FREE_HEART_ACCESSIBILITY_LABEL).toBe('Watch an ad for a free heart');
     expect(FREE_HEART_ANNOUNCEMENT).toBe('You got a free heart.');
   });

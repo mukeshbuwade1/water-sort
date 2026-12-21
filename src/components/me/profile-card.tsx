@@ -123,7 +123,7 @@ export function ProfileCard() {
             setDraft(text);
             setError(null);
           }}
-          onSubmit={() => save(draft)}
+          onSubmit={save}
         />
         <View style={styles.actions}>
           <View style={styles.action}>

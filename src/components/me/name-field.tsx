@@ -8,8 +8,11 @@ import { useMountValue } from '@/hooks/use-mount-value';
 type NameFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
-  /** The keyboard's Done (Enter on web). */
-  onSubmit: () => void;
+  /**
+   * The keyboard's Done (Enter on web), with the field's text as it was then. Fast typing can press
+   * Done before `value` has the last letter, so save this text, not `value`.
+   */
+  onSubmit: (text: string) => void;
   /** Shown under the field in place of the hint, and turns its border red. */
   error: string | null;
 };
@@ -91,7 +94,7 @@ export function NameField({ value, onChangeText, onSubmit, error }: NameFieldPro
         importantForAutofill="no"
         returnKeyType="done"
         submitBehavior="submit"
-        onSubmitEditing={onSubmit}
+        onSubmitEditing={(event) => onSubmit(event.nativeEvent.text)}
         maxLength={DISPLAY_NAME_INPUT_MAX_LENGTH}
         maxFontSizeMultiplier={theme.maxFontScale}
         placeholder="Enter a name"

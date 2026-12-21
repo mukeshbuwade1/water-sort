@@ -1,11 +1,7 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Button, Icon, Text } from '@mukeshbuwade1/game-ui';
 import { StyleSheet, View } from 'react-native';
 
 import { buyRefillAndAnnounce, RefillOffer } from '@/components/hearts/refill-offer';
-import { COUNTER_ICON_SIZE } from '@/components/ui/counter-pill';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
-import { GameColors, Spacing } from '@/constants/theme';
 import {
   ALL_HEARTS_FULL_TEXT,
   getRefillState,
@@ -25,14 +21,15 @@ type HeartsStatusContentProps = {
 };
 
 const MS_PER_SECOND = 1000;
+const HEART_SIZE = 32;
 /** Heart slots 1 to MAX_LIVES; a slot is filled when the player has at least that many hearts. */
 const HEART_SLOTS = Array.from({ length: MAX_LIVES }, (_, index) => index + 1);
 
 /**
- * The body of Home's HEARTS panel when it opens with at least one heart. Below full it shows the
- * hearts, the countdowns to the next heart and to all of them (both tick each second) and REFILL;
- * a successful REFILL keeps the panel open and turns it into the full view. At full it says so and
- * offers OK. REFILL buys at most once while the content is shown.
+ * The body of Home's Hearts popup when it opens with at least one heart. Below full it shows the
+ * hearts, the countdowns to the next heart and to all of them (both tick each second) and Refill;
+ * a successful Refill keeps the popup open and turns it into the full view. At full it says so and
+ * offers OK. Refill buys at most once while the content is shown.
  */
 export function HeartsStatusContent({ onClose }: HeartsStatusContentProps) {
   const { lives, nextLifeInSeconds } = useLivesStatus();
@@ -56,13 +53,13 @@ export function HeartsStatusContent({ onClose }: HeartsStatusContentProps) {
         accessibilityLabel={heartsStatusAccessibilityLabel(lives, nextLifeInSeconds)}
         style={styles.status}>
         <HeartRow lives={lives} />
-        <GameText tone="dark" style={styles.centered}>
+        <Text tone="muted" align="center">
           {heartsCountText(lives)}
-        </GameText>
+        </Text>
         <View style={styles.timers}>
-          <Countdown caption="NEXT HEART IN" seconds={nextLifeInSeconds} />
+          <Countdown caption="Next heart in" seconds={nextLifeInSeconds} />
           <Countdown
-            caption="ALL FULL IN"
+            caption="All full in"
             seconds={secondsUntilFull(lives, nextLifeInSeconds) ?? nextLifeInSeconds}
           />
         </View>
@@ -85,11 +82,11 @@ function HeartsFull({ onClose }: HeartsStatusContentProps) {
         accessibilityLabel={heartsStatusAccessibilityLabel(MAX_LIVES, null)}
         style={styles.status}>
         <HeartRow lives={MAX_LIVES} />
-        <GameText tone="dark" style={styles.centered}>
+        <Text tone="muted" align="center">
           {ALL_HEARTS_FULL_TEXT}
-        </GameText>
+        </Text>
       </View>
-      <PillButton size="md" label="OK" accessibilityLabel="OK" onPress={onClose} />
+      <Button label="OK" onPress={onClose} />
     </>
   );
 }
@@ -99,12 +96,7 @@ function HeartRow({ lives }: { lives: number }) {
   return (
     <View style={styles.heartRow}>
       {HEART_SLOTS.map((slot) => (
-        <MaterialCommunityIcons
-          key={slot}
-          name={slot <= lives ? 'heart' : 'heart-outline'}
-          size={COUNTER_ICON_SIZE}
-          color={GameColors.redBottom}
-        />
+        <Icon key={slot} name="heart" size={HEART_SIZE} color="danger" filled={slot <= lives} />
       ))}
     </View>
   );
@@ -119,12 +111,12 @@ type CountdownProps = {
 function Countdown({ caption, seconds }: CountdownProps) {
   return (
     <View style={styles.timer}>
-      <GameText variant="label" tone="dark" style={styles.centered}>
+      <Text variant="label" tone="muted" align="center">
         {caption}
-      </GameText>
-      <GameText variant="heading" tone="dark" numberOfLines={1} style={styles.centered}>
+      </Text>
+      <Text variant="title" align="center" numberOfLines={1}>
         {formatCountdown(seconds)}
-      </GameText>
+      </Text>
     </View>
   );
 }
@@ -133,22 +125,19 @@ const styles = StyleSheet.create({
   status: {
     alignSelf: 'stretch',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: 12,
   },
   heartRow: {
     flexDirection: 'row',
-    gap: Spacing.one,
+    gap: 4,
   },
   timers: {
     alignSelf: 'stretch',
     flexDirection: 'row',
-    gap: Spacing.three,
+    gap: 12,
   },
   timer: {
     flex: 1,
     alignItems: 'center',
-  },
-  centered: {
-    textAlign: 'center',
   },
 });
