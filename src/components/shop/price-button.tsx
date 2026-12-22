@@ -1,11 +1,12 @@
-import { PillButton } from '@/components/ui/pill-button';
+import { Button, type ButtonVariant } from '@mukeshbuwade1/game-ui';
+
 import { type PriceButtonTone, type PriceButtonView } from '@/game-ui/shop-model';
 
 const VARIANT_BY_TONE = {
-  ready: 'green',
-  pending: 'gold',
-  off: 'muted',
-} as const satisfies Readonly<Record<PriceButtonTone, 'green' | 'gold' | 'muted'>>;
+  ready: 'primary',
+  pending: 'ghost',
+  off: 'ghost',
+} as const satisfies Readonly<Record<PriceButtonTone, ButtonVariant>>;
 
 type PriceButtonProps = {
   button: PriceButtonView;
@@ -13,17 +14,17 @@ type PriceButtonProps = {
 };
 
 /**
- * A Shop price button: jelly mint to buy, gold while Google Play holds the purchase, and a quiet
- * outline while the price loads or the product is unavailable, so it never looks tappable then.
+ * A Shop price button, the kit's Button: the game colour to buy, and the plain text button while
+ * Google Play holds the purchase or while the price loads or is unavailable (dimmed, as it is
+ * disabled then), which reads the same on the tinted Best value card as on the others. The label is the store's own price. The kit's Button reads its label as its
+ * name, so what the press does ("Buy 500 coins for ₹99") is read as its hint.
  */
 export function PriceButton({ button, onPress }: PriceButtonProps) {
   return (
-    <PillButton
+    <Button
       variant={VARIANT_BY_TONE[button.tone]}
-      size="md"
-      fitLabel
       label={button.label}
-      accessibilityLabel={button.accessibilityLabel}
+      accessibilityHint={button.accessibilityLabel}
       disabled={button.disabled}
       onPress={onPress}
     />

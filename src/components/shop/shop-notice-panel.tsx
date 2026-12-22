@@ -1,12 +1,10 @@
+import { Button, ListIcon, Text, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CoinPile } from '@/components/shop/coin-pile';
-import { CandyBadge } from '@/components/ui/candy-badge';
-import { GamePanel } from '@/components/ui/game-panel';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
 import { type NoticeArt, shopNoticeContent } from '@/game-ui/shop-model';
+import { KitPopup } from '@/kit/kit-popup';
 import { type ShopNotice } from '@/shop';
 
 type ShopNoticePanelProps = {
@@ -17,7 +15,10 @@ type ShopNoticePanelProps = {
   onDismiss: () => void;
 };
 
-const NO_ADS_ICON_SIZE = 56;
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    art: { alignItems: 'center', paddingTop: t.space.xs },
+  });
 
 function NoticeArtView({ art }: { art: NoticeArt }) {
   if (art === null) {
@@ -26,14 +27,15 @@ function NoticeArtView({ art }: { art: NoticeArt }) {
   if (art.kind === 'coins') {
     return <CoinPile count={art.pileCoins} />;
   }
-  return <CandyBadge size={NO_ADS_ICON_SIZE} variant="pink" icon="advertisements-off" />;
+  return <ListIcon icon="noAds" />;
 }
 
 /**
- * The Shop's result panel (Table N): THANK YOU!, PURCHASE PENDING, PURCHASE FAILED or RESTORE. It
+ * The Shop's result popup (Table N): Thank you!, Purchase pending, Purchase failed or Restore. It
  * keeps showing the last notice while it fades out.
  */
 export function ShopNoticePanel({ notice, isFocused, onDismiss }: ShopNoticePanelProps) {
+  const styles = useThemedStyles(makeStyles);
   const [lastNotice, setLastNotice] = useState<ShopNotice | null>(notice);
   if (notice !== null && notice !== lastNotice) {
     setLastNotice(notice);
@@ -45,18 +47,14 @@ export function ShopNoticePanel({ notice, isFocused, onDismiss }: ShopNoticePane
   const { title, message, art } = shopNoticeContent(shown);
 
   return (
-    <GamePanel visible={notice !== null && isFocused} title={title} onClose={onDismiss}>
-      <NoticeArtView art={art} />
-      <GameText tone="dark" style={styles.message}>
-        {message}
-      </GameText>
-      <PillButton size="md" label="OK" accessibilityLabel="OK" onPress={onDismiss} />
-    </GamePanel>
+    <KitPopup visible={notice !== null && isFocused} title={title} onClose={onDismiss}>
+      {art === null ? null : (
+        <View style={styles.art}>
+          <NoticeArtView art={art} />
+        </View>
+      )}
+      <Text align="center">{message}</Text>
+      <Button label="OK" onPress={onDismiss} />
+    </KitPopup>
   );
 }
-
-const styles = StyleSheet.create({
-  message: {
-    textAlign: 'center',
-  },
-});

@@ -68,11 +68,17 @@ upgrade. Read the kit's changelog first.
 - **Settings** (`src/app/settings.tsx`) replaces the Settings panel on Home and Me: Sound, Music
   and Vibration, the account rows, help links, privacy options and the policy links. The game
   screen keeps its Settings panel, with Home and Replay, until the game screen moves.
+- **Shop** (`src/app/(tabs)/shop.tsx`, and `src/app/coin-shop.tsx` over a level) uses the kit's
+  header with the coin pill, and its items are kit cards (`src/components/shop/`): Free coins, the
+  store note, one row per coin pack with a pile of the kit's coins and the kit's Button for the
+  price (Best value on the tinted card), No Ads, and Restore purchases as a ghost button. Its result
+  notices use `KitPopup`. The kit's Button reads its label as its name, so a price button's "Buy
+  500 coins for ₹99" is read as its hint until the kit's Button takes an accessibility label.
 - `src/kit/` holds Water Sort's own pieces in the house style. Its `KitStatusBar` is the app's
   one status bar: a kit screen calls `useKitStatusBar`, and while one has focus the status bar
   suits the kit's light or dark theme.
 
-The rest of the game screen (with its fail, helper and Settings popups), the Shop and the other popups
+The rest of the game screen (with its fail, helper and Settings popups) and the other popups
 (rate us, the sign-in prompt, the Sign out and Delete confirmations) still use Water Sort's own
 components; they move over one by one. Once they all have, remove the candy components, Lilita One, the
 MaterialCommunityIcons font and `react-native/no-unused-styles`'s file list in

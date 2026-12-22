@@ -1,4 +1,4 @@
-# The Shop tab: the title, the balance, the four coin packs and RESTORE PURCHASES. Whether the packs
+# The Shop tab: the title, the balance, the four coin packs and Restore purchases. Whether the packs
 # show prices or "unavailable" depends on Google Play on the device, so only their names are checked.
 # No purchase is made.
 appId: com.water.sort.game.puzzle
@@ -9,7 +9,7 @@ name: Shop lists the coin packs
 - extendedWaitUntil:
     visible: '500 coins.*'
     timeout: 10000
-- assertVisible: 'Coins: 220'
+- assertVisible: '220 coins'
 - assertVisible: '1,200 coins.*'
 - assertVisible: '2,500 coins.*'
 - assertVisible: '6,500 coins.*'
@@ -17,7 +17,7 @@ name: Shop lists the coin packs
     element: 'Restore purchases'
     direction: DOWN
 # This build has no ads, so there is nothing to remove.
-- assertNotVisible: 'NO ADS'
+- assertNotVisible: 'No Ads'
 
 - tapOn: 'Home'
 - extendedWaitUntil:

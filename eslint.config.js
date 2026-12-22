@@ -208,6 +208,7 @@ module.exports = defineConfig([
       'src/components/me/**',
       'src/components/settings/settings-sections.tsx',
       'src/components/home/**',
+      'src/components/shop/**',
       'src/components/daily-reward/**',
       'src/components/game/completed-*.tsx',
       'src/components/game/streak-bonus-line.tsx',

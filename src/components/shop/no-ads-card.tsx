@@ -1,11 +1,7 @@
+import { Card, Icon, ListIcon, Text, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
 import { StyleSheet, View } from 'react-native';
 
-import { CandyCard } from '@/components/shop/candy-card';
 import { PriceButton } from '@/components/shop/price-button';
-import { CandyBadge } from '@/components/ui/candy-badge';
-import { GameIcon } from '@/components/ui/game-icon';
-import { GameText } from '@/components/ui/game-text';
-import { GameColors, Radius, Spacing } from '@/constants/theme';
 import {
   NO_ADS_DESCRIPTION,
   NO_ADS_OWNED_ACCESSIBILITY_LABEL,
@@ -19,75 +15,59 @@ type NoAdsCardProps = {
   onBuy: () => void;
 };
 
-const ICON_SIZE = 52;
-const OWNED_HEIGHT = 52;
-const OWNED_BORDER = 3;
-const OWNED_ICON_SIZE = 22;
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
+    info: { flex: 1, gap: 2 },
+    owned: {
+      minHeight: t.size.button,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: t.space.sm,
+      borderRadius: t.radius.button,
+      backgroundColor: t.colors.successSoft,
+    },
+  });
 
 /**
- * The full-width No Ads card, in bubblegum pink: a violet No Ads badge, the title and what it does, a "Purchase pending" line while
- * pending, then the price button, or a non-pressable OWNED pill once the player has No Ads.
+ * The No Ads card: its icon, title and what it does, "Purchase pending" while Google Play holds
+ * it, then the price button, or an Owned line once the player has No Ads.
  */
 export function NoAdsCard({ view, onBuy }: NoAdsCardProps) {
+  const styles = useThemedStyles(makeStyles);
   const { statusText, button } = view;
 
   return (
-    <CandyCard tone="pink" style={styles.card}>
+    <Card>
       <View style={styles.row}>
-        <CandyBadge size={ICON_SIZE} variant="violet" icon="advertisements-off" />
-        <View style={styles.text}>
-          <GameText variant="heading" numberOfLines={1} adjustsFontSizeToFit>
-            {NO_ADS_TITLE}
-          </GameText>
-          <GameText variant="label">{NO_ADS_DESCRIPTION}</GameText>
+        <ListIcon icon="noAds" />
+        <View style={styles.info}>
+          <Text variant="headline">{NO_ADS_TITLE}</Text>
+          <Text variant="label" tone="muted">
+            {NO_ADS_DESCRIPTION}
+          </Text>
+          {statusText === null ? null : (
+            <Text variant="caption" tone="accent">
+              {statusText}
+            </Text>
+          )}
         </View>
       </View>
-      {statusText === null ? null : (
-        <GameText variant="label" style={styles.status}>
-          {statusText}
-        </GameText>
-      )}
       {button === null ? (
         <View
           accessible
           accessibilityRole="text"
           accessibilityLabel={NO_ADS_OWNED_ACCESSIBILITY_LABEL}
           style={styles.owned}>
-          <GameIcon name="check-bold" size={OWNED_ICON_SIZE} color={GameColors.greenBottom} />
-          <GameText tone="dark">{NO_ADS_OWNED_TEXT}</GameText>
+          <Icon name="check" size={20} color="success" />
+          <Text variant="button" tone="success">
+            {NO_ADS_OWNED_TEXT}
+          </Text>
         </View>
       ) : (
         <PriceButton button={button} onPress={onBuy} />
       )}
-    </CandyCard>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    gap: Spacing.two,
-    padding: Spacing.three,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  text: {
-    flex: 1,
-  },
-  status: {
-    textAlign: 'center',
-  },
-  owned: {
-    height: OWNED_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    borderRadius: Radius.pill,
-    borderWidth: OWNED_BORDER,
-    borderColor: GameColors.greenEdge,
-    backgroundColor: GameColors.cream,
-  },
-});

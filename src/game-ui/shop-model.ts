@@ -1,6 +1,6 @@
 /**
  * What the Shop screen shows for a Shop state: each card's price button (Table B), the store note
- * (Table S), RESTORE PURCHASES and the notice panel (Table N). Pure: no React or React Native, so
+ * (Table S), Restore purchases and the notice panel (Table N). Pure: no React or React Native, so
  * every rule and string is unit-tested. Prices are the store's own strings, shown as they are.
  */
 import {
@@ -17,11 +17,11 @@ import {
 import { type ShopNotice, type ShopState } from '@/shop/types';
 import { groupThousands } from '@/utils/format';
 
-export const SHOP_TITLE = 'SHOP';
+export const SHOP_TITLE = 'Shop';
 export const PURCHASE_PENDING_TEXT = 'Purchase pending';
-export const NO_ADS_TITLE = 'NO ADS';
+export const NO_ADS_TITLE = 'No Ads';
 export const NO_ADS_DESCRIPTION = 'Removes banners and in-between ads. Reward ads stay.';
-export const NO_ADS_OWNED_TEXT = 'OWNED';
+export const NO_ADS_OWNED_TEXT = 'Owned';
 export const NO_ADS_OWNED_ACCESSIBILITY_LABEL = 'No Ads: owned';
 
 const LOADING_LABEL = 'Loading...';
@@ -29,8 +29,8 @@ const UNAVAILABLE_LABEL = 'Unavailable';
 const NO_ADS_NAME = 'No Ads';
 
 const BADGE_TEXT: Readonly<Record<CoinPackBadge, string>> = {
-  popular: 'POPULAR',
-  bestValue: 'BEST VALUE',
+  popular: 'Popular',
+  bestValue: 'Best value',
 };
 
 const BADGE_SUFFIX: Readonly<Record<CoinPackBadge, string>> = {
@@ -60,7 +60,7 @@ export type CoinPackView = Readonly<{
   id: CoinPackId;
   /** The coins, grouped: "2,500". */
   amountText: string;
-  /** "POPULAR", "BEST VALUE" or null. */
+  /** "Popular", "Best value" or null. */
   badgeText: string | null;
   badge: CoinPackBadge | null;
   pileCoins: CoinPack['pileCoins'];
@@ -70,7 +70,7 @@ export type CoinPackView = Readonly<{
 }>;
 
 export type NoAdsView = Readonly<{
-  /** The player has No Ads: the card shows OWNED instead of a button, whatever the store state. */
+  /** The player has No Ads: the card shows Owned instead of a button, whatever the store state. */
   owned: boolean;
   statusText: string | null;
   /** Null when owned. */
@@ -178,14 +178,14 @@ export function storeNoteText(
 /** AC-34: enabled only when the store is ready and nothing is being bought or restored. */
 export function restoreButtonView(state: ShopState): RestoreButtonView {
   return {
-    label: state.restoring ? 'RESTORING...' : 'RESTORE PURCHASES',
+    label: state.restoring ? 'Restoring...' : 'Restore purchases',
     disabled: state.connection !== 'ready' || state.restoring || state.purchasing !== null,
     accessibilityLabel: 'Restore purchases',
   };
 }
 
-const PURCHASE_FAILED_TITLE = 'PURCHASE FAILED';
-const RESTORE_TITLE = 'RESTORE';
+const PURCHASE_FAILED_TITLE = 'Purchase failed';
+const RESTORE_TITLE = 'Restore';
 
 const ERROR_MESSAGES: Readonly<Record<Extract<ShopNotice, { kind: 'error' }>['error'], string>> = {
   network: "Couldn't reach Google Play. Check your connection and try again.",
@@ -198,13 +198,13 @@ const ERROR_MESSAGES: Readonly<Record<Extract<ShopNotice, { kind: 'error' }>['er
 function grantedContent(productId: ShopProductId, coins: number): ShopNoticeContent {
   if (isCoinPackId(productId)) {
     return {
-      title: 'THANK YOU!',
+      title: 'Thank you!',
       message: `${coinsName(coins)} were added to your balance.`,
       art: { kind: 'coins', pileCoins: COIN_PACKS[productId].pileCoins },
     };
   }
   return {
-    title: 'THANK YOU!',
+    title: 'Thank you!',
     message: 'No Ads is on. Banners and in-between ads are gone; reward ads stay.',
     art: { kind: 'noAds' },
   };
@@ -217,7 +217,7 @@ export function shopNoticeContent(notice: ShopNotice): ShopNoticeContent {
       return grantedContent(notice.productId, notice.coins);
     case 'pending':
       return {
-        title: 'PURCHASE PENDING',
+        title: 'Purchase pending',
         message: "Your payment is still processing. You'll get your item as soon as it completes.",
         art: null,
       };

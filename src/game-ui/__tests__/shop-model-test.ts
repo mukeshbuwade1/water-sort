@@ -44,14 +44,14 @@ describe('coin pack cards (Table B)', () => {
         id: 'coins_2500',
         amountText: '2,500',
         badge: 'popular',
-        badgeText: 'POPULAR',
+        badgeText: 'Popular',
         pileCoins: 4,
       },
       {
         id: 'coins_6500',
         amountText: '6,500',
         badge: 'bestValue',
-        badgeText: 'BEST VALUE',
+        badgeText: 'Best value',
         pileCoins: 5,
       },
     ]);
@@ -123,7 +123,7 @@ describe('coin pack cards (Table B)', () => {
 });
 
 describe('the No Ads card (Table B, AC-33)', () => {
-  it('shows OWNED whatever the store state', () => {
+  it('shows Owned whatever the store state', () => {
     for (const shopState of [
       INITIAL_SHOP_STATE,
       READY,
@@ -214,19 +214,19 @@ describe('the store note (Table S)', () => {
   });
 });
 
-describe('RESTORE PURCHASES (AC-34)', () => {
+describe('Restore purchases (AC-34)', () => {
   it.each([
-    ['idle', INITIAL_SHOP_STATE, 'RESTORE PURCHASES', true],
+    ['idle', INITIAL_SHOP_STATE, 'Restore purchases', true],
     [
       'unavailable',
       state({ connection: 'unavailable', unavailableReason: 'storeError' }),
-      'RESTORE PURCHASES',
+      'Restore purchases',
       true,
     ],
-    ['purchasing', state({ purchasing: 'coins_500' }), 'RESTORE PURCHASES', true],
-    ['restoring', state({ restoring: true }), 'RESTORING...', true],
-    ['ready', READY, 'RESTORE PURCHASES', false],
-    ['ready without prices', state({ prices: {} }), 'RESTORE PURCHASES', false],
+    ['purchasing', state({ purchasing: 'coins_500' }), 'Restore purchases', true],
+    ['restoring', state({ restoring: true }), 'Restoring...', true],
+    ['ready', READY, 'Restore purchases', false],
+    ['ready without prices', state({ prices: {} }), 'Restore purchases', false],
   ] as const)('is right when %p', (_case, shopState, label, disabled) => {
     expect(restoreButtonView(shopState)).toEqual({
       label,
@@ -240,56 +240,56 @@ describe('notices (Table N)', () => {
   it.each([
     [
       { kind: 'granted', productId: 'coins_2500', coins: 2500 },
-      'THANK YOU!',
+      'Thank you!',
       '2,500 coins were added to your balance.',
       { kind: 'coins', pileCoins: 4 },
     ],
     [
       { kind: 'granted', productId: 'no_ads', coins: 0 },
-      'THANK YOU!',
+      'Thank you!',
       'No Ads is on. Banners and in-between ads are gone; reward ads stay.',
       { kind: 'noAds' },
     ],
     [
       { kind: 'pending', productId: 'coins_500' },
-      'PURCHASE PENDING',
+      'Purchase pending',
       "Your payment is still processing. You'll get your item as soon as it completes.",
       null,
     ],
     [
       { kind: 'error', error: 'network' },
-      'PURCHASE FAILED',
+      'Purchase failed',
       "Couldn't reach Google Play. Check your connection and try again.",
       null,
     ],
     [
       { kind: 'error', error: 'unavailable' },
-      'PURCHASE FAILED',
+      'Purchase failed',
       "This item isn't available right now. Please try again later.",
       null,
     ],
     [
       { kind: 'error', error: 'verification' },
-      'PURCHASE FAILED',
+      'Purchase failed',
       "We couldn't confirm this purchase, so nothing was added. If you were charged, Google Play will refund it automatically.",
       null,
     ],
     [
       { kind: 'error', error: 'other' },
-      'PURCHASE FAILED',
+      'Purchase failed',
       'Something went wrong. Please try again.',
       null,
     ],
-    [{ kind: 'restored' }, 'RESTORE', 'Your purchases are restored.', null],
+    [{ kind: 'restored' }, 'Restore', 'Your purchases are restored.', null],
     [
       { kind: 'nothingToRestore' },
-      'RESTORE',
+      'Restore',
       "There's nothing to restore for this Google account.",
       null,
     ],
     [
       { kind: 'restoreFailed' },
-      'RESTORE',
+      'Restore',
       "Couldn't restore purchases. Check your connection and try again.",
       null,
     ],
