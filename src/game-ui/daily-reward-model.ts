@@ -198,15 +198,19 @@ export type DailyRewardAutoOpenInput = Readonly<{
   today: string;
   /** The date the panel last opened in this app session, or null. */
   shownOn: string | null;
+  /** The player has won the first level; until then Home teaches the game instead. */
+  hasWonFirstLevel: boolean;
 }>;
 
 /**
  * Whether DAILY REWARD should open by itself: only on a free, focused Home in the foreground,
- * with no consent form, while today's reward is claimable, on a valid date, and at most once per
- * date in the session.
+ * with no consent form, while today's reward is claimable, on a valid date, at most once per date
+ * in the session, and only once the first level is won, so a new player's first sight of Home is
+ * the game rather than a popup. Until then the Home card opens it.
  */
 export function shouldAutoOpenDailyReward(input: DailyRewardAutoOpenInput): boolean {
   return (
+    input.hasWonFirstLevel &&
     input.isFocused &&
     input.isAppActive &&
     input.canClaim &&

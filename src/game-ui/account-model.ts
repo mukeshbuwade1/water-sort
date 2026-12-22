@@ -1,5 +1,5 @@
 /**
- * Every player-facing string of the account options and the between-level pop-ups (Table T and
+ * Every player-facing string of the account options and the rate pop-up (Table T and
  * Table M). Pure: no React or React Native, so every string is unit-tested.
  */
 import {
@@ -17,12 +17,8 @@ export const SIGN_IN_UNAVAILABLE_TEXT = "Google sign-in isn't available in this 
 /** U2: the guest is not signed in to Firebase yet. */
 export const SIGN_IN_CONNECTING_TEXT = 'Not connected yet. Try again in a moment.';
 
-export const SIGN_IN_PROMPT_TITLE = 'Save your progress';
-/** The pop-up's body, and Profile's line above the button. */
 export const SIGN_IN_PITCH_TEXT =
   'Sign in with Google to keep your progress safe and play on another phone.';
-export const SIGN_IN_PROMPT_SUCCESS_TEXT =
-  "You're signed in. Your progress is saved to your Google account.";
 export const NOT_NOW_LABEL = 'Not now';
 
 export const RATE_PROMPT_TITLE = 'Rate Water Sort';

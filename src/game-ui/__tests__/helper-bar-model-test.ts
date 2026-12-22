@@ -12,9 +12,9 @@ import {
 
 describe('undo badge and label (Table H)', () => {
   it.each<[number, HelperBadge, string]>([
-    [0, { text: '3 FREE', isPrice: false }, 'Undo, 3 free left'],
-    [1, { text: '2 FREE', isPrice: false }, 'Undo, 2 free left'],
-    [2, { text: '1 FREE', isPrice: false }, 'Undo, 1 free left'],
+    [0, { text: '3 free', isPrice: false }, 'Undo, 3 free left'],
+    [1, { text: '2 free', isPrice: false }, 'Undo, 2 free left'],
+    [2, { text: '1 free', isPrice: false }, 'Undo, 1 free left'],
     [3, { text: '10', isPrice: true }, 'Undo, 10 coins'],
     [8, { text: '10', isPrice: true }, 'Undo, 10 coins'],
   ])('after %i undos', (undosUsed, badge, label) => {
@@ -25,7 +25,7 @@ describe('undo badge and label (Table H)', () => {
 
 describe('reset badge and label (Table H)', () => {
   it('is always free', () => {
-    expect(RESET_BADGE).toEqual({ text: 'FREE', isPrice: false });
+    expect(RESET_BADGE).toEqual({ text: 'Free', isPrice: false });
     expect(RESET_ACCESSIBILITY_LABEL).toBe('Reset, free');
   });
 });
@@ -33,8 +33,8 @@ describe('reset badge and label (Table H)', () => {
 describe('add bottle badge and label (Table H)', () => {
   it.each<[number, HelperBadge, string]>([
     [0, { text: '100', isPrice: true }, 'Add Bottle, 100 coins'],
-    [1, { text: 'USED', isPrice: false }, 'Add Bottle, used'],
-    [2, { text: 'USED', isPrice: false }, 'Add Bottle, used'],
+    [1, { text: 'Used', isPrice: false }, 'Add Bottle, used'],
+    [2, { text: 'Used', isPrice: false }, 'Add Bottle, used'],
   ])('after %i added', (bottlesAdded, badge, label) => {
     expect(addBottleBadge(bottlesAdded)).toEqual(badge);
     expect(addBottleAccessibilityLabel(bottlesAdded)).toBe(label);

@@ -5,7 +5,7 @@ type FakeRouter = { [K in keyof PlayRouter]: jest.Mock };
 
 /** A router with only the three methods the play screen uses, none bound to a navigation tree. */
 function fakeRouter(): FakeRouter {
-  return { dismissTo: jest.fn(), push: jest.fn(), replace: jest.fn() };
+  return { dismissTo: jest.fn(), push: jest.fn(), setParams: jest.fn() };
 }
 
 describe('goHome', () => {
@@ -15,7 +15,7 @@ describe('goHome', () => {
     expect(router.dismissTo).toHaveBeenCalledTimes(1);
     expect(router.dismissTo).toHaveBeenCalledWith('/');
     expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.setParams).not.toHaveBeenCalled();
   });
 });
 
@@ -26,31 +26,25 @@ describe('openCoinShop', () => {
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/coin-shop');
     expect(router.dismissTo).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.setParams).not.toHaveBeenCalled();
   });
 });
 
 describe('continueAfter', () => {
-  it('replaces level 1 with level 2', () => {
+  it('changes the screen from level 1 to level 2', () => {
     const router = fakeRouter();
     continueAfter(router, 1);
-    expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/play/[level]',
-      params: { level: '2' },
-    });
+    expect(router.setParams).toHaveBeenCalledTimes(1);
+    expect(router.setParams).toHaveBeenCalledWith({ level: '2' });
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('replaces the second-to-last level with the last one', () => {
+  it('changes the screen from the second-to-last level to the last one', () => {
     const router = fakeRouter();
     continueAfter(router, MAX_LEVEL - 1);
-    expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/play/[level]',
-      params: { level: String(MAX_LEVEL) },
-    });
+    expect(router.setParams).toHaveBeenCalledTimes(1);
+    expect(router.setParams).toHaveBeenCalledWith({ level: String(MAX_LEVEL) });
     expect(String(MAX_LEVEL)).toBe('9999');
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
@@ -61,7 +55,7 @@ describe('continueAfter', () => {
     continueAfter(router, MAX_LEVEL);
     expect(router.dismissTo).toHaveBeenCalledTimes(1);
     expect(router.dismissTo).toHaveBeenCalledWith('/');
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.setParams).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
 });

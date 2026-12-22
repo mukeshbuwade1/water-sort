@@ -1,5 +1,5 @@
 # A first-time player's Home: Play, full hearts, the starting coins, the top bar, the cards and the
-# tabs. Also opens the Hearts popup from the hearts pill.
+# tabs. How to play is in Settings, not on Home.
 appId: com.water.sort.game.puzzle
 name: Home shows a new player's game
 tags:
@@ -12,20 +12,10 @@ tags:
 - assertVisible: '220 coins'
 - assertVisible: 'Get more coins'
 - assertVisible: 'Settings'
+- assertNotVisible: 'How to play'
 - assertVisible: 'Daily reward, come back tomorrow'
 - assertVisible: 'Level 1'
 - assertVisible: 'Chest in 10 levels'
 - assertVisible: 'Home'
 - assertVisible: 'Shop'
 - assertVisible: 'Me'
-
-# The hearts pill opens Hearts, which says they are full.
-- tapOn: 'Hearts: 5 of 5, full'
-- extendedWaitUntil:
-    visible: 'All hearts are full'
-    timeout: 5000
-- tapOn: 'OK'
-- extendedWaitUntil:
-    notVisible: 'All hearts are full'
-    timeout: 5000
-- assertVisible: 'Play'

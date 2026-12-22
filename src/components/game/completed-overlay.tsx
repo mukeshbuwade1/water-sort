@@ -7,16 +7,22 @@ import { CompletedReward } from '@/components/game/completed-reward';
 import { ResultButtons, ResultCard } from '@/components/game/result-overlay-parts';
 import { WinStars } from '@/components/game/win-stars';
 import {
+  ALL_LEVELS_TEXT,
+  ALL_LEVELS_TITLE,
   helpersText,
+  isLastLevel,
   levelCompleteTitle,
   movesText,
   nextLevelLabel,
+  REQUEST_LEVELS_LABEL,
   winPraiseText,
 } from '@/game-ui/completed-model';
 import { useDoubleCoinsOffer } from '@/game-ui/use-double-coins-offer';
 import { useResultFocus } from '@/game-ui/use-result-focus';
 import { type StreakBonus } from '@/game-ui/win-streak-model';
 import { useActOnce } from '@/hooks/use-act-once';
+import { useOpenWebsite, WEBSITE_FAILED_TEXT } from '@/hooks/use-open-website';
+import { NoteLine } from '@/kit/note-line';
 import { SquareIconButton } from '@/kit/square-icon-button';
 import { type StarRating } from '@/player/types';
 import { type LevelChest } from '@/rewards/level-chest';
@@ -78,8 +84,10 @@ export function CompletedOverlay({
   const titleRef = useRef<ViewInstance>(null);
   const actOnce = useActOnce();
   const { shownCoins, offer } = useDoubleCoinsOffer(coins);
+  const { open: openWebsite, hasFailed: websiteFailed } = useOpenWebsite('game');
   useResultFocus(titleRef, reduceMotion, onShown);
-  const title = levelCompleteTitle(level);
+  const isLast = isLastLevel(level);
+  const title = isLast ? ALL_LEVELS_TITLE : levelCompleteTitle(level);
 
   return (
     <ResultCard reduceMotion={reduceMotion}>
@@ -91,7 +99,7 @@ export function CompletedOverlay({
           </Text>
         </View>
         <Text tone="muted" align="center">
-          {winPraiseText(stars)}
+          {isLast ? ALL_LEVELS_TEXT : winPraiseText(stars)}
         </Text>
       </View>
       <View style={styles.chips}>
@@ -118,6 +126,15 @@ export function CompletedOverlay({
         />
       )}
       <ResultButtons reduceMotion={reduceMotion}>
+        {isLast ? (
+          <Button
+            variant="secondary"
+            icon="mail"
+            label={REQUEST_LEVELS_LABEL}
+            onPress={() => openWebsite('feedback')}
+          />
+        ) : null}
+        {websiteFailed ? <NoteLine text={WEBSITE_FAILED_TEXT} announce /> : null}
         {offer === null ? null : (
           <Button
             variant="secondary"

@@ -17,9 +17,6 @@ import {
   RATE_PROMPT_RETRY_WINS,
   REFILL_LIVES_COST_COINS,
   REWARDED_COIN_MULTIPLIER,
-  SIGN_IN_PROMPT_EVERY_LEVELS,
-  SIGN_IN_PROMPT_FIRST_LEVEL,
-  SIGN_IN_PROMPT_MAX_SHOWS,
   UNDO_COST_COINS,
 } from '@/constants/economy';
 import {
@@ -129,27 +126,6 @@ export const REMOTE_SETTING_DEFINITIONS = [
     max: 10,
   },
   {
-    key: 'sign_in_prompt_first_level',
-    field: 'signInPromptFirstLevel',
-    defaultValue: SIGN_IN_PROMPT_FIRST_LEVEL,
-    min: 1,
-    max: 9999,
-  },
-  {
-    key: 'sign_in_prompt_every_levels',
-    field: 'signInPromptEveryLevels',
-    defaultValue: SIGN_IN_PROMPT_EVERY_LEVELS,
-    min: 1,
-    max: 1000,
-  },
-  {
-    key: 'sign_in_prompt_max_shows',
-    field: 'signInPromptMaxShows',
-    defaultValue: SIGN_IN_PROMPT_MAX_SHOWS,
-    min: 0,
-    max: 10,
-  },
-  {
     key: 'rate_prompt_delay_wins',
     field: 'ratePromptDelayWins',
     defaultValue: RATE_PROMPT_DELAY_WINS,
@@ -219,9 +195,6 @@ export function toRemoteSettings(values: RemoteSettingValues): RemoteSettings {
     firstInterstitialLevel: values.first_interstitial_level,
     interstitialMinSeconds: values.interstitial_min_seconds,
     rewardedCoinMultiplier: values.rewarded_coin_multiplier,
-    signInPromptFirstLevel: values.sign_in_prompt_first_level,
-    signInPromptEveryLevels: values.sign_in_prompt_every_levels,
-    signInPromptMaxShows: values.sign_in_prompt_max_shows,
     ratePromptDelayWins: values.rate_prompt_delay_wins,
     ratePromptRetryWins: values.rate_prompt_retry_wins,
     ratePromptMaxShows: values.rate_prompt_max_shows,

@@ -1,8 +1,15 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Coin,
+  Icon,
+  type IconName,
+  Text,
+  type Theme,
+  useFeedback,
+  useThemedStyles,
+} from '@mukeshbuwade1/game-ui';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CoinIcon } from '@/components/ui/coin-icon';
-import { type IconName, RoundIconButton } from '@/components/ui/round-icon-button';
-import { type BadgeColorName, Layout, Spacing } from '@/constants/theme';
+import { type HelperBadge, USED_BADGE } from '@/game-ui/helper-bar-model';
 import { type HelperButtonModel } from '@/game-ui/use-game-helpers';
 
 type HelperBarProps = {
@@ -11,60 +18,102 @@ type HelperBarProps = {
   addBottle: HelperButtonModel;
 };
 
-const BADGE_COIN_SIZE = 16;
+const ICON_SIZE = 24;
+const COIN_SIZE = 14;
+/** On a tablet the buttons stop growing, so the row stays a toolbar. */
+const BUTTON_MAX_WIDTH = 128;
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', justifyContent: 'center', gap: t.space.md },
+    button: {
+      flex: 1,
+      maxWidth: BUTTON_MAX_WIDTH,
+      minHeight: t.size.touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      paddingVertical: t.space.sm,
+      paddingHorizontal: t.space.xs,
+      borderRadius: t.radius.button,
+      backgroundColor: t.colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.colors.line,
+    },
+    pressed: { opacity: 0.6 },
+    disabled: { opacity: 0.4 },
+    cost: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
+  });
 
 /**
- * The row of helper buttons under the board: Undo, Reset and Add Bottle. Each badge shows the
- * price (with a coin) or the free uses left. Below the compact breakpoint the buttons drop to the
- * small size so a 320pt phone keeps its bottle cells at least 44pt wide.
+ * The helpers under the board, kit buttons like the top bar's: Undo, Reset and Add
+ * bottle, each with its icon, its name and what it costs now (the free undos left, Free, a price
+ * with a coin, or Used). Each button reads as one element, such as "Undo, 3 free left".
  */
 export function HelperBar({ undo, reset, addBottle }: HelperBarProps) {
-  const { width } = useWindowDimensions();
-  const isCompact = width < Layout.compactBreakpoint;
-  const size = isCompact ? 'sm' : 'lg';
+  const styles = useThemedStyles(makeStyles);
 
   return (
-    <View style={[styles.row, isCompact ? styles.rowCompact : styles.rowWide]}>
-      <HelperButton icon="undo-variant" size={size} model={undo} />
-      <HelperButton icon="restart" size={size} model={reset} />
-      <HelperButton icon="bottle-tonic-plus" variant="mint" size={size} model={addBottle} />
+    <View style={styles.row}>
+      <HelperButton icon="undo" name="Undo" model={undo} />
+      <HelperButton icon="restart" name="Reset" model={reset} />
+      <HelperButton icon="plus" name="Add bottle" model={addBottle} />
     </View>
   );
 }
 
 type HelperButtonProps = {
   icon: IconName;
-  /** Badge colour; defaults to violet. */
-  variant?: BadgeColorName;
-  size: 'sm' | 'lg';
+  name: string;
   model: HelperButtonModel;
 };
 
-function HelperButton({ icon, variant = 'violet', size, model }: HelperButtonProps) {
+function HelperButton({ icon, name, model }: HelperButtonProps) {
+  const styles = useThemedStyles(makeStyles);
+  const { trigger } = useFeedback();
+  const { disabled } = model;
+
   return (
-    <RoundIconButton
-      icon={icon}
-      size={size}
-      variant={variant}
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={model.accessibilityLabel}
-      badge={model.badge.text}
-      badgeIcon={model.badge.isPrice ? <CoinIcon size={BADGE_COIN_SIZE} /> : undefined}
-      disabled={model.disabled}
-      onPress={model.onPress}
-    />
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={() => {
+        trigger('tap');
+        model.onPress();
+      }}
+      style={({ pressed }) => [
+        styles.button,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}>
+      <Icon name={icon} size={ICON_SIZE} color="text" />
+      <Text variant="label" numberOfLines={1}>
+        {name}
+      </Text>
+      <HelperCost badge={model.badge} />
+    </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-  },
-  rowCompact: {
-    gap: Spacing.four,
-  },
-  rowWide: {
-    gap: Spacing.five,
-  },
-});
+/** A price in gold after a coin; free uses in the accent colour; Used in grey. */
+function HelperCost({ badge }: { badge: HelperBadge }) {
+  const styles = useThemedStyles(makeStyles);
+
+  if (badge.isPrice) {
+    return (
+      <View style={styles.cost}>
+        <Coin size={COIN_SIZE} />
+        <Text variant="caption" tone="gold">
+          {badge.text}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <Text variant="caption" tone={badge.text === USED_BADGE.text ? 'muted' : 'accent'}>
+      {badge.text}
+    </Text>
+  );
+}

@@ -28,7 +28,6 @@ export {
   type ShopProductParam,
   type SignInFailReasonParam,
   type SignInMethodParam,
-  type SignInPromptResultParam,
   type SignInResultParam,
 } from '@/analytics/events';
 export { useScreenView } from '@/analytics/use-screen-view';

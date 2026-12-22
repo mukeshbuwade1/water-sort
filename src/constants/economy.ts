@@ -56,17 +56,8 @@ export const INTERSTITIAL_MIN_SECONDS = 180;
 /** How many times the reward a rewarded ad pays in total; 2 doubles it (used by the AdMob feature). */
 export const REWARDED_COIN_MULTIPLIER = 2;
 
-/** The first completed level after which the SAVE YOUR PROGRESS pop-up may show. */
-export const SIGN_IN_PROMPT_FIRST_LEVEL = 5;
-
-/** Levels after the last SAVE YOUR PROGRESS pop-up before it may show again. */
-export const SIGN_IN_PROMPT_EVERY_LEVELS = 10;
-
-/** Most times the SAVE YOUR PROGRESS pop-up shows; 0 turns it off. */
-export const SIGN_IN_PROMPT_MAX_SHOWS = 3;
-
-/** Won levels after the sign-in pop-up is answered (or a sign-in) before the rate pop-up is due. */
-export const RATE_PROMPT_DELAY_WINS = 3;
+/** Won levels, counted from the first one, before the rate pop-up is due. */
+export const RATE_PROMPT_DELAY_WINS = 7;
 
 /** Won levels after a rate pop-up before it is due again. */
 export const RATE_PROMPT_RETRY_WINS = 10;

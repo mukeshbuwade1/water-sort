@@ -1,14 +1,9 @@
-import { Icon, Text, useFeedback, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon, Text, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
+import { StyleSheet, View } from 'react-native';
 
 import { heartsPillAccessibilityLabel } from '@/game-ui/hearts-model';
 import { useLivesStatus } from '@/hooks/use-lives-status';
 import { formatCountdown, toWholeCount } from '@/utils/format';
-
-type HeartsPillProps = {
-  /** Opens HEARTS, or OUT OF HEARTS with no heart left. */
-  onPress: () => void;
-};
 
 /** The kit's coin pill's height, so the two sit level in Home's bar. */
 const PILL_HEIGHT = 36;
@@ -33,39 +28,38 @@ const makeStyles = (t: Theme) =>
       alignSelf: 'stretch',
       backgroundColor: t.colors.line,
     },
-    // Wide enough for "Full" and "12:34", so the pill keeps its width as the countdown ticks.
+    // Wide enough for "12:34", so the pill keeps its width as the countdown ticks.
     status: { minWidth: 44 },
-    pressed: { opacity: 0.7 },
   });
 
 /**
- * Home's hearts, in the kit's pill style beside the coins: a red heart with the count, then "Full"
- * or the countdown to the next heart. One button, read as "Hearts: 3 of 5, next heart in 12
- * minutes". It ticks every second while it shows.
+ * Home's hearts, in the kit's pill style beside the coins: a red heart with the count and, while a
+ * heart is on its way, the countdown to it. It only shows the hearts; with none left, Play opens
+ * Out of hearts. Read as one line, such as "Hearts: 3 of 5, next heart in 12 minutes". It ticks
+ * every second while it shows.
  */
-export function HeartsPill({ onPress }: HeartsPillProps) {
+export function HeartsPill() {
   const styles = useThemedStyles(makeStyles);
-  const { trigger } = useFeedback();
   const { lives, nextLifeInSeconds } = useLivesStatus();
 
   return (
-    <Pressable
-      onPress={() => {
-        trigger('tap');
-        onPress();
-      }}
-      accessibilityRole="button"
+    <View
+      accessible
+      accessibilityRole="text"
       accessibilityLabel={heartsPillAccessibilityLabel(lives, nextLifeInSeconds)}
-      hitSlop={4}
-      style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
+      style={styles.pill}>
       <View style={styles.count}>
         <Icon name="heart" size={HEART_SIZE} color="danger" filled />
         <Text variant="label">{String(toWholeCount(lives))}</Text>
       </View>
-      <View style={styles.divider} />
-      <Text variant="label" tone="muted" align="center" style={styles.status}>
-        {nextLifeInSeconds === null ? 'Full' : formatCountdown(nextLifeInSeconds)}
-      </Text>
-    </Pressable>
+      {nextLifeInSeconds === null ? null : (
+        <>
+          <View style={styles.divider} />
+          <Text variant="label" tone="muted" align="center" style={styles.status}>
+            {formatCountdown(nextLifeInSeconds)}
+          </Text>
+        </>
+      )}
+    </View>
   );
 }

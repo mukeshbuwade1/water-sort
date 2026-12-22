@@ -70,7 +70,7 @@ describe('stuckUndoOption (Table N)', () => {
       { canUndo: true, undosUsed: 0, coins: 0 },
       'free undo with no coins',
       {
-        badge: { text: '3 FREE', isPrice: false },
+        badge: { text: '3 free', isPrice: false },
         accessibilityLabel: 'Undo, 3 free left',
         disabled: false,
         cost: 0,
@@ -100,7 +100,7 @@ describe('stuckUndoOption (Table N)', () => {
       { canUndo: false, undosUsed: 0, coins: 500 },
       'nothing to undo',
       {
-        badge: { text: '3 FREE', isPrice: false },
+        badge: { text: '3 free', isPrice: false },
         accessibilityLabel: 'Undo, 3 free left',
         disabled: true,
         cost: 0,
@@ -137,7 +137,7 @@ describe('stuckAddBottleOption (Table N)', () => {
       { canAddBottle: false, bottlesAdded: 1, coins: 500 },
       'already used',
       {
-        badge: { text: 'USED', isPrice: false },
+        badge: { text: 'Used', isPrice: false },
         accessibilityLabel: 'Add Bottle, used',
         disabled: true,
         cost: 100,

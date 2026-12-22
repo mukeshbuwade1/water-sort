@@ -45,8 +45,6 @@ export type SignInResultParam = 'linked' | 'switched';
 export type SignInFailReasonParam =
   'cancelled' | 'no_account' | 'network' | 'unavailable' | 'other';
 
-export type SignInPromptResultParam = 'signed_in' | 'not_now';
-
 export type RatePromptResultParam = 'rate' | 'later';
 
 /** Each event's parameters, all required; `null` for an event that takes none. */
@@ -72,8 +70,6 @@ export type AnalyticsEvents = {
   purchase_started: { product: ShopProductParam };
   purchase_completed: { product: ShopProductParam };
   purchase_failed: { product: ShopProductParam; reason: PurchaseFailReasonParam };
-  sign_in_prompt_shown: { level: number };
-  sign_in_prompt_result: { result: SignInPromptResultParam };
   sign_in_success: {
     method: SignInMethodParam;
     result: SignInResultParam;

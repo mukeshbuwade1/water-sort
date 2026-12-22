@@ -46,10 +46,10 @@ name: Undo, reset and add bottle work on a level
 - assertVisible: 'Bottle 4: empty'
 
 # ADD BOTTLE spends 100 of the 220 coins for a sixth, empty bottle.
-- assertVisible: 'Coins: 220'
+- assertVisible: '220 coins'
 - tapOn: 'Add Bottle, 100 coins'
 - extendedWaitUntil:
     visible: 'Bottle 6: empty'
     timeout: 5000
-- assertVisible: 'Coins: 120'
+- assertVisible: '120 coins'
 - assertVisible: 'Add Bottle, used'

@@ -31,9 +31,6 @@ describe('parseRemoteSettings: every key (T9)', () => {
       first_interstitial_level: remote('9999'),
       interstitial_min_seconds: remote('0'),
       rewarded_coin_multiplier: remote('10'),
-      sign_in_prompt_first_level: remote('9999'),
-      sign_in_prompt_every_levels: remote('1000'),
-      sign_in_prompt_max_shows: remote('0'),
       rate_prompt_delay_wins: remote('1'),
       rate_prompt_retry_wins: remote('1000'),
       rate_prompt_max_shows: remote('10'),
@@ -67,9 +64,6 @@ describe('parseRemoteSettings: every key (T9)', () => {
       firstInterstitialLevel: 9999,
       interstitialMinSeconds: 0,
       rewardedCoinMultiplier: 10,
-      signInPromptFirstLevel: 9999,
-      signInPromptEveryLevels: 1000,
-      signInPromptMaxShows: 0,
       ratePromptDelayWins: 1,
       ratePromptRetryWins: 1000,
       ratePromptMaxShows: 10,
@@ -154,21 +148,12 @@ describe('parseRemoteSettings: invalid values (T9)', () => {
 describe('parseRemoteSettings: the pop-up keys (AC-34)', () => {
   it("checks the pop-up keys' ranges, where 0 shows is allowed", () => {
     const { settings, invalidKeys } = parseRemoteSettings({
-      sign_in_prompt_first_level: remote('0'),
-      sign_in_prompt_every_levels: remote('1001'),
-      sign_in_prompt_max_shows: remote('11'),
       rate_prompt_delay_wins: remote('0'),
       rate_prompt_retry_wins: remote('1001'),
       rate_prompt_max_shows: remote('0'),
     });
     expect(settings).toEqual({ ...DEFAULT_REMOTE_SETTINGS, ratePromptMaxShows: 0 });
-    expect(invalidKeys).toEqual([
-      'sign_in_prompt_first_level',
-      'sign_in_prompt_every_levels',
-      'sign_in_prompt_max_shows',
-      'rate_prompt_delay_wins',
-      'rate_prompt_retry_wins',
-    ]);
+    expect(invalidKeys).toEqual(['rate_prompt_delay_wins', 'rate_prompt_retry_wins']);
   });
 });
 

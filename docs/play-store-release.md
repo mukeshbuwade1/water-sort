@@ -21,7 +21,7 @@ Status checked on 2026-12-05 (repo, website, EAS and Firebase CLI). Steps in you
 | EAS (Expo builds)                                                               | First production build made on another Mac with another Expo account (2026-12-05); its upload key and version counter are there. `@mukeshbuwade1/water-sort` has the Firebase variables but no builds |
 | AdMob                                                                           | Not in the first release: account under verification, so ads are switched off in code (launch-todo §5)                                                                                                |
 | Crashlytics and Mixpanel                                                        | In code on branch `ui-refresh-analytics`, not merged; Mixpanel has no token yet                                                                                                                       |
-| Over-the-air updates (EAS Update)                                               | Set up on branch `ui-refresh-analytics` (2026-12-07), not merged. Only builds made after it can take updates; the first Play build can't (see "Over-the-air updates" below)                           |
+| Over-the-air updates (EAS Update)                                               | Set up (2026-12-07) and on `main`. Only builds made after it can take updates; the first Play build can't (see "Over-the-air updates" below)                                                          |
 | Play Console app                                                                | Created; first bundle uploaded to internal testing; privacy policy and contact email added (you, 2026-12-05)                                                                                          |
 
 ## Next steps
@@ -144,9 +144,8 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
   - play a few levels, with sound and music on (nobody has listened to the generated audio yet);
   - no ads, consent form, "watch an ad" offer or No Ads offer anywhere;
   - buy each coin pack with test cards, cancel a purchase, then use RESTORE PURCHASES after reinstalling (launch-todo §6, step 6);
-  - sign in with Google, sign out, sign in again, and delete the account;
   - the Feedback, Report a bug, Privacy and Terms links;
-  - the SAVE YOUR PROGRESS pop-up after level 5 and the RATE WATER SORT pop-up after it.
+  - the RATE WATER SORT pop-up after the seventh won level.
 - [ ] Read the pre-launch report (Play Console, Testing) and fix any crashes or accessibility warnings it finds.
 
 ## Phase 8: Closed testing (only for a personal account created after 13 November 2023)
@@ -187,6 +186,26 @@ JavaScript and asset changes (game logic, screens, texts, images, sounds) can re
 
 - **Roll back** a bad update with `npx eas-cli@latest update:rollback`, or publish a fixed one.
 
+## Crash and error monitoring (Sentry)
+
+Crashlytics already reports crashes and uncaught errors. Sentry adds the screens' error boundary reports and readable stack traces (source maps). It is off until the build has a DSN, so nothing changes for a build without one.
+
+- **What reports.** Release builds only (a development build never sends). Uncaught JavaScript errors, native crashes, and the errors behind the "Something went wrong" screen (`reportError` in `src/native-firebase/report-error.ts` sends each one to Crashlytics and Sentry). No tracing, screenshots, IP address or user data (`sendDefaultPii` is off); the options are in `src/monitoring/sentry-config.ts`.
+- **Owner steps** (the code needs a Sentry account and project, which only you can create):
+  1. [ ] Create a free Sentry account at sentry.io and a project of platform **React Native**. Copy its **DSN**, and note the organization slug and project slug.
+  2. [ ] Create an **Organization Auth Token** (Settings, Developer Settings, Organization Tokens) for source map upload.
+  3. [ ] In `.env.local` (local builds) and as EAS environment variables for `preview` and `production`, set `EXPO_PUBLIC_SENTRY_DSN` (plain text), `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` (visibility **sensitive**):
+
+     ```bash
+     npx eas-cli@latest env:create --name EXPO_PUBLIC_SENTRY_DSN --value "<dsn>" --environment preview --environment production --visibility plaintext
+     npx eas-cli@latest env:create --name SENTRY_AUTH_TOKEN --value "<token>" --environment preview --environment production --visibility sensitive
+     ```
+
+  4. [ ] Make a new build (preview first). With a DSN at build time the Sentry config plugin is added, which changes the native fingerprint: **this build can't take updates made before it**, and the first Play build should be made with it.
+  5. [ ] Check it works: temporarily throw in a screen (or use Sentry's "Test event" button for the project) in a preview build, and see the event in Sentry with a readable stack.
+- **Updates and source maps.** A release build uploads its source maps itself. After `eas update`, upload the update's maps too: `npx eas-cli@latest env:exec production 'npx sentry-expo-upload-sourcemaps dist'` after `npx expo export`. Check the command name against the Sentry docs when you first do it (they list both `sentry-expo-upload-sourcemaps` and `@sentry/expo-upload-sourcemaps`).
+- **Privacy.** Sentry is a second processor of crash data: add it to the privacy policy and answer the Play Data safety form's "crash logs" and "diagnostics" rows accordingly (collected, not linked to identity, for app functionality and analytics).
+
 ## Store listing text (drafts to review)
 
 **App name** (24 of 30 characters): Water Sort: Liquid Color
@@ -212,8 +231,8 @@ WHAT'S INSIDE
 • Bright, easy-to-tell colors, with screen reader labels for every bottle.
 • Sound, music and vibration you can switch on or off.
 
-SAVE YOUR PROGRESS
-Play right away with no sign-up. Sign in with Google any time to keep your progress safe and continue on another phone.
+PLAY RIGHT AWAY
+No sign-up and no account. Just open the game and play.
 
 Water Sort: Liquid Color is free to play, with no ads. Optional coin packs are available as in-app purchases.
 ```

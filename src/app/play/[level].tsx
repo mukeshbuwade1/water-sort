@@ -1,15 +1,21 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { continueWithInterstitial, ensureFullScreenAdsLoaded, useGameBanner } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { GameBanner } from '@/components/ads/game-banner';
 import { LevelBoard } from '@/components/game/level-board';
+import { LevelFadeContext } from '@/components/game/level-fade';
 import { RatePromptPanel } from '@/components/prompts/rate-prompt-panel';
-import { SignInPromptPanel } from '@/components/prompts/sign-in-prompt-panel';
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { Layout, Spacing } from '@/constants/theme';
+import { Layout, Motion, Spacing } from '@/constants/theme';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { requestOutOfHeartsPanel } from '@/game-ui/out-of-hearts-request';
 import { continueAfter, goHome, openCoinShop } from '@/game-ui/play-navigation';
@@ -20,11 +26,9 @@ import { isLevelUnlocked } from '@/player/progress';
 import { getPlayerSnapshot } from '@/player/store';
 import {
   answerRatePrompt,
-  answerSignInPrompt,
   type BetweenLevelPrompt,
   openPlayStoreListing,
   type RatePromptAnswer,
-  type SignInPromptAnswer,
   takeBetweenLevelPrompt,
 } from '@/prompts';
 import { parseLevelParam } from '@/utils/level';
@@ -35,6 +39,10 @@ export default function PlayScreen() {
   const level = parseLevelParam(params.level);
   // Decided once, when the screen mounts: losing a heart on this screen never sends the player away.
   const hasLifeOnEntry = useMountValue(() => hasLifeToPlay(getPlayerSnapshot(), Date.now()));
+  // Next level changes this screen's level rather than opening a new screen, so any level other
+  // than the one the screen opened with arrived that way, and fades in. It is always playable: a
+  // level is won only with a heart left, and winning never spends one.
+  const entryLevel = useMountValue(() => level);
 
   if (level === null || !isLevelUnlocked(level, currentLevel)) {
     return <RedirectHome outOfHearts={false} />;
@@ -42,7 +50,7 @@ export default function PlayScreen() {
   if (!hasLifeOnEntry) {
     return <RedirectHome outOfHearts />;
   }
-  return <LevelScreen level={level} />;
+  return <LevelScreen key={level} level={level} fadesIn={level !== entryLevel} />;
 }
 
 /**
@@ -68,36 +76,60 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
 
 /**
  * The level, with the banner slot under the content column while a banner can show (the column
- * then leaves the bottom safe area to the slot). COMPLETED!'s CONTINUE may show an interstitial
+ * then leaves the bottom safe area to the slot). It is mounted afresh for each level. Next level
+ * fades the level and its popup out over the violet background, then changes the level, which fades
+ * in; under Reduce Motion the change is instant. COMPLETED!'s CONTINUE may show an interstitial
  * first; once the screen has unmounted (the player left during the ad's wait), the continuation
  * does nothing, so it never navigates from a screen that is gone. Without an interstitial, the
  * break may open the SAVE YOUR PROGRESS or RATE WATER SORT pop-up over COMPLETED!, and the next
  * level opens once it is finished.
  */
-function LevelScreen({ level }: { level: number }) {
+function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
   const router = useRouter();
   const banner = useGameBanner();
   const padding = useScreenPadding({ bottomInset: banner === null });
   const isMountedRef = useRef(true);
   const hasContinuedRef = useRef(false);
+  /** The wait for the fade out before the next level opens; cleared if the player leaves first. */
+  const fadeOutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [prompt, setPrompt] = useState<BetweenLevelPrompt | null>(null);
+  const reduceMotion = useReducedMotion();
+  const fade = useSharedValue(fadesIn && !reduceMotion ? 0 : 1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
   useScreenView('game');
+
+  useEffect(() => {
+    if (fadesIn && !reduceMotion) {
+      fade.set(withTiming(1, { duration: Motion.levelFadeInMs }));
+    }
+  }, [fade, fadesIn, reduceMotion]);
 
   useEffect(() => {
     isMountedRef.current = true;
     ensureFullScreenAdsLoaded();
     return () => {
       isMountedRef.current = false;
+      if (fadeOutRef.current !== null) {
+        clearTimeout(fadeOutRef.current);
+      }
     };
   }, []);
 
-  /** Opens the next level at most once per screen. */
+  /** Opens the next level at most once per level, once the level has faded out. */
   function moveOn() {
     if (hasContinuedRef.current) {
       return;
     }
     hasContinuedRef.current = true;
-    continueAfter(router, level);
+    if (reduceMotion) {
+      continueAfter(router, level);
+      return;
+    }
+    fade.set(withTiming(0, { duration: Motion.levelFadeOutMs }));
+    fadeOutRef.current = setTimeout(() => {
+      fadeOutRef.current = null;
+      continueAfter(router, level);
+    }, Motion.levelFadeOutMs);
   }
 
   function onContinue() {
@@ -114,12 +146,6 @@ function LevelScreen({ level }: { level: number }) {
     });
   }
 
-  function finishSignIn(answer: SignInPromptAnswer) {
-    setPrompt(null);
-    answerSignInPrompt(answer);
-    moveOn();
-  }
-
   function finishRate(answer: RatePromptAnswer) {
     setPrompt(null);
     answerRatePrompt(answer);
@@ -132,17 +158,17 @@ function LevelScreen({ level }: { level: number }) {
 
   return (
     <ScreenBackground>
-      <View style={[styles.column, padding]}>
-        <LevelBoard
-          key={level}
-          level={level}
-          onHome={() => goHome(router)}
-          onContinue={onContinue}
-          onGetCoins={() => openCoinShop(router)}
-        />
-      </View>
+      <LevelFadeContext value={fade}>
+        <Animated.View style={[styles.column, padding, fadeStyle]}>
+          <LevelBoard
+            level={level}
+            onHome={() => goHome(router)}
+            onContinue={onContinue}
+            onGetCoins={() => openCoinShop(router)}
+          />
+        </Animated.View>
+      </LevelFadeContext>
       {banner === null ? null : <GameBanner banner={banner} />}
-      <SignInPromptPanel visible={prompt === 'signIn'} level={level} onDone={finishSignIn} />
       <RatePromptPanel visible={prompt === 'rate'} onDone={finishRate} />
     </ScreenBackground>
   );

@@ -42,7 +42,21 @@ export function coinsTotalText(total: number): string {
   return `Coins added · ${groupThousands(total)} total`;
 }
 
+/** True on the last level, after which there is no next one. */
+export function isLastLevel(level: number): boolean {
+  return level >= MAX_LEVEL;
+}
+
+/** The title of the last level's win: the player has finished the game. */
+export const ALL_LEVELS_TITLE = 'You finished every level!';
+
+/** The line under it, in place of what the stars mean. */
+export const ALL_LEVELS_TEXT = 'Thank you for playing. Want more? Tell us.';
+
+/** The button that asks for more levels, on the feedback page. */
+export const REQUEST_LEVELS_LABEL = 'Request more levels';
+
 /** The main button: "Next level", or "Done" on the last level, which goes Home. */
 export function nextLevelLabel(level: number): string {
-  return level >= MAX_LEVEL ? 'Done' : 'Next level';
+  return isLastLevel(level) ? 'Done' : 'Next level';
 }

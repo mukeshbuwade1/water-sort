@@ -1,4 +1,4 @@
-import { CoinPill, GameHeader, Screen } from '@mukeshbuwade1/game-ui';
+import { CoinPill, GameHeader } from '@mukeshbuwade1/game-ui';
 import { useRouter } from 'expo-router';
 
 import { useScreenView } from '@/analytics';
@@ -6,7 +6,7 @@ import { ShopBody } from '@/components/shop/shop-body';
 import { SHOP_TITLE } from '@/game-ui/shop-model';
 import { useActOnce } from '@/hooks/use-act-once';
 import { useCoins } from '@/hooks/use-player';
-import { useKitStatusBar } from '@/kit/use-kit-status-bar';
+import { VioletScreen } from '@/kit/violet-screen';
 
 /**
  * The Shop over a level, opened by FAILED!'s GET COINS: Back, the title and the player's coins,
@@ -20,16 +20,15 @@ export default function CoinShopScreen() {
   // Back acts once, so a double tap cannot also leave the level underneath.
   const actOnce = useActOnce();
   useScreenView('shop');
-  useKitStatusBar();
 
   return (
-    <Screen scroll>
+    <VioletScreen scroll>
       <GameHeader
         title={SHOP_TITLE}
         onBack={() => actOnce(() => router.back())}
         right={<CoinPill amount={coins} />}
       />
       <ShopBody />
-    </Screen>
+    </VioletScreen>
   );
 }

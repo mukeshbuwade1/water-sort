@@ -17,10 +17,6 @@ export type RemoteSettings = Readonly<{
   firstInterstitialLevel: number;
   interstitialMinSeconds: number;
   rewardedCoinMultiplier: number;
-  signInPromptFirstLevel: number;
-  signInPromptEveryLevels: number;
-  /** 0 turns the sign-in pop-up off. */
-  signInPromptMaxShows: number;
   ratePromptDelayWins: number;
   ratePromptRetryWins: number;
   /** 0 turns the rate pop-up off. */

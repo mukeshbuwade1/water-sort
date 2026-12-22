@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { CompletedOverlay } from '@/components/game/completed-overlay';
 import { FailedOverlay } from '@/components/game/failed-overlay';
+import { useLevelFadeStyle } from '@/components/game/level-fade';
 import { NoMovesPanel } from '@/components/game/no-moves-panel';
 import { OUT_OF_HEARTS_TITLE, OutOfHeartsContent } from '@/components/hearts/out-of-hearts-content';
 import { GameColors, Motion } from '@/constants/theme';
@@ -99,12 +100,16 @@ type OutcomeStageProps = {
   reduceMotion: boolean;
 };
 
-/** The Modal's contents, mounted only while it shows, so each presentation fades in afresh. */
+/**
+ * The Modal's contents, mounted only while it shows, so each presentation fades in afresh. It fades
+ * out with the level when Next level leaves it.
+ */
 function OutcomeStage({ shown, outcome, session, reduceMotion }: OutcomeStageProps) {
   const backdropStyle = useBackdropStyle(shown.isRevealed, reduceMotion);
+  const levelFadeStyle = useLevelFadeStyle();
 
   return (
-    <View style={styles.fill}>
+    <Animated.View style={[styles.fill, levelFadeStyle]}>
       <Animated.View style={[styles.backdrop, backdropStyle]} />
       <View style={styles.centre}>
         {shown.isRevealed ? (
@@ -116,7 +121,7 @@ function OutcomeStage({ shown, outcome, session, reduceMotion }: OutcomeStagePro
           />
         ) : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

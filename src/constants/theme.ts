@@ -33,6 +33,34 @@ export const GameColors = {
   backdrop: 'rgba(18, 6, 46, 0.72)',
 } as const;
 
+/**
+ * The tab bar under the violet screens: the gradient's deep top colour, so the bar reads as part of
+ * the game's world, with a faint light line on top.
+ */
+export const TabBarColors = {
+  bar: GameColors.backgroundTop,
+  edge: 'rgba(255, 255, 255, 0.12)',
+} as const;
+
+/**
+ * Home's Play button: gold, the violet's opposite, so the one main action stands out from the violet
+ * cards and pills around it, with the deep ink for its label and a darker gold edge under it.
+ */
+export const PlayButtonColors = {
+  face: GameColors.gold,
+  edge: GameColors.goldEdge,
+  label: GameColors.ink,
+} as const;
+
+/** The error fallback screen, which draws without the kit's theme: the gold button on the violet. */
+export const ErrorFallbackColors = {
+  text: GameColors.white,
+  textMuted: GameColors.violetLight,
+  button: GameColors.gold,
+  buttonEdge: GameColors.goldEdge,
+  buttonLabel: GameColors.ink,
+} as const;
+
 /** Two-stop vertical gradients, ordered top then bottom. */
 export const Gradients = {
   background: [GameColors.backgroundTop, GameColors.backgroundBottom],
@@ -119,42 +147,11 @@ export const ChestColors = {
   edge: '#5A2C0E',
 } as const;
 
-/**
- * The win streak's candy flame: the outer flame's gradient (top, bottom), the darker edge drawn
- * under it, and the inner flame's gradient (top, bottom).
- */
-export const FlameColors = {
-  outerTop: '#FFB23E',
-  outerBottom: '#F2552C',
-  edge: '#A3321A',
-  innerTop: '#FFF6B0',
-  innerBottom: '#FFC83D',
-} as const;
-
 /** The candy heart: top and bottom of its gradient and the edge drawn under it. */
 export const HeartColors = {
   top: '#FF8A7E',
   bottom: '#D9281E',
   edge: '#8E1C16',
-} as const;
-
-/** The Home PLAY button: a lime face in a cream frame, with a dark green outline on the label. */
-export const PlayButtonColors = {
-  faceTop: '#A9E86C',
-  faceMid: '#72C840',
-  faceBottom: '#4FA52B',
-  frame: '#F8E8C6',
-  frameEdge: '#C69C62',
-  labelOutline: '#1F5A12',
-  gloss: 'rgba(255, 255, 255, 0.2)',
-} as const;
-
-/** The HUD counters: the cream pill and its plum value, and the outline on the hearts number. */
-export const CounterColors = {
-  pill: '#FBEAD4',
-  pillEdge: 'rgba(120, 72, 40, 0.28)',
-  value: '#4A1D5E',
-  heartNumberOutline: '#8E1C16',
 } as const;
 
 /** The Home profile tile: a pink frame round a lavender square with a white figure. */
@@ -330,6 +327,9 @@ export const Motion = {
   pressInMs: 80,
   panelFromScale: 0.85,
   panelFadeMs: 180,
+  /** Next level: the finished level and its popup fade out, then the next level fades in. */
+  levelFadeOutMs: 200,
+  levelFadeInMs: 250,
   /** Gap between the entrances of neighbouring result stars. */
   overlayStepMs: 150,
   /** Rise-and-fade entrance of result overlay elements. */

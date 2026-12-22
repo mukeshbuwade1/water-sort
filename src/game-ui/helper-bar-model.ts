@@ -27,11 +27,11 @@ function priceBadge(price: number): HelperBadge {
   return { text: groupThousands(price), isPrice: true };
 }
 
-/** "<n> FREE" while free undos are left, then the undo price. */
+/** "<n> free" while free undos are left, then the undo price. */
 export function undoBadge(undosUsed: number): HelperBadge {
   const freeLeft = getFreeUndosLeft(undosUsed);
   return freeLeft > 0
-    ? { text: `${freeLeft} FREE`, isPrice: false }
+    ? { text: `${freeLeft} free`, isPrice: false }
     : priceBadge(helperPrice('undo'));
 }
 
@@ -43,7 +43,7 @@ export function undoAccessibilityLabel(undosUsed: number): string {
     : `Undo, ${groupThousands(helperPrice('undo'))} coins`;
 }
 
-export const RESET_BADGE: HelperBadge = { text: 'FREE', isPrice: false };
+export const RESET_BADGE: HelperBadge = { text: 'Free', isPrice: false };
 
 export const RESET_ACCESSIBILITY_LABEL = 'Reset, free';
 
@@ -51,11 +51,12 @@ function isAddBottleUsed(bottlesAdded: number): boolean {
   return bottlesAdded >= MAX_ADDED_BOTTLES_PER_ATTEMPT;
 }
 
-/** The Add Bottle price, or "USED" once the attempt's bottle has been added. */
+/** Add Bottle's caption once the attempt's bottle has been added. */
+export const USED_BADGE: HelperBadge = { text: 'Used', isPrice: false };
+
+/** The Add Bottle price, or "Used" once the attempt's bottle has been added. */
 export function addBottleBadge(bottlesAdded: number): HelperBadge {
-  return isAddBottleUsed(bottlesAdded)
-    ? { text: 'USED', isPrice: false }
-    : priceBadge(helperPrice('addBottle'));
+  return isAddBottleUsed(bottlesAdded) ? USED_BADGE : priceBadge(helperPrice('addBottle'));
 }
 
 /** "Add Bottle, <price> coins", or "Add Bottle, used" once the bottle has been added. */

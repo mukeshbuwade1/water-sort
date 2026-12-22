@@ -67,6 +67,15 @@ export function isAdsBuild(raw: string | undefined): boolean {
   return raw?.trim().toLowerCase() === 'true';
 }
 
+/**
+ * Whether the build has Sentry: `EXPO_PUBLIC_SENTRY_DSN` is a well-formed DSN. The same rule as
+ * `isSentryBuild` in `src/monitoring/sentry-config.ts`, which the app reads at run time (this file
+ * can't import from `src`).
+ */
+export function isSentryBuild(raw: string | undefined): boolean {
+  return /^https:\/\/[^@\s/]+@[^\s/]+\/\d+$/.test(raw?.trim() ?? '');
+}
+
 const INVALID_ADMOB_APP_ID_WARNING =
   "EXPO_PUBLIC_ADMOB_ANDROID_APP_ID is not a valid AdMob app ID (ca-app-pub-<16 digits>~<10 digits>); using Google's sample app ID.";
 
@@ -94,6 +103,7 @@ export function createAppConfig({
   googleServicesFile = GOOGLE_SERVICES_FILE,
   admobAndroidAppId,
   adsEnabled = false,
+  sentryEnabled = false,
 }: {
   hasGoogleServicesFile: boolean;
   /** The file's path, when it is not `./google-services.json` (EAS builds). */
@@ -101,6 +111,8 @@ export function createAppConfig({
   admobAndroidAppId: string;
   /** `EXPO_PUBLIC_ADS_ENABLED` at build time; off by default. */
   adsEnabled?: boolean;
+  /** `EXPO_PUBLIC_SENTRY_DSN` is a valid DSN at build time; off by default. */
+  sentryEnabled?: boolean;
 }): ExpoConfig {
   return {
     name: 'Water Sort: Liquid Color',
@@ -177,6 +189,10 @@ export function createAppConfig({
       ...(hasGoogleServicesFile
         ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']
         : []),
+      // Sentry's plugin adds its Gradle plugin, which uploads source maps. It reads the account
+      // from SENTRY_ORG, SENTRY_PROJECT and SENTRY_AUTH_TOKEN, so only a build with a DSN has it
+      // (it is part of the native fingerprint).
+      ...(sentryEnabled ? ['@sentry/react-native/expo'] : []),
     ],
     experiments: {
       typedRoutes: true,
@@ -202,5 +218,6 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     googleServicesFile: easGoogleServicesFile,
     admobAndroidAppId: resolveAdmobAndroidAppId(rawAdmobAppId),
     adsEnabled: isAdsBuild(process.env.EXPO_PUBLIC_ADS_ENABLED),
+    sentryEnabled: isSentryBuild(process.env.EXPO_PUBLIC_SENTRY_DSN),
   });
 };

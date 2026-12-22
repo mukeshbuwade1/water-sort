@@ -1,4 +1,4 @@
-import { GameHeader, IconButton, Screen } from '@mukeshbuwade1/game-ui';
+import { GameHeader, IconButton } from '@mukeshbuwade1/game-ui';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -9,17 +9,16 @@ import { AccountSection } from '@/components/me/account-section';
 import { PlayerStats } from '@/components/me/player-stats';
 import { ProfileCard } from '@/components/me/profile-card';
 import { type AccountConfirmMode } from '@/game-ui/account-model';
-import { useKitStatusBar } from '@/kit/use-kit-status-bar';
+import { VioletScreen } from '@/kit/violet-screen';
 
 /**
- * Me: the player's name (which they can edit), their stats and their account. Sign out and Delete
+ * Me, on the violet like Home, with Back to Home: the player's name (which they can edit), their stats and their account. Sign out and Delete
  * account ask first, in a confirmation over this screen.
  */
 export default function MeScreen() {
   const router = useRouter();
   const [confirm, setConfirm] = useState<AccountConfirmMode | null>(null);
   useScreenView('me');
-  useKitStatusBar();
 
   // A notice from an earlier visit (such as a failed sign-in) does not show again.
   useFocusEffect(
@@ -29,13 +28,15 @@ export default function MeScreen() {
   );
 
   return (
-    <Screen scroll inTabs>
+    <VioletScreen scroll inTabs>
       <GameHeader
         title="Me"
+        onBack={() => router.navigate('/')}
         right={
           <IconButton
             icon="settings"
             label="Settings"
+            variant="surface"
             onPress={() => router.navigate('/settings')}
           />
         }
@@ -58,6 +59,6 @@ export default function MeScreen() {
         onCancel={() => setConfirm(null)}
         onDone={() => setConfirm(null)}
       />
-    </Screen>
+    </VioletScreen>
   );
 }

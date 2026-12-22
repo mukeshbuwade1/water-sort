@@ -1,9 +1,13 @@
 import {
+  ALL_LEVELS_TEXT,
+  ALL_LEVELS_TITLE,
   coinsTotalText,
   helpersText,
+  isLastLevel,
   levelCompleteTitle,
   movesText,
   nextLevelLabel,
+  REQUEST_LEVELS_LABEL,
   winPraiseText,
 } from '@/game-ui/completed-model';
 import { MAX_LEVEL } from '@/utils/level';
@@ -26,7 +30,20 @@ describe('level complete popup strings', () => {
     [nextLevelLabel(1), 'Next level'],
     [nextLevelLabel(MAX_LEVEL - 1), 'Next level'],
     [nextLevelLabel(MAX_LEVEL), 'Done'],
+    [ALL_LEVELS_TITLE, 'You finished every level!'],
+    [ALL_LEVELS_TEXT, 'Thank you for playing. Want more? Tell us.'],
+    [REQUEST_LEVELS_LABEL, 'Request more levels'],
   ])('%s', (actual, expected) => {
     expect(actual).toBe(expected);
+  });
+});
+
+describe('isLastLevel', () => {
+  it.each<[number, boolean]>([
+    [1, false],
+    [MAX_LEVEL - 1, false],
+    [MAX_LEVEL, true],
+  ])('level %i: %p', (level, expected) => {
+    expect(isLastLevel(level)).toBe(expected);
   });
 });

@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { type AccountState } from '@/account/types';
 import { DEFAULT_PROMPTS, type PlayerPrompts } from '@/player/prompts';
 import { type PlayerData } from '@/player/types';
-import { answerRatePrompt, answerSignInPrompt, takeBetweenLevelPrompt } from '@/prompts/prompts';
+import { answerRatePrompt, takeBetweenLevelPrompt } from '@/prompts/prompts';
 import { DEFAULT_REMOTE_SETTINGS, type RemoteSettings } from '@/remote-settings/definitions';
 
 /** The in-memory player document, account state and settings behind the mocks. */
@@ -61,102 +61,67 @@ beforeEach(() => {
   reset();
 });
 
-describe('Table S: the sign-in and rate schedule (AC-38)', () => {
-  it('S1 to S9: the default schedule for a guest', () => {
-    expect(play(1, 4)).toEqual([]);
-    expect(mock.prompts.wins).toBe(4);
-    expect(play(5, 5)).toEqual([[5, 'signIn']]);
-    expect(mock.prompts).toMatchObject({ signInShown: 1, signInLastLevel: 5 });
-    answerSignInPrompt('not_now');
-    expect(mock.prompts.rateDueWin).toBe(8);
-    expect(play(6, 7)).toEqual([]);
-    expect(play(8, 8)).toEqual([[8, 'rate']]);
-    expect(mock.prompts).toMatchObject({ rateShown: 1, rateDueWin: 18 });
+describe('Table S: the rate schedule (AC-38)', () => {
+  it('S1 to S4: the default schedule for a guest', () => {
+    expect(play(1, 6)).toEqual([]);
+    expect(mock.prompts).toMatchObject({ wins: 6, rateDueWin: 7 });
+    expect(play(7, 7)).toEqual([[7, 'rate']]);
+    expect(mock.prompts).toMatchObject({ rateShown: 1, rateDueWin: 17 });
     answerRatePrompt('later');
-    expect(play(9, 14)).toEqual([]);
-    expect(play(15, 15)).toEqual([[15, 'signIn']]);
-    expect(mock.prompts.signInShown).toBe(2);
-    answerSignInPrompt('not_now');
-    expect(mock.prompts.rateDueWin).toBe(18);
-    expect(play(16, 18)).toEqual([[18, 'rate']]);
-    expect(mock.prompts).toMatchObject({ rateShown: 2, rateDueWin: 0 });
-    expect(play(19, 60)).toEqual([[25, 'signIn']]);
-    expect(mock.prompts.signInShown).toBe(3);
-  });
-
-  it('S10: an interstitial at level 5 moves the sign-in pop-up to 6, and the next to 16', () => {
-    expect(play(1, 5, [5])).toEqual([]);
-    expect(play(6, 6)).toEqual([[6, 'signIn']]);
-    expect(play(7, 16)).toEqual([[16, 'signIn']]);
-  });
-
-  it('S11: when both are due, sign-in first, then rate at the next break without an ad', () => {
-    reset({ wins: 14, signInShown: 1, signInLastLevel: 5, rateDueWin: 15 });
-    expect(play(15, 15)).toEqual([[15, 'signIn']]);
-    expect(play(16, 16, [16])).toEqual([]);
+    expect(play(8, 16)).toEqual([]);
     expect(play(17, 17)).toEqual([[17, 'rate']]);
+    expect(mock.prompts).toMatchObject({ rateShown: 2, rateDueWin: 0 });
+    expect(play(18, 100)).toEqual([]);
   });
 
-  it('S12: a sign-in from Settings arms the rate pop-up at the next break', () => {
-    mock.settings = { ...DEFAULT_REMOTE_SETTINGS, signInPromptFirstLevel: 9999 };
-    expect(play(1, 7)).toEqual([]);
-    mock.account = { ...mock.account, kind: 'google', email: 'a@b.c' };
-    expect(play(8, 8)).toEqual([]);
-    expect(mock.prompts.rateDueWin).toBe(10);
-    expect(play(9, 10)).toEqual([[10, 'rate']]);
+  it('S5: an interstitial at the due level moves the pop-up to the next break', () => {
+    expect(play(1, 7, [7])).toEqual([]);
+    expect(play(8, 8)).toEqual([[8, 'rate']]);
   });
 
-  it('S13: RATE stops the rate pop-up for good', () => {
-    play(1, 5);
-    answerSignInPrompt('not_now');
-    expect(play(6, 8)).toEqual([[8, 'rate']]);
+  it('S6: RATE stops the rate pop-up for good', () => {
+    expect(play(1, 7)).toEqual([[7, 'rate']]);
     answerRatePrompt('rate');
     expect(mock.prompts.rateDone).toBe(true);
-    expect(play(9, 200).filter(([, prompt]) => prompt === 'rate')).toEqual([]);
+    expect(play(8, 200)).toEqual([]);
   });
 
-  it('S14: sign_in_prompt_max_shows 0 never shows the sign-in pop-up', () => {
-    mock.settings = { ...DEFAULT_REMOTE_SETTINGS, signInPromptMaxShows: 0 };
+  it('S7: rate_prompt_max_shows 0 never shows it', () => {
+    mock.settings = { ...DEFAULT_REMOTE_SETTINGS, ratePromptMaxShows: 0 };
     expect(play(1, 100)).toEqual([]);
   });
 
-  it.each([
-    ['unavailable (Expo Go)', { signIn: 'unavailable' }],
-    ['connecting', { signIn: 'connecting' }],
-    ['busy', { busy: 'signIn' }],
-  ] as const)('S15: never shows sign-in, and arms nothing, while %s', (_name, account) => {
-    reset({}, account);
-    expect(play(1, 100)).toEqual([]);
-    expect(mock.prompts.rateDueWin).toBe(0);
+  it('S8: an existing player with wins and nothing scheduled gets it 7 wins later', () => {
+    reset({ wins: 40 });
+    expect(play(41, 46)).toEqual([]);
+    expect(play(47, 47)).toEqual([[47, 'rate']]);
   });
 
-  it('S16: an existing player at level 40 sees sign-in at the first break, then rate 3 wins on', () => {
-    expect(play(40, 40)).toEqual([[40, 'signIn']]);
-    answerSignInPrompt('not_now');
-    expect(mock.prompts.rateDueWin).toBe(mock.prompts.wins + 3);
+  it('S9: the account state does not matter: a Google account sees it too', () => {
+    reset({}, { kind: 'google', email: 'a@b.c' });
+    expect(play(1, 7)).toEqual([[7, 'rate']]);
+  });
+
+  it('S10: nothing shows while an account action is busy', () => {
+    reset({}, { busy: 'signIn' });
+    expect(play(1, 100)).toEqual([]);
+    expect(mock.prompts.rateShown).toBe(0);
   });
 });
 
 describe('takeBetweenLevelPrompt and the answers (AC-37, AC-39)', () => {
   it('logs which pop-up was chosen, with the level', () => {
-    play(1, 5);
-    expect(analytics.logEvent.mock.calls).toEqual([['sign_in_prompt_shown', { level: 5 }]]);
-    answerSignInPrompt('not_now');
-    play(6, 8);
-    expect(analytics.logEvent).toHaveBeenLastCalledWith('rate_prompt_shown', { level: 8 });
+    play(1, 7);
+    expect(analytics.logEvent.mock.calls).toEqual([['rate_prompt_shown', { level: 7 }]]);
   });
 
-  it('logs each answer, and only NOT NOW and RATE change the document', () => {
+  it('logs each answer, and only RATE changes the document', () => {
     reset({ rateShown: 1, rateDueWin: 20 });
-    answerSignInPrompt('signed_in');
-    answerSignInPrompt('not_now');
     answerRatePrompt('later');
     expect(mock.prompts).toEqual({ ...DEFAULT_PROMPTS, rateShown: 1, rateDueWin: 20 });
     answerRatePrompt('rate');
     expect(mock.prompts.rateDone).toBe(true);
     expect(analytics.logEvent.mock.calls).toEqual([
-      ['sign_in_prompt_result', { result: 'signed_in' }],
-      ['sign_in_prompt_result', { result: 'not_now' }],
       ['rate_prompt_result', { result: 'later' }],
       ['rate_prompt_result', { result: 'rate' }],
     ]);
@@ -164,7 +129,7 @@ describe('takeBetweenLevelPrompt and the answers (AC-37, AC-39)', () => {
 
   it('never offers the rate pop-up off Android', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
-    reset({ wins: 10, rateDueWin: 5 }, { signIn: 'unavailable' });
+    reset({ wins: 10, rateDueWin: 5 });
     expect(play(11, 50)).toEqual([]);
   });
 });

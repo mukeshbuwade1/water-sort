@@ -1,8 +1,9 @@
-# The daily reward popup opens by itself on a new player's first visit. Claim pays day 1 and the
-# popup closes by itself; after a restart the claimed reward stays paid and the popup stays shut.
-# Day 7's tile shows only in the popup, so it tells whether the popup is open.
+# A new player's Home leaves the daily reward to its card: the popup doesn't open by itself before the first level is won. Once it is, the popup opens by itself on the way
+# back Home. Claim pays day 1 and the popup closes by itself; after a restart the claimed reward
+# stays paid and the popup stays shut. Day 7's tile shows only in the popup, so it tells whether
+# the popup is open.
 appId: com.water.sort.game.puzzle
-name: Daily reward pays day 1 once
+name: Daily reward waits for the first win, then pays day 1 once
 tags:
   - smoke
 ---
@@ -10,15 +11,40 @@ tags:
     clearState: true
     stopApp: true
 - extendedWaitUntil:
-    visible: 'Claim 20 coins'
+    visible: 'Play'
     timeout: 60000
+# The popup would open 0.4 seconds after Home shows; give it three, then check it stayed shut.
+- extendedWaitUntil:
+    visible: 'Claim 20 coins'
+    timeout: 3000
+    optional: true
+- assertNotVisible: 'Day 7 treasure chest: 150 coins'
+- assertVisible: 'Daily reward, ready to claim'
+
+# Winning level 1 and going Home opens it.
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Difficulty: Easy'
+    timeout: 15000
+- runFlow: ../subflows/solve-level-1.yaml
+- extendedWaitUntil:
+    visible: 'Next level'
+    timeout: 15000
+- tapOn: 'Next level'
+- extendedWaitUntil:
+    visible: 'Level 2'
+    timeout: 15000
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: 'Claim 20 coins'
+    timeout: 10000
 - assertVisible: "Day 1: 20 coins, today's reward"
 - assertVisible: 'Day 7 treasure chest: 150 coins'
 - tapOn: 'Claim 20 coins'
 - extendedWaitUntil:
     notVisible: 'Day 7 treasure chest: 150 coins'
     timeout: 10000
-- assertVisible: '220 coins'
+- assertVisible: '230 coins'
 - assertVisible: 'Daily reward, come back tomorrow'
 
 # A restart keeps the coins, and the popup does not open again today.
@@ -27,6 +53,6 @@ tags:
 - extendedWaitUntil:
     visible: 'Play'
     timeout: 60000
-- assertVisible: '220 coins'
+- assertVisible: '230 coins'
 - assertVisible: 'Daily reward, come back tomorrow'
 - assertNotVisible: 'Day 7 treasure chest: 150 coins'

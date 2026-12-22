@@ -12,16 +12,11 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { signInWithGoogle, useAccount } from '@/account';
+import { useAccount } from '@/account';
 import { showPrivacyOptions, useIsPrivacyOptionsRequired } from '@/ads';
 import { logEvent, settingValueParam } from '@/analytics';
-import {
-  PLAY_STORE_FAILED_TEXT,
-  SIGN_IN_ACCESSIBILITY_LABEL,
-  SIGNED_IN_TEXT,
-  signInFailureText,
-  signInNoteText,
-} from '@/game-ui/account-model';
+import { HowToPlayPanel } from '@/components/settings/how-to-play-panel';
+import { PLAY_STORE_FAILED_TEXT, SIGNED_IN_TEXT } from '@/game-ui/account-model';
 import { useOpenWebsite, WEBSITE_FAILED_TEXT } from '@/hooks/use-open-website';
 import { usePlayerSettings } from '@/hooks/use-player';
 import { useRateUs } from '@/hooks/use-rate-us';
@@ -71,55 +66,45 @@ export function GameSettingsSection() {
 }
 
 /**
- * Android's account rows: Sign in with Google for a guest (a plain row while sign-in is off or
- * busy, with the reason under the list), or the signed-in line, which opens Me to manage the
- * account. Then Rate us.
+ * Android's account rows: for a Google account, the signed-in line, which opens Me to manage the
+ * account; then Rate us. Players aren't asked to sign in here: Play Games will sign them in by
+ * itself.
  */
 export function AccountSettingsSection() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const account = useAccount();
   const { rate, hasFailed: rateFailed } = useRateUs('settings');
-  const canSignIn = account.signIn === 'available' && account.busy === null;
-  const isGuest = account.kind !== 'google';
-  const note = isGuest ? signInNoteText(account.signIn) : null;
-  const failure = signInFailureText(account.notice, 'settings');
 
   return (
     <View style={styles.block}>
       <ListSection title="Account">
-        {isGuest ? (
-          <ListRow
-            icon="cloud"
-            label={account.busy === 'signIn' ? 'Signing in…' : SIGN_IN_ACCESSIBILITY_LABEL}
-            onPress={canSignIn ? () => signInWithGoogle('settings') : undefined}
-          />
-        ) : (
+        {account.kind === 'google' ? (
           <ListRow
             icon="check"
             label={SIGNED_IN_TEXT}
             value="Manage"
             onPress={() => router.navigate('/me')}
           />
-        )}
+        ) : null}
         <ListRow icon="star" label="Rate us" onPress={rate} />
       </ListSection>
-      {note === null ? null : <NoteLine text={note} />}
-      {failure === null ? null : <NoteLine text={failure} announce />}
       {rateFailed ? <NoteLine text={PLAY_STORE_FAILED_TEXT} announce /> : null}
     </View>
   );
 }
 
 /**
- * Feedback and bug reports on the website, and Google's privacy options when its consent rules
- * apply. Privacy options can't be pressed again until its form has closed.
+ * How to play, in a popup over Settings; feedback and bug reports on the website; and Google's
+ * privacy options when its consent rules apply. Privacy options can't be pressed again until its
+ * form has closed.
  */
 export function HelpSettingsSection() {
   const styles = useThemedStyles(makeStyles);
   const { open, hasFailed } = useOpenWebsite('settings');
   const isPrivacyOptionsRequired = useIsPrivacyOptionsRequired();
   const [isOpening, setIsOpening] = useState(false);
+  const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   function openPrivacyOptions() {
     setIsOpening(true);
@@ -132,6 +117,7 @@ export function HelpSettingsSection() {
   return (
     <View style={styles.block}>
       <ListSection title="Help">
+        <ListRow icon="help" label="How to play" onPress={() => setIsHowToPlayOpen(true)} />
         <ListRow icon="mail" label="Feedback" external onPress={() => open('feedback')} />
         <ListRow icon="bug" label="Report a bug" external onPress={() => open('report-bug')} />
         {isPrivacyOptionsRequired ? (
@@ -143,6 +129,7 @@ export function HelpSettingsSection() {
         ) : null}
       </ListSection>
       {hasFailed ? <NoteLine text={WEBSITE_FAILED_TEXT} announce /> : null}
+      <HowToPlayPanel visible={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
     </View>
   );
 }

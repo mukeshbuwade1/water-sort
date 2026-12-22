@@ -162,7 +162,7 @@ Checked and clean: `users/{uid}` rules (owner-only, no list, exact typed and bou
 
 ### 5.4 Memory leak audit: pass online; offline Mediums fixed
 
-Static review of every timer, listener, store subscription, controller, audio player, animation and cache in `src/`. **No High-severity leak, and nothing grows per level while online.** The level loop uses `router.replace`, so the stack never grows; every `setTimeout`/`setInterval` has a cleanup; every store `subscribe` returns a working unsubscribe on a `Set`; the 8 effect players and 1 music player are created once per session; the solver keeps no cache between levels; the in-app purchase listeners are removed on close and the granted-token set is capped; every controller's `start()` runs once.
+Static review of every timer, listener, store subscription, controller, audio player, animation and cache in `src/`. **No High-severity leak, and nothing grows per level while online.** The level loop changes the game screen's level in place (`router.setParams`), so the stack never grows; every `setTimeout`/`setInterval` has a cleanup; every store `subscribe` returns a working unsubscribe on a `Set`; the 8 effect players and 1 music player are created once per session; the solver keeps no cache between levels; the in-app purchase listeners are removed on close and the granted-token set is capped; every controller's `start()` runs once.
 
 | Id  | Severity | What grows                                                                                                                                                                                                                                                                                                                              | Status                                                                                                                                          |
 | --- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -209,7 +209,7 @@ Static review of every timer, listener, store subscription, controller, audio pl
   - sign in with Google, sign out, sign in on a second phone (cloud save arrives), delete the account in the app and check the Firestore document is gone;
   - airplane mode: the game plays offline and syncs when back online;
   - Feedback, Report a bug, Privacy, Terms and Delete my data links open the right pages;
-  - the SAVE YOUR PROGRESS and RATE WATER SORT pop-ups appear once, at the right levels.
+  - the RATE WATER SORT pop-up appears once, after the seventh won level.
 - [ ] **Owner:** read the **pre-launch report** (Play Console, Testing) and fix every crash, ANR, security or accessibility warning.
 - [ ] **Owner:** check Crashlytics shows the test sessions and no crashes, and Firebase Analytics (DebugView or the next day's report) shows `level_start` / `level_complete`.
 

@@ -254,6 +254,7 @@ describe('shouldAutoOpenDailyReward (Table A)', () => {
     canClaim: true,
     today: '2026-12-06',
     shownOn: null,
+    hasWonFirstLevel: true,
   };
 
   const TABLE_A: [string, Partial<DailyRewardAutoOpenInput>, boolean][] = [
@@ -268,6 +269,7 @@ describe('shouldAutoOpenDailyReward (Table A)', () => {
     ['A9', { shownOn: '2026-12-05' }, true],
     ['A10', { today: '' }, false],
     ['A11', { today: '2026-02-30' }, false],
+    ['A12', { hasWonFirstLevel: false }, false],
   ];
 
   it.each(TABLE_A)('%s: %o gives %p', (_row, change, expected) => {

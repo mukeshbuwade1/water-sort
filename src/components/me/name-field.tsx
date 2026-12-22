@@ -101,6 +101,7 @@ export function NameField({ value, onChangeText, onSubmit, error }: NameFieldPro
         placeholderTextColor={theme.colors.textMuted}
         selectionColor={theme.colors.accent}
         cursorColor={theme.colors.accent}
+        keyboardAppearance={theme.scheme}
         style={[styles.input, error === null ? null : styles.invalid]}
       />
       {/* The field's accessibility hint already says the hint, so it is hidden here. */}

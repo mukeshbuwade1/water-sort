@@ -26,9 +26,6 @@ const MOCK_SETTINGS: RemoteSettings = {
   firstInterstitialLevel: 8,
   interstitialMinSeconds: 60,
   rewardedCoinMultiplier: 3,
-  signInPromptFirstLevel: 5,
-  signInPromptEveryLevels: 10,
-  signInPromptMaxShows: 3,
   ratePromptDelayWins: 3,
   ratePromptRetryWins: 10,
   ratePromptMaxShows: 2,
@@ -92,7 +89,7 @@ describe('remote settings consumers (T12)', () => {
   });
 
   it('the undo badge and label follow the settings', () => {
-    expect(undoBadge(0)).toEqual({ text: '1 FREE', isPrice: false });
+    expect(undoBadge(0)).toEqual({ text: '1 free', isPrice: false });
     expect(undoAccessibilityLabel(0)).toBe('Undo, 1 free left');
     expect(undoBadge(1)).toEqual({ text: '7', isPrice: true });
     expect(undoAccessibilityLabel(1)).toBe('Undo, 7 coins');
@@ -101,7 +98,7 @@ describe('remote settings consumers (T12)', () => {
   it('the add bottle badge and label follow the settings', () => {
     expect(addBottleBadge(0)).toEqual({ text: '1,250', isPrice: true });
     expect(addBottleAccessibilityLabel(0)).toBe('Add Bottle, 1,250 coins');
-    expect(addBottleBadge(1)).toEqual({ text: 'USED', isPrice: false });
+    expect(addBottleBadge(1)).toEqual({ text: 'Used', isPrice: false });
   });
 
   it('the NEED COINS message follows the settings', () => {

@@ -7,19 +7,21 @@ import {
   Rubik_700Bold,
 } from '@expo-google-fonts/rubik';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DarkTheme, type ErrorBoundaryProps, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { startAccount } from '@/account';
 import { startAds } from '@/ads';
 import { useGameAudio } from '@/audio';
 import { startCloudSave } from '@/cloud-save';
+import { ErrorFallback } from '@/components/error/error-fallback';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { KitProviders } from '@/kit/kit-providers';
-import { KitStatusBar } from '@/kit/use-kit-status-bar';
+import { startSentry } from '@/monitoring';
 import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
@@ -27,8 +29,9 @@ import { startRemoteSettings } from '@/remote-settings/start';
 /** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
 export const unstable_settings = { anchor: '(tabs)' };
 
-// First, so Crashlytics (when this build has it) catches errors from here on.
+// First, so Crashlytics and Sentry (when this build has them) catch errors from here on.
 startNativeFirebase();
+startSentry();
 SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
 );
@@ -45,6 +48,15 @@ const NAVIGATION_THEME: Theme = {
     card: GameColors.backgroundTop,
   },
 };
+
+/**
+ * Expo Router draws this instead of the layout and its screens when one throws while drawing, so
+ * the player gets a way to try again rather than a blank screen.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // `retry` returns a promise that never rejects; the catch only satisfies the promise rules.
+  return <ErrorFallback error={error} retry={() => void retry().catch(() => undefined)} />;
+}
 
 /** No screen shows a native header; each game screen draws its own top row. */
 const SCREEN_OPTIONS = { headerShown: false };
@@ -101,7 +113,8 @@ export default function RootLayout() {
   return (
     <KitProviders>
       <ThemeProvider value={NAVIGATION_THEME}>
-        <KitStatusBar />
+        {/* Every screen is violet, so the status bar is always light. */}
+        <StatusBar style="light" />
         <Stack screenOptions={SCREEN_OPTIONS} />
       </ThemeProvider>
     </KitProviders>

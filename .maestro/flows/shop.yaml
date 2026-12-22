@@ -19,7 +19,10 @@ name: Shop lists the coin packs
 # This build has no ads, so there is nothing to remove.
 - assertNotVisible: 'No Ads'
 
-- tapOn: 'Home'
+# By position, not by name: a 3-button navigation bar has its own "Home" button, which a text match
+# can pick instead of the tab. The Home tab is the left third of the tab bar.
+- tapOn:
+    point: '18%,91%'
 - extendedWaitUntil:
     visible: 'Play'
     timeout: 10000
