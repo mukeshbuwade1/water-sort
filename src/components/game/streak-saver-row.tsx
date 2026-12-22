@@ -1,12 +1,16 @@
+import {
+  Button,
+  Card,
+  Coin,
+  Icon,
+  Text,
+  type Theme,
+  useThemedStyles,
+} from '@mukeshbuwade1/game-ui';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { CandyCard } from '@/components/shop/candy-card';
-import { CoinIcon } from '@/components/ui/coin-icon';
-import { FlameIcon } from '@/components/ui/flame-icon';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
-import { Motion, Spacing } from '@/constants/theme';
+import { Motion } from '@/constants/theme';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { RESULT_BUTTONS_DELAY_MS } from '@/game-ui/use-result-focus';
 import {
@@ -21,26 +25,34 @@ import { useCoins } from '@/hooks/use-player';
 type StreakSaverRowProps = {
   saver: StreakSaverState;
   reduceMotion: boolean;
-  /** KEEP STREAK; false when nothing was bought, which leaves the button ready again. */
+  /** Keep streak; false when nothing was bought, which leaves the button ready again. */
   onKeep: () => boolean;
-  /** GET COINS: the Shop over the level. */
+  /** Get coins: the Shop over the level. */
   onGetCoins: () => void;
 };
 
-const PROMPT_FLAME_SIZE = 32;
-const KEPT_FLAME_SIZE = 28;
-const PRICE_COIN_SIZE = 22;
-const PROMPT_MAX_LINES = 2;
-/** STREAK KEPT! springs in from this scale. */
+const FLAME_SIZE = 24;
+const PRICE_COIN_SIZE = 16;
+/** Streak kept! springs in from this scale. */
 const KEPT_POP_FROM = 0.6;
 
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    slot: { alignSelf: 'stretch' },
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+    prompt: { flex: 1 },
+    price: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
+    kept: { justifyContent: 'center' },
+  });
+
 /**
- * FAILED!'s streak saver, on a pink Shop card: while offered, the prompt with its price (one
- * element) and KEEP STREAK, or GET COINS when the live balance is short; once kept, STREAK KEPT!.
- * It fades in with the result buttons. The button acts at most once while the row is shown, and
- * again after a refused purchase.
+ * The level failed popup's streak saver, on a tinted card: while offered, the prompt with its price
+ * (one element) and Keep streak, or Get coins when the live balance is short; once kept, Streak
+ * kept!. It fades in with the result buttons. The button acts at most once while the row is shown,
+ * and again after a refused purchase.
  */
 export function StreakSaverRow({ saver, reduceMotion, onKeep, onGetCoins }: StreakSaverRowProps) {
+  const styles = useThemedStyles(makeStyles);
   const coins = useCoins();
   const actOnce = useActOnce();
   const view = streakSaverView({ ...saver, coins });
@@ -56,64 +68,57 @@ export function StreakSaverRow({ saver, reduceMotion, onKeep, onGetCoins }: Stre
 
   return (
     <Animated.View style={[styles.slot, entrance]}>
-      <CandyCard tone="pink" style={styles.card}>
+      <Card variant="soft">
         {view.button === null ? (
           <KeptLine view={view} reduceMotion={reduceMotion} />
         ) : (
           <>
             <SaverPrompt view={view} />
-            <SaverButton button={view.button} onPress={press} />
+            <Button
+              variant={view.button.variant}
+              icon={view.button.icon}
+              label={view.button.label}
+              accessibilityHint={view.button.accessibilityLabel}
+              onPress={() => {
+                if (view.button !== null) {
+                  press(view.button);
+                }
+              }}
+            />
           </>
         )}
-      </CandyCard>
+      </Card>
     </Animated.View>
   );
 }
 
-/** The flame, `KEEP YOUR 5 WIN STREAK?` and the price chip, read as one element. */
+/** The flame, "Keep your 5 win streak?" and the price, read as one element. */
 function SaverPrompt({ view }: { view: StreakSaverView }) {
+  const styles = useThemedStyles(makeStyles);
+
   return (
     <View
       accessible
       accessibilityRole="text"
       accessibilityLabel={view.promptLabel}
       style={styles.row}>
-      <FlameIcon size={PROMPT_FLAME_SIZE} />
-      <GameText variant="body" numberOfLines={PROMPT_MAX_LINES} style={styles.prompt}>
+      <Icon name="flame" size={FLAME_SIZE} color="gold" filled />
+      <Text variant="headline" style={styles.prompt}>
         {view.promptText}
-      </GameText>
+      </Text>
       <View style={styles.price}>
-        <CoinIcon size={PRICE_COIN_SIZE} />
-        <GameText variant="body" numberOfLines={1}>
+        <Coin size={PRICE_COIN_SIZE} />
+        <Text variant="label" numberOfLines={1}>
           {view.priceText}
-        </GameText>
+        </Text>
       </View>
     </View>
   );
 }
 
-type SaverButtonProps = {
-  button: StreakSaverButton;
-  onPress: (button: StreakSaverButton) => void;
-};
-
-/** KEEP STREAK or GET COINS, across the card. */
-function SaverButton({ button, onPress }: SaverButtonProps) {
-  return (
-    <PillButton
-      size="md"
-      fitLabel
-      variant={button.variant}
-      icon={button.icon}
-      label={button.label}
-      accessibilityLabel={button.accessibilityLabel}
-      onPress={() => onPress(button)}
-    />
-  );
-}
-
-/** STREAK KEPT!, which springs in when the saver is bought (static under Reduce Motion). */
+/** Streak kept!, which springs in when the saver is bought (static under Reduce Motion). */
 function KeptLine({ view, reduceMotion }: { view: StreakSaverView; reduceMotion: boolean }) {
+  const styles = useThemedStyles(makeStyles);
   const entrance = useEntrance({ reduceMotion, popFrom: KEPT_POP_FROM });
 
   return (
@@ -122,36 +127,10 @@ function KeptLine({ view, reduceMotion }: { view: StreakSaverView; reduceMotion:
       accessibilityRole="text"
       accessibilityLabel={view.keptLabel}
       style={[styles.row, styles.kept, entrance]}>
-      <FlameIcon size={KEPT_FLAME_SIZE} />
-      <GameText variant="body" numberOfLines={1}>
+      <Icon name="flame" size={FLAME_SIZE} color="gold" filled />
+      <Text variant="headline" tone="success" numberOfLines={1}>
         {view.keptText}
-      </GameText>
+      </Text>
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  slot: {
-    alignSelf: 'stretch',
-  },
-  card: {
-    padding: Spacing.three,
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  prompt: {
-    flex: 1,
-  },
-  price: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  kept: {
-    justifyContent: 'center',
-  },
-});

@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { type Ref, useImperativeHandle } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -102,12 +103,15 @@ export function PlayArea({
     ...wonCoins(outcome.won),
   });
   const isFullScreenAdShowing = useIsFullScreenAdShowing();
+  const isFocused = useIsFocused();
   const timer = useLevelTimer({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
-    // Held from a REPLAY press until RESET LEVEL closes, with no running frame in between, and
-    // while an interstitial or rewarded ad covers the screen.
+    // Held from a REPLAY press until RESET LEVEL closes, with no running frame in between, while
+    // an interstitial or rewarded ad covers the screen, and while another screen (Settings, the
+    // Shop) is over the level.
     isPanelOpen:
+      !isFocused ||
       isSettingsOpen ||
       isReplayPending ||
       helpers.openPanel !== null ||

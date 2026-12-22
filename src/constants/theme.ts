@@ -42,14 +42,8 @@ export const Gradients = {
   gold: ['#FFD976', '#F2A91F'],
 } as const;
 
-/** Candy Glass cards (top, bottom, edge below) and the quiet states of the candy pill buttons. */
+/** The quiet states of the candy pill buttons. */
 export const ShopColors = {
-  violetCard: { top: '#9B6BFF', bottom: '#6A35E0', edge: '#33118A' },
-  pinkCard: { top: '#FF7DB6', bottom: '#E63E86', edge: '#9C1C55' },
-  /** The thin light line along the top of a card. */
-  cardGloss: 'rgba(255, 255, 255, 0.35)',
-  /** The ring around the best-value card. */
-  bestValueRing: '#FFC83D',
   /** The edge under a gold (pending) price button. */
   goldEdge: '#A86A08',
   /** An unavailable price button: a clear face with a light outline and faded text. */

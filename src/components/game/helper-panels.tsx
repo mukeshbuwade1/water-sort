@@ -1,11 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { Button, Text } from '@mukeshbuwade1/game-ui';
 
-import { GamePanel } from '@/components/ui/game-panel';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
-import { Spacing } from '@/constants/theme';
 import { notEnoughCoinsMessage, type PaidHelper } from '@/game-ui/helper-bar-model';
 import { useCoins } from '@/hooks/use-player';
+import { KitPopup } from '@/kit/kit-popup';
 
 type NotEnoughCoinsPanelProps = {
   visible: boolean;
@@ -14,17 +11,15 @@ type NotEnoughCoinsPanelProps = {
   onClose: () => void;
 };
 
-/** NEED COINS: what the helper costs, the player's balance, and that Reset is always free. */
+/** Need coins: what the helper costs, the player's balance, and that Reset is always free. */
 export function NotEnoughCoinsPanel({ visible, helper, onClose }: NotEnoughCoinsPanelProps) {
   const coins = useCoins();
 
   return (
-    <GamePanel visible={visible} title="NEED COINS" onClose={onClose}>
-      <GameText tone="dark" style={styles.message}>
-        {notEnoughCoinsMessage(helper, coins)}
-      </GameText>
-      <PillButton size="md" label="OK" accessibilityLabel="OK" onPress={onClose} />
-    </GamePanel>
+    <KitPopup visible={visible} title="Need coins" onClose={onClose}>
+      <Text align="center">{notEnoughCoinsMessage(helper, coins)}</Text>
+      <Button label="OK" onPress={onClose} />
+    </KitPopup>
   );
 }
 
@@ -35,43 +30,18 @@ type ResetConfirmPanelProps = {
 };
 
 /**
- * RESET LEVEL: confirms throwing away this attempt's pours and added bottle. The buttons stack,
- * because two side by side do not fit the card on a 320pt phone.
+ * Reset level: confirms throwing away this attempt's pours and added bottle, with Reset as
+ * the main button and Cancel under it.
  */
 export function ResetConfirmPanel({ visible, onConfirm, onClose }: ResetConfirmPanelProps) {
   return (
-    <GamePanel visible={visible} title="RESET LEVEL" onClose={onClose}>
-      <GameText tone="dark" style={styles.message}>
-        Start this level again from the beginning? Your pours and any added bottle will be lost.
-        Coins you spent are not returned.
-      </GameText>
-      <View style={styles.buttons}>
-        <PillButton
-          size="md"
-          variant="red"
-          icon="restart"
-          label="RESET"
-          accessibilityLabel="Reset level"
-          onPress={onConfirm}
-        />
-        <PillButton
-          size="md"
-          variant="violet"
-          label="CANCEL"
-          accessibilityLabel="Cancel"
-          onPress={onClose}
-        />
-      </View>
-    </GamePanel>
+    <KitPopup visible={visible} title="Reset level" onClose={onClose}>
+      <Text align="center">
+        Start this level again? Your pours and any added bottle will be lost, and coins you spent
+        aren&apos;t returned.
+      </Text>
+      <Button label="Reset" icon="restart" onPress={onConfirm} />
+      <Button label="Cancel" variant="ghost" onPress={onClose} />
+    </KitPopup>
   );
 }
-
-const styles = StyleSheet.create({
-  message: {
-    textAlign: 'center',
-  },
-  buttons: {
-    alignSelf: 'stretch',
-    gap: Spacing.two,
-  },
-});

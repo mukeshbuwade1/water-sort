@@ -38,7 +38,7 @@ name: Undo, reset and add bottle work on a level
 - extendedWaitUntil:
     visible: 'Start this level again.*'
     timeout: 5000
-- tapOn: 'Reset level'
+- tapOn: 'Reset'
 - extendedWaitUntil:
     notVisible: 'Start this level again.*'
     timeout: 5000

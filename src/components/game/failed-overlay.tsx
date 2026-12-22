@@ -1,19 +1,16 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Button, Chip, Icon, Text, type Theme, useThemedStyles } from '@mukeshbuwade1/game-ui';
 import { useRef } from 'react';
-import { type PressableInstance, StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { ResultButtons, ResultCard, ResultTitle } from '@/components/game/result-overlay-parts';
+import { ResultButtons, ResultCard } from '@/components/game/result-overlay-parts';
 import { StreakSaverRow } from '@/components/game/streak-saver-row';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
-import { RoundIconButton } from '@/components/ui/round-icon-button';
-import { GameColors, Motion } from '@/constants/theme';
 import { type FailReason } from '@/game-ui/level-outcome';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { useResultFocus } from '@/game-ui/use-result-focus';
 import { type StreakSaverState } from '@/game-ui/win-streak-model';
 import { useActOnce } from '@/hooks/use-act-once';
+import { SquareIconButton } from '@/kit/square-icon-button';
 
 type FailedOverlayProps = {
   reason: FailReason;
@@ -23,32 +20,52 @@ type FailedOverlayProps = {
   onHome: () => void;
   /** Restarts the level with a heart, or shows OUT OF HEARTS without one. */
   onTryAgain: () => void;
-  /** KEEP STREAK; false when nothing was bought. */
+  /** Keep streak; false when nothing was bought. */
   onKeepStreak: () => boolean;
-  /** GET COINS: the Shop over the level. */
+  /** Get coins: the Shop over the level. */
   onGetCoins: () => void;
-  /** Called once focus is on TRY AGAIN, to announce the result (and play the haptic). */
+  /** Called once focus is on the title, to announce the result (and play the haptic). */
   onShown: () => void;
 };
 
+const TITLE = 'Level failed';
+
 const REASON_TEXT: Record<FailReason, string> = {
-  timeout: "TIME'S UP!",
-  gaveUp: 'YOU GAVE UP',
+  timeout: "Time's up! The level ran out of time.",
+  gaveUp: 'You gave up on this level.',
 };
 
-const HEART_SIZE = 96;
-/** The heart is smaller while the streak saver row shows, so the card fits a small screen. */
-const HEART_SIZE_WITH_SAVER = 72;
+const BADGE_SIZE = 72;
+const HEART_SIZE = 36;
+const CHIP_ICON_SIZE = 16;
 /** The broken heart springs down from this scale. */
 const HEART_POP_FROM = 1.3;
-/** The -1 badge rises this far into place. */
-const BADGE_RISE = 12;
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    badge: {
+      width: BADGE_SIZE,
+      height: BADGE_SIZE,
+      borderRadius: BADGE_SIZE / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.colors.dangerSoft,
+    },
+    titles: { alignSelf: 'stretch', alignItems: 'center', gap: t.space.xs },
+    // The kit's Chip pins itself to the start of a column, so a row centres it.
+    chip: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center' },
+    row: { flexDirection: 'row', alignItems: 'flex-end', gap: t.space.md },
+    grow: { flex: 1 },
+  });
 
 /**
- * FAILED!: the title, why the level failed, a broken heart with -1, the win streak saver when one
- * is offered or was just bought, and the home button and TRY AGAIN. The heart is already spent
- * when this shows. Focus moves to TRY AGAIN once it is visible, including each time this returns
- * from OUT OF HEARTS or the Shop; the buttons act at most once per showing.
+ * The level failed popup, in the house style of the level complete one: a dark card whatever the
+ * phone's setting, a broken heart, the title and why the level failed, a chip for the heart it
+ * cost, the win streak saver when one is offered or was just bought, then Home beside Try again
+ * (the quiet button while the saver is offered, so Keep streak leads).
+ * The heart is already spent when this shows. Focus moves to the title once the card is in,
+ * including each time this returns from Out of hearts or the Shop; the buttons act at most once
+ * per showing. Render it inside `DarkKitTheme`.
  */
 export function FailedOverlay({
   reason,
@@ -60,17 +77,35 @@ export function FailedOverlay({
   onGetCoins,
   onShown,
 }: FailedOverlayProps) {
-  const tryAgainRef = useRef<PressableInstance>(null);
+  const styles = useThemedStyles(makeStyles);
+  const titleRef = useRef<ViewInstance>(null);
   const actOnce = useActOnce();
-  useResultFocus(tryAgainRef, reduceMotion, onShown);
+  const heartEntrance = useEntrance({ reduceMotion, popFrom: HEART_POP_FROM });
+  // While the saver waits for an answer, Keep streak is the main action and Try again steps back.
+  const isSaverOffered = saver?.status === 'offered';
+  useResultFocus(titleRef, reduceMotion, onShown);
 
   return (
     <ResultCard reduceMotion={reduceMotion}>
-      <ResultTitle text="FAILED!" tone="red" reduceMotion={reduceMotion} />
-      <GameText variant="heading" style={styles.centered}>
-        {REASON_TEXT[reason]}
-      </GameText>
-      <BrokenHeart isSmall={saver !== null} reduceMotion={reduceMotion} />
+      <Animated.View aria-hidden style={[styles.badge, heartEntrance]}>
+        <Icon name="heartBroken" size={HEART_SIZE} color="danger" />
+      </Animated.View>
+      <View style={styles.titles}>
+        <View ref={titleRef} accessible accessibilityRole="header" accessibilityLabel={TITLE}>
+          <Text variant="display" align="center">
+            {TITLE}
+          </Text>
+        </View>
+        <Text tone="muted" align="center">
+          {REASON_TEXT[reason]}
+        </Text>
+      </View>
+      <View style={styles.chip}>
+        <Chip
+          label="You lost 1 heart"
+          leading={<Icon name="heart" size={CHIP_ICON_SIZE} color="danger" filled />}
+        />
+      </View>
       {saver === null ? null : (
         <StreakSaverRow
           saver={saver}
@@ -80,66 +115,19 @@ export function FailedOverlay({
         />
       )}
       <ResultButtons reduceMotion={reduceMotion}>
-        <RoundIconButton
-          size="lg"
-          icon="home-variant"
-          accessibilityLabel="Home"
-          onPress={() => actOnce(onHome)}
-        />
-        <PillButton
-          ref={tryAgainRef}
-          size="md"
-          icon="restart"
-          label="TRY AGAIN"
-          accessibilityLabel="Try again"
-          onPress={() => actOnce(onTryAgain)}
-        />
+        <View style={styles.row}>
+          <SquareIconButton icon="home" label="Home" onPress={() => actOnce(onHome)} />
+          <View style={styles.grow}>
+            <Button
+              label="Try again"
+              variant={isSaverOffered ? 'secondary' : 'primary'}
+              icon="restart"
+              feedback="start"
+              onPress={() => actOnce(onTryAgain)}
+            />
+          </View>
+        </View>
       </ResultButtons>
     </ResultCard>
   );
 }
-
-/** The broken heart with a -1 over its lower right, read as one element; smaller beside the saver. */
-function BrokenHeart({ isSmall, reduceMotion }: { isSmall: boolean; reduceMotion: boolean }) {
-  const size = isSmall ? HEART_SIZE_WITH_SAVER : HEART_SIZE;
-  const heartEntrance = useEntrance({ reduceMotion, popFrom: HEART_POP_FROM });
-  const badgeEntrance = useEntrance({
-    reduceMotion,
-    durationMs: Motion.overlayRiseMs,
-    riseFrom: BADGE_RISE,
-  });
-
-  return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="You lost 1 heart"
-      style={isSmall ? styles.heartWithSaver : styles.heart}>
-      <Animated.View style={heartEntrance}>
-        <MaterialCommunityIcons name="heart-broken" size={size} color={GameColors.redTop} />
-      </Animated.View>
-      <Animated.View style={[styles.badge, badgeEntrance]}>
-        <GameText variant="heading">-1</GameText>
-      </Animated.View>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  centered: {
-    textAlign: 'center',
-  },
-  heart: {
-    width: HEART_SIZE,
-    height: HEART_SIZE,
-  },
-  heartWithSaver: {
-    width: HEART_SIZE_WITH_SAVER,
-    height: HEART_SIZE_WITH_SAVER,
-  },
-  badge: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-  },
-});

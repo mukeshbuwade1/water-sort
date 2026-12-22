@@ -26,11 +26,12 @@ export type StreakFailurePlan =
   | Readonly<{ kind: 'lose'; streak: number }>
   | Readonly<{ kind: 'offer'; streak: number; costCoins: number }>;
 
-/** The saver row's button: KEEP STREAK when the player can pay, otherwise GET COINS. */
+/** The saver row's button: Keep streak when the player can pay, otherwise Get coins. */
 export type StreakSaverButton = Readonly<{
   kind: 'keep' | 'getCoins';
-  variant: 'green' | 'violet';
-  icon: 'fire' | 'storefront';
+  /** The kit Button's variant: the main action to keep the streak, the quiet one for the Shop. */
+  variant: 'primary' | 'secondary';
+  icon: 'flame' | 'shop';
   label: string;
   accessibilityLabel: string;
 }>;
@@ -46,9 +47,9 @@ export type StreakSaverView = Readonly<{
   keptLabel: string;
 }>;
 
-export const STREAK_KEEP_LABEL = 'KEEP STREAK';
-export const STREAK_GET_COINS_LABEL = 'GET COINS';
-export const STREAK_KEPT_TEXT = 'STREAK KEPT!';
+export const STREAK_KEEP_LABEL = 'Keep streak';
+export const STREAK_GET_COINS_LABEL = 'Get coins';
+export const STREAK_KEPT_TEXT = 'Streak kept!';
 
 /** `count` and `unit`, with an `s` unless the count is exactly 1. */
 function unitWord(count: number, unit: string): string {
@@ -104,16 +105,16 @@ function saverButton(costCoins: number, coins: number): StreakSaverButton {
   if (coins >= costCoins) {
     return {
       kind: 'keep',
-      variant: 'green',
-      icon: 'fire',
+      variant: 'primary',
+      icon: 'flame',
       label: STREAK_KEEP_LABEL,
       accessibilityLabel: `Keep streak for ${coinsWords(costCoins)}`,
     };
   }
   return {
     kind: 'getCoins',
-    variant: 'violet',
-    icon: 'storefront',
+    variant: 'secondary',
+    icon: 'shop',
     label: STREAK_GET_COINS_LABEL,
     accessibilityLabel: `Get coins in the Shop. Keeping your streak costs ${coinsWords(costCoins)}.`,
   };
@@ -128,7 +129,7 @@ export function streakSaverView(input: {
 }): StreakSaverView {
   const { streak, costCoins, status, coins } = input;
   return {
-    promptText: `KEEP YOUR ${groupThousands(streak)} WIN STREAK?`,
+    promptText: `Keep your ${groupThousands(streak)} win streak?`,
     promptLabel: `Keep your ${groupThousands(streak)} win streak for ${coinsWords(costCoins)}?`,
     priceText: formatCoins(costCoins),
     button: status === 'offered' ? saverButton(costCoins, coins) : null,

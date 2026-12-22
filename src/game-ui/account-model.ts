@@ -17,21 +17,19 @@ export const SIGN_IN_UNAVAILABLE_TEXT = "Google sign-in isn't available in this 
 /** U2: the guest is not signed in to Firebase yet. */
 export const SIGN_IN_CONNECTING_TEXT = 'Not connected yet. Try again in a moment.';
 
-export const SIGN_IN_PROMPT_TITLE = 'SAVE YOUR PROGRESS';
+export const SIGN_IN_PROMPT_TITLE = 'Save your progress';
 /** The pop-up's body, and Profile's line above the button. */
 export const SIGN_IN_PITCH_TEXT =
   'Sign in with Google to keep your progress safe and play on another phone.';
 export const SIGN_IN_PROMPT_SUCCESS_TEXT =
   "You're signed in. Your progress is saved to your Google account.";
-export const NOT_NOW_LABEL = 'NOT NOW';
-export const NOT_NOW_ACCESSIBILITY_LABEL = 'Not now';
+export const NOT_NOW_LABEL = 'Not now';
 
-export const RATE_PROMPT_TITLE = 'RATE WATER SORT';
+export const RATE_PROMPT_TITLE = 'Rate Water Sort';
 export const RATE_PROMPT_BODY_TEXT = 'Take a moment to rate Water Sort on Google Play.';
-export const RATE_LABEL = 'RATE';
+export const RATE_LABEL = 'Rate';
 export const RATE_ACCESSIBILITY_LABEL = 'Rate on Google Play';
-export const LATER_LABEL = 'LATER';
-export const LATER_ACCESSIBILITY_LABEL = 'Later';
+export const LATER_LABEL = 'Later';
 
 export const RATE_US_LABEL = 'RATE US';
 export const RATE_US_ACCESSIBILITY_LABEL = 'Rate us on Google Play';
@@ -45,7 +43,7 @@ export const SIGN_OUT_ACCESSIBILITY_LABEL = 'Sign out';
 export const DELETE_ACCOUNT_LABEL = 'DELETE ACCOUNT';
 export const DELETE_ACCOUNT_ACCESSIBILITY_LABEL = 'Delete account';
 
-export const CONTINUE_LABEL = 'CONTINUE';
+export const CONTINUE_LABEL = 'Continue';
 export const CANCEL_LABEL = 'CANCEL';
 export const CANCEL_ACCESSIBILITY_LABEL = 'Cancel';
 export const OK_LABEL = 'OK';

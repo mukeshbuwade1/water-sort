@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -32,10 +33,12 @@ function waitingTimer(level: number): TimerDisplay | null {
  * a fresh session of the same generated level without regenerating it.
  *
  * The Settings panel is always the second child, after the content of the current state, so it
- * never remounts while open, even when the level finishes generating. It offers HOME in every state
- * and REPLAY once the level has loaded.
+ * never remounts while open, even when the level finishes generating. It offers Home in every state,
+ * Replay once the level has loaded, and the full Settings screen, which opens over the level (whose
+ * countdown pauses while it is covered).
  */
 export function LevelBoard({ level, onHome, onContinue, onGetCoins }: LevelBoardProps) {
+  const router = useRouter();
   const generated = useGeneratedLevel(level);
   const [run, setRun] = useState(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -59,6 +62,12 @@ export function LevelBoard({ level, onHome, onContinue, onGetCoins }: LevelBoard
   function settingsReplay() {
     closeSettings();
     playAreaRef.current?.replay();
+  }
+
+  /** Closes the panel and opens the Settings screen over the level. */
+  function settingsMore() {
+    closeSettings();
+    router.push('/settings');
   }
 
   let content: ReactNode;
@@ -110,6 +119,7 @@ export function LevelBoard({ level, onHome, onContinue, onGetCoins }: LevelBoard
         visible={isSettingsOpen}
         onClose={closeSettings}
         onHome={settingsHome}
+        onMoreSettings={settingsMore}
         onReplay={generated.status === 'ready' ? settingsReplay : undefined}
       />
     </>

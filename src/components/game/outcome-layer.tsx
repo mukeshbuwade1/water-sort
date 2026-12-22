@@ -137,16 +137,18 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
       );
     case 'failed':
       return outcome.failReason === null ? null : (
-        <FailedOverlay
-          reason={outcome.failReason}
-          saver={outcome.saver}
-          reduceMotion={reduceMotion}
-          onHome={outcome.goHome}
-          onTryAgain={outcome.tryAgain}
-          onKeepStreak={outcome.keepStreak}
-          onGetCoins={outcome.getCoins}
-          onShown={outcome.onResultShown}
-        />
+        <DarkKitTheme>
+          <FailedOverlay
+            reason={outcome.failReason}
+            saver={outcome.saver}
+            reduceMotion={reduceMotion}
+            onHome={outcome.goHome}
+            onTryAgain={outcome.tryAgain}
+            onKeepStreak={outcome.keepStreak}
+            onGetCoins={outcome.getCoins}
+            onShown={outcome.onResultShown}
+          />
+        </DarkKitTheme>
       );
     case 'completed':
       return outcome.won === null ? null : (

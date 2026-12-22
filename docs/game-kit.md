@@ -74,12 +74,20 @@ upgrade. Read the kit's changelog first.
   price (Best value on the tinted card), No Ads, and Restore purchases as a ghost button. Its result
   notices use `KitPopup`. The kit's Button reads its label as its name, so a price button's "Buy
   500 coins for ₹99" is read as its hint until the kit's Button takes an accessibility label.
+- **Game screen popups**: Reset level and Need coins use `KitPopup`, and No moves left uses
+  `KitPanel` in the outcome layer, following the phone's light or dark mode. Settings on the game
+  screen is a short `KitPopup`: the Sound, Music and Vibration switches from the Settings screen,
+  Replay, Home, and All settings, which opens the Settings screen over the level (the countdown
+  pauses while another screen covers the level). **Level failed** (`failed-overlay.tsx`) matches
+  Level complete: the same dark card (`ResultCard` in `result-overlay-parts.tsx`, which both use),
+  a broken heart, the title and reason, the heart it cost, the streak saver on a tinted card, and
+  Home beside Try again. The between-level **Rate Water Sort** and **Save your progress** prompts
+  use `KitPopup` too.
 - `src/kit/` holds Water Sort's own pieces in the house style. Its `KitStatusBar` is the app's
   one status bar: a kit screen calls `useKitStatusBar`, and while one has focus the status bar
   suits the kit's light or dark theme.
 
-The rest of the game screen (with its fail, helper and Settings popups) and the other popups
-(rate us, the sign-in prompt, the Sign out and Delete confirmations) still use Water Sort's own
-components; they move over one by one. Once they all have, remove the candy components, Lilita One, the
-MaterialCommunityIcons font and `react-native/no-unused-styles`'s file list in
-`eslint.config.js`.
+The game screen's board, top bar and helper bar, and the Sign out and Delete confirmations on Me,
+still use Water Sort's own components; they move over one by one. Once they all have, remove the
+candy components, Lilita One, the MaterialCommunityIcons font and `react-native/no-unused-styles`'s
+file list in `eslint.config.js`.
