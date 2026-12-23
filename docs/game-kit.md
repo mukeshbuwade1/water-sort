@@ -50,19 +50,16 @@ upgrade. Read the kit's changelog first.
 - Rubik, the house font, loads with the game's fonts.
 - **Violet screens**: Water Sort keeps its board's violet behind the whole app instead of the kit's
   plain canvas. `VioletScreen` (`src/kit/violet-screen.tsx`) is the kit's Screen on the violet
-  gradient; Home, Shop (both the tab and the one over a level), Me and Settings use it, and the
+  gradient; Home, Shop (both the one opened from Home and the one over a level), Me and Settings use it, and the
   status bar is always light. The kit's theme can't take another canvas colour yet; once it can,
   this becomes the kit's Screen.
-- The tab bar is the kit's `TabBar` on the gradient's deep violet, with Water Sort's own tab items
-  (`src/kit/game-tab-bar.tsx`): the showing tab is white on a solid accent pill, the others lilac.
-  Its pill is keyed by the tab's state, so it is drawn afresh when the tab changes: on Android a
-  rounded view that gains a background colour after it is drawn (even from transparent) loses its
-  corners, while one that changes from one colour to another, like the kit's Switch, keeps them.
-  The kit's `TabBarItem` has that bug (its highlight turns square after a tab switch) and should
-  take the same fix.
-- **Home** (`src/app/(tabs)/index.tsx`) follows the kit's home screen: Settings and the hearts and
-  coin pills on top, the game's logo and name with the win streak, a Daily reward card, the No Ads
-  row, the level card with progress to the next chest, and Play. The hearts pill only shows the
+- There is no tab bar: Home is the root of one stack. The coin pill's + opens the Shop, and
+  Settings' Profile row opens Me, each with a Back button.
+- **Home** (`src/app/index.tsx`) follows the kit's home screen: Settings with the daily
+  reward's gift button under it, and the hearts and coin pills on top; the game's logo and name with
+  the win streak, the level card with progress to the next chest, and Play. The daily reward popup
+  opens by itself on the first launch of each day (once level 1 is won), and on closing its gift
+  flies into the button (`reward-fly-in.tsx`). Remove ads is in Settings. The hearts pill only shows the
   hearts (and the countdown while one is on its way); Play opens Out of hearts when none is left.
   Play is Water Sort's own `PlayButton` (`src/kit/play-button.tsx`): the kit Button's shape in gold,
   since the kit's Button comes only in the accent colour, which sits too close to the violet. Its
@@ -78,15 +75,15 @@ upgrade. Read the kit's changelog first.
   and Home beside Next level, with the kit's confetti behind it. It doesn't use the kit's
   `LevelCompletePopup`, which looks plainer and can't show the streak bonus or the chest; this
   design should replace it in the kit.
-- **Me** (`src/app/(tabs)/me.tsx`) replaces the Profile panel: the player card with name editing,
+- **Me** (`src/app/me.tsx`) replaces the Profile panel: the player card with name editing,
   the stats, and the account (Rate us, Sign out, Delete account, or Delete my data for a guest),
-  with Back to Home. The Me tab opens it. Players are never asked to sign in (no sign-in card, row
+  with Back. Home's Me row opens it. Players are never asked to sign in (no sign-in card, row
   or between-level prompt): they stay guests.
 - **Settings** (`src/app/settings.tsx`) replaces the Settings panel on Home and Me: Sound, Music
   and Vibration, the account rows, How to play (`how-to-play-panel.tsx`), help links, privacy
   options and the policy links. The game
   screen keeps its Settings panel, with Home and Replay, until the game screen moves.
-- **Shop** (`src/app/(tabs)/shop.tsx`, and `src/app/coin-shop.tsx` over a level) uses the kit's
+- **Shop** (`src/app/shop.tsx`, and `src/app/coin-shop.tsx` over a level) uses the kit's
   header with the coin pill, and its items are kit cards (`src/components/shop/`): Free coins, the
   store note, one row per coin pack with a pile of the kit's coins and the kit's Button for the
   price (Best value on the tinted card), No Ads, and Restore purchases as a ghost button. Its result

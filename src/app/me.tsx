@@ -12,7 +12,7 @@ import { type AccountConfirmMode } from '@/game-ui/account-model';
 import { VioletScreen } from '@/kit/violet-screen';
 
 /**
- * Me, on the violet like Home, with Back to Home: the player's name (which they can edit), their stats and their account. Sign out and Delete
+ * Me, on the violet like Home, with Back: the player's name (which they can edit), their stats and their account. Sign out and Delete
  * account ask first, in a confirmation over this screen.
  */
 export default function MeScreen() {
@@ -28,10 +28,10 @@ export default function MeScreen() {
   );
 
   return (
-    <VioletScreen scroll inTabs>
+    <VioletScreen scroll>
       <GameHeader
         title="Me"
-        onBack={() => router.navigate('/')}
+        onBack={() => router.back()}
         right={
           <IconButton
             icon="settings"

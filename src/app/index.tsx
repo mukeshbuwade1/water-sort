@@ -1,20 +1,22 @@
-import { CoinPill, IconButton, ListRow, ListSection } from '@mukeshbuwade1/game-ui';
+import { CoinPill, IconButton } from '@mukeshbuwade1/game-ui';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { type Dispatch, type SetStateAction, useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type Dispatch, type SetStateAction, useCallback, useRef, useState } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
-import { ADS_ENABLED } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { DailyRewardPanel } from '@/components/daily-reward/daily-reward-panel';
 import { HeartsPanel } from '@/components/hearts/hearts-panel';
+import { DailyRewardButton } from '@/components/home/daily-reward-button';
 import { HeartsPill } from '@/components/home/hearts-pill';
-import { DailyRewardCard, LevelCard } from '@/components/home/home-cards';
+import { LevelCard } from '@/components/home/home-cards';
 import { HomeHero } from '@/components/home/home-hero';
+import { RewardFlyIn, type WindowPoint } from '@/components/home/reward-fly-in';
 import { HOME_PANEL_DELAY_MS } from '@/game-ui/constants';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
 import { takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
 import { useDailyRewardAutoOpen } from '@/game-ui/use-daily-reward-auto-open';
-import { useCoins, useCurrentLevel, useNoAds } from '@/hooks/use-player';
+import { useCoins, useCurrentLevel } from '@/hooks/use-player';
 import { PlayButton } from '@/kit/play-button';
 import { VioletScreen } from '@/kit/violet-screen';
 import { getPlayerSnapshot } from '@/player/store';
@@ -54,17 +56,44 @@ function useOutOfHeartsRequest(setPanel: Dispatch<SetStateAction<HomePanel>>): b
 }
 
 /**
- * Home, laid out like the kit's Home: Settings, hearts and coins on top, the game's name, the daily
- * reward, the No Ads offer, the level with the next chest, and Play at the bottom. Out of hearts and
- * the daily reward open over it.
+ * The daily reward popup's close: the gift flies from the popup into the button under Settings,
+ * which pulses as it lands. Under Reduce Motion only the pulse plays.
+ */
+function useDailyRewardLanding() {
+  const reduceMotion = useReducedMotion();
+  const buttonRef = useRef<ViewInstance>(null);
+  const [flightTarget, setFlightTarget] = useState<WindowPoint | null>(null);
+  const [pulseKey, setPulseKey] = useState(0);
+
+  const land = useCallback(() => {
+    setFlightTarget(null);
+    setPulseKey((key) => key + 1);
+  }, []);
+
+  function flyIn() {
+    const button = buttonRef.current;
+    if (reduceMotion || button === null) {
+      land();
+      return;
+    }
+    button.measureInWindow((x, y, width, height) => {
+      setFlightTarget({ x: x + width / 2, y: y + height / 2 });
+    });
+  }
+
+  return { buttonRef, flightTarget, pulseKey, flyIn, land };
+}
+
+/**
+ * Home, laid out like the kit's Home: Settings with the daily reward under it, hearts and coins
+ * (whose + opens the Shop) on top, the game's name, the level with the next chest, and Play at the
+ * bottom. Me and Remove ads are in Settings. Out of hearts and the daily reward open over it; the
+ * daily reward opens by itself on the first launch of each day and closes into its button.
  */
 export default function HomeScreen() {
   const router = useRouter();
   const currentLevel = useCurrentLevel();
   const coins = useCoins();
-  const noAds = useNoAds();
-  // The NO ADS offer leads to the Shop; without ads, or once No Ads is owned, it is hidden.
-  const showNoAds = ADS_ENABLED && !noAds;
   const [panel, setPanel] = useState<HomePanel>(null);
   useScreenView('home');
   const isOutOfHeartsPending = useOutOfHeartsRequest(setPanel);
@@ -73,14 +102,21 @@ export default function HomeScreen() {
   const openDailyIfFree = useCallback(() => {
     setPanel((current) => current ?? 'daily');
   }, []);
-  useDailyRewardAutoOpen({
+  const { canClaim } = useDailyRewardAutoOpen({
     isPanelOpen: panel !== null,
     isOutOfHeartsPending,
     onAutoOpen: openDailyIfFree,
   });
 
+  const { buttonRef, flightTarget, pulseKey, flyIn, land } = useDailyRewardLanding();
+
   function closePanel() {
     setPanel(null);
+  }
+
+  function closeDaily() {
+    setPanel(null);
+    flyIn();
   }
 
   function openLevel() {
@@ -106,14 +142,22 @@ export default function HomeScreen() {
 
   return (
     <>
-      <VioletScreen scroll inTabs>
+      <VioletScreen scroll>
         <View style={styles.bar}>
-          <IconButton
-            icon="settings"
-            label="Settings"
-            variant="surface"
-            onPress={() => router.navigate('/settings')}
-          />
+          <View style={styles.side}>
+            <IconButton
+              icon="settings"
+              label="Settings"
+              variant="surface"
+              onPress={() => router.navigate('/settings')}
+            />
+            <DailyRewardButton
+              ref={buttonRef}
+              canClaim={canClaim}
+              pulseKey={pulseKey}
+              onPress={() => setPanel('daily')}
+            />
+          </View>
           <View style={styles.counters}>
             <HeartsPill />
             <CoinPill amount={coins} onAdd={() => router.navigate('/shop')} />
@@ -121,30 +165,26 @@ export default function HomeScreen() {
         </View>
 
         <HomeHero />
-        <DailyRewardCard onOpen={() => setPanel('daily')} />
-        {showNoAds ? (
-          <ListSection>
-            <ListRow icon="noAds" label="Remove ads" onPress={() => router.navigate('/shop')} />
-          </ListSection>
-        ) : null}
         <LevelCard />
 
         <View style={styles.spacer} />
         <PlayButton accessibilityHint={`Starts level ${currentLevel}`} onPress={play} />
       </VioletScreen>
 
-      <DailyRewardPanel visible={panel === 'daily'} onClose={closePanel} />
+      <DailyRewardPanel visible={panel === 'daily'} onClose={closeDaily} />
       <HeartsPanel
         visible={panel === 'outOfHearts'}
         onClose={closePanel}
         onContinue={playAfterHearts}
       />
+      {flightTarget === null ? null : <RewardFlyIn target={flightTarget} onArrive={land} />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  side: { gap: 12 },
   counters: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   spacer: { flexGrow: 1 },
 });

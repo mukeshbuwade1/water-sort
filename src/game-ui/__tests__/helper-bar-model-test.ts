@@ -2,6 +2,7 @@ import {
   addBottleAccessibilityLabel,
   addBottleBadge,
   type HelperBadge,
+  isAddBottleViaAd,
   notEnoughCoinsMessage,
   payForHelper,
   RESET_ACCESSIBILITY_LABEL,
@@ -38,6 +39,28 @@ describe('add bottle badge and label (Table H)', () => {
   ])('after %i added', (bottlesAdded, badge, label) => {
     expect(addBottleBadge(bottlesAdded)).toEqual(badge);
     expect(addBottleAccessibilityLabel(bottlesAdded)).toBe(label);
+  });
+});
+
+describe('add bottle paid by a rewarded ad', () => {
+  it('says Watch ad, with no price, while an ad pays for it', () => {
+    expect(addBottleBadge(0, true)).toEqual({ text: 'Watch ad', isPrice: false });
+    expect(addBottleAccessibilityLabel(0, true)).toBe('Add Bottle, watch an ad');
+  });
+
+  it('still says Used once the bottle has been added', () => {
+    expect(addBottleBadge(1, true)).toEqual({ text: 'Used', isPrice: false });
+    expect(addBottleAccessibilityLabel(1, true)).toBe('Add Bottle, used');
+  });
+
+  it.each<['unavailable' | 'idle' | 'loading' | 'ready' | 'showing', boolean]>([
+    ['unavailable', false],
+    ['idle', false],
+    ['loading', false],
+    ['ready', true],
+    ['showing', true],
+  ])('with the rewarded ad %s, via ad is %s', (status, expected) => {
+    expect(isAddBottleViaAd(status)).toBe(expected);
   });
 });
 

@@ -148,6 +148,26 @@ describe('stuckAddBottleOption (Table N)', () => {
   });
 });
 
+describe('stuckAddBottleOption paid by a rewarded ad', () => {
+  it('is enabled with no coins, and costs none', () => {
+    expect(
+      stuckAddBottleOption({ canAddBottle: true, bottlesAdded: 0, coins: 0, viaAd: true }),
+    ).toEqual({
+      badge: { text: 'Watch ad', isPrice: false },
+      accessibilityLabel: 'Add Bottle, watch an ad',
+      disabled: false,
+      cost: 0,
+    });
+  });
+
+  it('is disabled once the bottle has been added', () => {
+    expect(
+      stuckAddBottleOption({ canAddBottle: false, bottlesAdded: 1, coins: 500, viaAd: true })
+        .disabled,
+    ).toBe(true);
+  });
+});
+
 describe('level outcome strings (Table A)', () => {
   it.each<[string, string]>([
     [completedAnnouncement(3, 10), 'Level complete! 3 of 3 stars. You earned 10 coins.'],

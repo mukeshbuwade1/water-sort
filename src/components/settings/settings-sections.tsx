@@ -10,15 +10,15 @@ import {
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAccount } from '@/account';
-import { showPrivacyOptions, useIsPrivacyOptionsRequired } from '@/ads';
+import { ADS_ENABLED, showPrivacyOptions, useIsPrivacyOptionsRequired } from '@/ads';
 import { logEvent, settingValueParam } from '@/analytics';
 import { HowToPlayPanel } from '@/components/settings/how-to-play-panel';
 import { PLAY_STORE_FAILED_TEXT, SIGNED_IN_TEXT } from '@/game-ui/account-model';
 import { useOpenWebsite, WEBSITE_FAILED_TEXT } from '@/hooks/use-open-website';
-import { usePlayerSettings } from '@/hooks/use-player';
+import { useNoAds, usePlayerSettings } from '@/hooks/use-player';
 import { useRateUs } from '@/hooks/use-rate-us';
 import { NoteLine } from '@/kit/note-line';
 import { toggleSetting } from '@/player/actions';
@@ -66,19 +66,21 @@ export function GameSettingsSection() {
 }
 
 /**
- * Android's account rows: for a Google account, the signed-in line, which opens Me to manage the
- * account; then Rate us. Players aren't asked to sign in here: Play Games will sign them in by
- * itself.
+ * The account rows: Profile, which opens Me; for a Google account, the signed-in line, which opens
+ * Me too; Remove ads, which opens the Shop, while the build shows ads and No Ads isn't owned; then
+ * Rate us on Android. Players aren't asked to sign in here.
  */
 export function AccountSettingsSection() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const account = useAccount();
+  const noAds = useNoAds();
   const { rate, hasFailed: rateFailed } = useRateUs('settings');
 
   return (
     <View style={styles.block}>
       <ListSection title="Account">
+        <ListRow icon="profile" label="Profile" onPress={() => router.navigate('/me')} />
         {account.kind === 'google' ? (
           <ListRow
             icon="check"
@@ -87,7 +89,10 @@ export function AccountSettingsSection() {
             onPress={() => router.navigate('/me')}
           />
         ) : null}
-        <ListRow icon="star" label="Rate us" onPress={rate} />
+        {ADS_ENABLED && !noAds ? (
+          <ListRow icon="noAds" label="Remove ads" onPress={() => router.navigate('/shop')} />
+        ) : null}
+        {Platform.OS === 'android' ? <ListRow icon="star" label="Rate us" onPress={rate} /> : null}
       </ListSection>
       {rateFailed ? <NoteLine text={PLAY_STORE_FAILED_TEXT} announce /> : null}
     </View>

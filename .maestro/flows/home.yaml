@@ -1,5 +1,5 @@
-# A first-time player's Home: Play, full hearts, the starting coins, the top bar, the cards and the
-# tabs. How to play is in Settings, not on Home.
+# A first-time player's Home: Play, full hearts, the starting coins, the top bar, the daily reward
+# button and the level card. How to play is in Settings, not on Home.
 appId: com.water.sort.game.puzzle
 name: Home shows a new player's game
 tags:
@@ -16,6 +16,4 @@ tags:
 - assertVisible: 'Daily reward, come back tomorrow'
 - assertVisible: 'Level 1'
 - assertVisible: 'Chest in 10 levels'
-- assertVisible: 'Home'
-- assertVisible: 'Shop'
-- assertVisible: 'Me'
+- assertNotVisible: 'Shop'

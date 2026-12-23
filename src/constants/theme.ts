@@ -34,15 +34,6 @@ export const GameColors = {
 } as const;
 
 /**
- * The tab bar under the violet screens: the gradient's deep top colour, so the bar reads as part of
- * the game's world, with a faint light line on top.
- */
-export const TabBarColors = {
-  bar: GameColors.backgroundTop,
-  edge: 'rgba(255, 255, 255, 0.12)',
-} as const;
-
-/**
  * Home's Play button: gold, the violet's opposite, so the one main action stands out from the violet
  * cards and pills around it, with the deep ink for its label and a darker gold edge under it.
  */

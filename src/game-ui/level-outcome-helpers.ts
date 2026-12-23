@@ -92,6 +92,7 @@ export function stuckOptionHandlers(
         canAddBottle: session.canAddBottle,
         bottlesAdded: session.bottlesAdded,
         coins: getPlayerSnapshot().coins,
+        viaAd: helpers.isAddBottleViaAd,
       });
       if (!option.disabled) {
         helpers.requestAddBottle();

@@ -1,6 +1,5 @@
 import {
   Card,
-  IconButton,
   ListIcon,
   ProgressBar,
   Text,
@@ -9,61 +8,17 @@ import {
 } from '@mukeshbuwade1/game-ui';
 import { StyleSheet, View } from 'react-native';
 
-import { dailyRewardButtonLabel } from '@/game-ui/daily-reward-model';
 import { nextChestHint, nextChestProgress } from '@/game-ui/level-chest-model';
-import { useLocalToday } from '@/hooks/use-local-today';
 import { useBestStars, useCurrentLevel, useRewards } from '@/hooks/use-player';
 import { hasCompletedLevel } from '@/player/progress';
 import { getRemoteSettings } from '@/remote-settings';
-import { getDailyRewardStatus } from '@/rewards/daily-reward';
 import { getNextLevelChest } from '@/rewards/level-chest';
-import { groupThousands } from '@/utils/format';
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     head: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
     grow: { flex: 1, gap: 2 },
   });
-
-type DailyRewardCardProps = {
-  /** Opens DAILY REWARD in whatever state it is. */
-  onOpen: () => void;
-};
-
-/**
- * Home's daily reward card, like the kit Home's daily card: the day and its coins while today's
- * reward waits, in the accent colour, otherwise the day that comes tomorrow. The gift button's
- * label says which, as the calendar button's did.
- */
-export function DailyRewardCard({ onOpen }: DailyRewardCardProps) {
-  const styles = useThemedStyles(makeStyles);
-  const rewards = useRewards();
-  const today = useLocalToday();
-  const { canClaim, dayIndex, coins } = getDailyRewardStatus(rewards, today, getRemoteSettings());
-  const day = dayIndex + 1;
-
-  return (
-    <Card>
-      <View style={styles.head}>
-        <ListIcon icon="calendar" />
-        <View style={styles.grow}>
-          <Text variant="headline">Daily reward</Text>
-          <Text variant="label" tone={canClaim ? 'accent' : 'muted'}>
-            {canClaim
-              ? `Day ${day}: ${groupThousands(coins)} coins are ready`
-              : `Come back tomorrow for Day ${day}`}
-          </Text>
-        </View>
-        <IconButton
-          icon="gift"
-          label={dailyRewardButtonLabel(canClaim)}
-          variant="soft"
-          onPress={onOpen}
-        />
-      </View>
-    </Card>
-  );
-}
 
 /**
  * Home's level card, like the kit Home's progress card: the level Play opens, and the next chest

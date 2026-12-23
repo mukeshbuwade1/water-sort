@@ -8,7 +8,7 @@ import { MAX_LEVEL } from '@/utils/level';
  */
 export type PlayRouter = Pick<ImperativeRouter, 'dismissTo' | 'push' | 'setParams'>;
 
-/** Goes back to the Home tab, removing this screen from history instead of stacking a new Home. */
+/** Goes back to Home, removing this screen from history instead of stacking a new Home. */
 export function goHome(router: PlayRouter): void {
   router.dismissTo('/');
 }
@@ -20,7 +20,7 @@ export function openCoinShop(router: PlayRouter): void {
 
 /**
  * Opens the next level on the same game screen, by changing its level, so history stays
- * `[(tabs), play]` and back goes Home. Replacing the screen instead would play Android's screen
+ * `[index, play]` and back goes Home. Replacing the screen instead would play Android's screen
  * change, drawing both levels over each other. The last level goes Home instead.
  */
 export function continueAfter(router: PlayRouter, level: number): void {

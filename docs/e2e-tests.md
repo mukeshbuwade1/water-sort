@@ -13,13 +13,13 @@ popup waits for the first win), so it plays with 220 coins.
 
 | Flow                 | Checks                                                                                                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `home.yaml`          | Home for a new player: Play, hearts, coins, top bar, the cards, the Home, Shop and Me tabs; no How to play card                                    |
+| `home.yaml`          | Home for a new player: Play, hearts, coins, top bar, the daily reward button and the level card; no How to play card                               |
 | `daily-reward.yaml`  | The daily reward stays shut for a new player, opens by itself after level 1 is won, Claim pays day 1, and a restart keeps it paid                  |
 | `play-level-1.yaml`  | Level 1's coach hint, ten pours win it with 3 stars, 10 moves and 10 coins, Next level opens level 2, and progress survives a restart              |
 | `level-helpers.yaml` | UNDO puts a pour back, RESET asks first (cancel, then confirm), ADD BOTTLE costs 100 coins once per attempt                                        |
 | `settings.yaml`      | The Settings screen: How to play opens its steps; Sound, Music and Vibration switch off and stay off after a restart; the website links are listed |
 | `profile.yaml`       | Me: a new player's stats with no sign-in card, a name that's too short, a saved new name, Back to Home, and the name after a restart               |
-| `shop.yaml`          | The Shop tab's balance, four coin packs and RESTORE PURCHASES; no NO ADS card in a build without ads                                               |
+| `shop.yaml`          | The Shop's balance, four coin packs and RESTORE PURCHASES; no NO ADS card in a build without ads                                                   |
 | `deep-links.yaml`    | `watersort://play/<level>` returns Home for a locked or malformed level and opens an unlocked one                                                  |
 
 `home.yaml`, `daily-reward.yaml` and `play-level-1.yaml` are tagged `smoke`, for a quick check.

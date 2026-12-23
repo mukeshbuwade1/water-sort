@@ -8,13 +8,10 @@ import { ScreenBackground } from '@/components/ui/screen-background';
 type VioletScreenProps = {
   /** Lets the content scroll when it is taller than the screen. */
   scroll?: boolean;
-  /** The screen sits above a tab bar, which pads the bottom itself. */
-  inTabs?: boolean;
   children: ReactNode;
 };
 
 const ALL_EDGES: Edge[] = ['top', 'left', 'right', 'bottom'];
-const TAB_EDGES: Edge[] = ['top', 'left', 'right'];
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
@@ -28,12 +25,12 @@ const makeStyles = (t: Theme) =>
  * (`KitProviders`), whose cards and text suit the violet. The kit's theme can't take another canvas colour yet; once it can,
  * this can become the kit's Screen.
  */
-export function VioletScreen({ scroll = false, inTabs = false, children }: VioletScreenProps) {
+export function VioletScreen({ scroll = false, children }: VioletScreenProps) {
   const styles = useThemedStyles(makeStyles);
 
   return (
     <ScreenBackground>
-      <SafeAreaView style={styles.fill} edges={inTabs ? TAB_EDGES : ALL_EDGES}>
+      <SafeAreaView style={styles.fill} edges={ALL_EDGES}>
         {scroll ? (
           <KeyboardAvoidingView
             style={styles.fill}

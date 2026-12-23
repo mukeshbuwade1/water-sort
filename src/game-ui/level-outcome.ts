@@ -107,17 +107,22 @@ export function stuckUndoOption(input: {
   );
 }
 
-/** The Add Bottle option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). */
+/**
+ * The Add Bottle option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N).
+ * While a rewarded ad pays for it (`viaAd`), it costs no coins.
+ */
 export function stuckAddBottleOption(input: {
   canAddBottle: boolean;
   bottlesAdded: number;
   coins: number;
+  viaAd?: boolean;
 }): StuckOption {
+  const viaAd = input.viaAd ?? false;
   return stuckOption(
     {
-      badge: addBottleBadge(input.bottlesAdded),
-      accessibilityLabel: addBottleAccessibilityLabel(input.bottlesAdded),
-      cost: getRemoteSettings().addBottleCostCoins,
+      badge: addBottleBadge(input.bottlesAdded, viaAd),
+      accessibilityLabel: addBottleAccessibilityLabel(input.bottlesAdded, viaAd),
+      cost: viaAd ? 0 : getRemoteSettings().addBottleCostCoins,
     },
     input.canAddBottle,
     input.coins,

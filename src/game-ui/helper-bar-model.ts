@@ -4,6 +4,7 @@
  * is unit-tested. Prices and free undos come from remote settings, read at the time of use; the
  * per-attempt bottle limit comes from the economy module.
  */
+import { type FullScreenStatus } from '@/ads';
 import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import { getFreeUndosLeft } from '@/game-ui/session';
 import { getRemoteSettings } from '@/remote-settings';
@@ -54,15 +55,33 @@ function isAddBottleUsed(bottlesAdded: number): boolean {
 /** Add Bottle's caption once the attempt's bottle has been added. */
 export const USED_BADGE: HelperBadge = { text: 'Used', isPrice: false };
 
-/** The Add Bottle price, or "Used" once the attempt's bottle has been added. */
-export function addBottleBadge(bottlesAdded: number): HelperBadge {
-  return isAddBottleUsed(bottlesAdded) ? USED_BADGE : priceBadge(helperPrice('addBottle'));
+/** Add Bottle's caption while a rewarded ad pays for it. */
+export const WATCH_AD_BADGE: HelperBadge = { text: 'Watch ad', isPrice: false };
+
+/**
+ * Whether Add Bottle is paid for by watching a rewarded ad: while one is loaded (or on screen).
+ * With none loaded (ads off in this build, no fill, or still loading), it costs coins instead, so
+ * the helper never gets stuck.
+ */
+export function isAddBottleViaAd(rewarded: FullScreenStatus): boolean {
+  return rewarded === 'ready' || rewarded === 'showing';
 }
 
-/** "Add Bottle, <price> coins", or "Add Bottle, used" once the bottle has been added. */
-export function addBottleAccessibilityLabel(bottlesAdded: number): string {
-  return isAddBottleUsed(bottlesAdded)
-    ? 'Add Bottle, used'
+/** "Watch ad" or the Add Bottle price, or "Used" once the attempt's bottle has been added. */
+export function addBottleBadge(bottlesAdded: number, viaAd = false): HelperBadge {
+  if (isAddBottleUsed(bottlesAdded)) {
+    return USED_BADGE;
+  }
+  return viaAd ? WATCH_AD_BADGE : priceBadge(helperPrice('addBottle'));
+}
+
+/** "Add Bottle, watch an ad" or "Add Bottle, <price> coins", or "Add Bottle, used" once added. */
+export function addBottleAccessibilityLabel(bottlesAdded: number, viaAd = false): string {
+  if (isAddBottleUsed(bottlesAdded)) {
+    return 'Add Bottle, used';
+  }
+  return viaAd
+    ? 'Add Bottle, watch an ad'
     : `Add Bottle, ${groupThousands(helperPrice('addBottle'))} coins`;
 }
 

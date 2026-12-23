@@ -19,6 +19,7 @@ import { startCloudSave } from '@/cloud-save';
 import { ErrorFallback } from '@/components/error/error-fallback';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
+import { startDailyRewardSession } from '@/game-ui/daily-reward-session';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { KitProviders } from '@/kit/kit-providers';
 import { startSentry } from '@/monitoring';
@@ -26,8 +27,8 @@ import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
 
-/** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
-export const unstable_settings = { anchor: '(tabs)' };
+/** Home sits below every other screen, so a cold deep link into the game can go back to Home. */
+export const unstable_settings = { anchor: 'index' };
 
 // First, so Crashlytics and Sentry (when this build has them) catch errors from here on.
 startNativeFirebase();
@@ -36,6 +37,8 @@ SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
 );
 startPlayerHydration();
+// The date the daily reward last opened by itself, so it opens on the first launch of each day only.
+void startDailyRewardSession();
 // Remote settings load in the background; nothing waits on them.
 startRemoteSettings();
 

@@ -1,7 +1,6 @@
 import { GameHeader } from '@mukeshbuwade1/game-ui';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Platform } from 'react-native';
 
 import { clearAccountNotice } from '@/account';
 import { useScreenView } from '@/analytics';
@@ -14,7 +13,7 @@ import {
 import { VioletScreen } from '@/kit/violet-screen';
 
 /**
- * Settings, on the violet like Home, opened from the gear on Home and Me: Sound, Music and Vibration, the account rows and
+ * Settings, on the violet like Home, opened from the gear on Home and Me: Sound, Music and Vibration, Profile, Remove ads and
  * Rate us on Android, How to play, help links, Google's privacy options when they apply, and the policy links.
  * The game screen keeps its own settings popup, with Home and Replay.
  */
@@ -41,7 +40,7 @@ export default function SettingsScreen() {
     <VioletScreen scroll>
       <GameHeader title="Settings" onBack={goBack} />
       <GameSettingsSection />
-      {Platform.OS === 'android' ? <AccountSettingsSection /> : null}
+      <AccountSettingsSection />
       <HelpSettingsSection />
       <SettingsFooter />
     </VioletScreen>
