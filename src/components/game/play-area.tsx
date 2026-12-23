@@ -1,5 +1,4 @@
 import { useIsFocused } from 'expo-router';
-import { type Ref, useImperativeHandle } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -7,7 +6,11 @@ import { useIsFullScreenAdShowing } from '@/ads';
 import { FirstLevelHint } from '@/components/game/first-level-hint';
 import { GameBoard } from '@/components/game/game-board';
 import { HelperBar } from '@/components/game/helper-bar';
-import { NotEnoughCoinsPanel, ResetConfirmPanel } from '@/components/game/helper-panels';
+import {
+  NoAdReadyPanel,
+  NotEnoughCoinsPanel,
+  ResetConfirmPanel,
+} from '@/components/game/helper-panels';
 import { OutcomeLayer } from '@/components/game/outcome-layer';
 import { LevelHeader } from '@/components/play/level-header';
 import { Spacing } from '@/constants/theme';
@@ -21,16 +24,9 @@ import { useLevelAnalytics } from '@/game-ui/use-level-analytics';
 import { useLevelOutcome, type WinResult } from '@/game-ui/use-level-outcome';
 import { useLevelTimer } from '@/game-ui/use-level-timer';
 import { useResultSounds } from '@/game-ui/use-result-sounds';
-import { useSettingsReplay } from '@/game-ui/use-settings-replay';
 import { useMountValue } from '@/hooks/use-mount-value';
 import { usePlayerSettings } from '@/hooks/use-player';
 import { getPlayerSnapshot } from '@/player/store';
-
-/** What the level board can ask of the play area. */
-export type PlayAreaHandle = {
-  /** The Settings panel's REPLAY: resets, or asks first when there is progress to lose. */
-  replay: () => void;
-};
 
 type PlayAreaProps = {
   level: Level;
@@ -44,7 +40,6 @@ type PlayAreaProps = {
   onRetry: () => void;
   /** Opens the Shop over the level (FAILED!'s GET COINS). */
   onGetCoins: () => void;
-  ref?: Ref<PlayAreaHandle>;
 };
 
 /**
@@ -61,12 +56,11 @@ function wonCoins(won: WinResult | null) {
 
 /**
  * The playing part of the game screen: the header (with the countdown on timed levels), level 1's
- * coach hint for a new player, the board with the helper bar under it, the helper panels and the outcome layer. It runs the session, its
- * helpers, the outcome and the countdown, and plays haptics, sounds and announcements for each
- * event, and the win and fail sounds, and logs the level's analytics. It carries out the Settings
- * panel's REPLAY (through `ref`).
- * With Reduce Motion on, pours apply instantly and never lock input. One instance is one session: a
- * retry remounts it.
+ * coach hint for a new player, the board with the helper bar under it (Settings, Reset, Undo and
+ * Add bottle), the helper panels and the outcome layer. It runs the session, its helpers, the
+ * outcome and the countdown, and plays haptics, sounds and announcements for each event, and the
+ * win and fail sounds, and logs the level's analytics. With Reduce Motion on, pours apply
+ * instantly and never lock input. One instance is one session: a retry remounts it.
  */
 export function PlayArea({
   level,
@@ -76,7 +70,6 @@ export function PlayArea({
   onContinue,
   onRetry,
   onGetCoins,
-  ref,
 }: PlayAreaProps) {
   const reduceMotion = useReducedMotion();
   const session = useGameSession(level, { pourDurationMs: reduceMotion ? 0 : POUR_DURATION_MS });
@@ -94,13 +87,6 @@ export function PlayArea({
     onGetCoins,
   });
   useLevelAnalytics({ level, session, outcome });
-  const { replay, isReplayPending } = useSettingsReplay({
-    session,
-    helpers,
-    isSettingsOpen,
-    isOutcomeOpen: outcome.isLayerOpen,
-  });
-  useImperativeHandle(ref, () => ({ replay }));
   useResultSounds({
     content: outcome.content,
     isRevealed: outcome.isRevealed,
@@ -111,13 +97,11 @@ export function PlayArea({
   const timer = useLevelTimer({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
-    // Held from a REPLAY press until RESET LEVEL closes, with no running frame in between, while
-    // an interstitial or rewarded ad covers the screen, and while another screen (Settings, the
-    // Shop) is over the level.
+    // Held while a panel is open, while an interstitial or rewarded ad covers the screen, and while
+    // another screen (the Shop) is over the level.
     isPanelOpen:
       !isFocused ||
       isSettingsOpen ||
-      isReplayPending ||
       helpers.openPanel !== null ||
       outcome.isLayerOpen ||
       isFullScreenAdShowing,
@@ -131,7 +115,7 @@ export function PlayArea({
 
   return (
     <>
-      <LevelHeader level={level.level} timer={timer} onHome={onHome} onSettings={onOpenSettings} />
+      <LevelHeader level={level.level} timer={timer} onHome={onHome} />
       <View style={styles.area}>
         {showFirstLevelHint ? (
           <FirstLevelHint
@@ -155,7 +139,12 @@ export function PlayArea({
               : null
           }
         />
-        <HelperBar undo={helpers.undo} reset={helpers.reset} addBottle={helpers.addBottle} />
+        <HelperBar
+          onSettings={onOpenSettings}
+          undo={helpers.undo}
+          reset={helpers.reset}
+          addBottle={helpers.addBottle}
+        />
 
         <NotEnoughCoinsPanel
           visible={helpers.openPanel === 'coins'}
@@ -167,6 +156,7 @@ export function PlayArea({
           onConfirm={helpers.confirmReset}
           onClose={helpers.closePanel}
         />
+        <NoAdReadyPanel visible={helpers.openPanel === 'noAd'} onClose={helpers.closePanel} />
         <OutcomeLayer outcome={outcome} session={session} reduceMotion={reduceMotion} />
       </View>
     </>

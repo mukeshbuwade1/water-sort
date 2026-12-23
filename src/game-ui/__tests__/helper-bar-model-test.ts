@@ -1,14 +1,16 @@
 import {
   addBottleAccessibilityLabel,
   addBottleBadge,
+  addBottleCorner,
   type HelperBadge,
   isAddBottleViaAd,
+  isUndoViaAd,
   notEnoughCoinsMessage,
   payForHelper,
   RESET_ACCESSIBILITY_LABEL,
-  RESET_BADGE,
   undoAccessibilityLabel,
   undoBadge,
+  undoCorner,
 } from '@/game-ui/helper-bar-model';
 
 describe('undo badge and label (Table H)', () => {
@@ -24,10 +26,46 @@ describe('undo badge and label (Table H)', () => {
   });
 });
 
-describe('reset badge and label (Table H)', () => {
+describe('reset label (Table H)', () => {
   it('is always free', () => {
-    expect(RESET_BADGE).toEqual({ text: 'Free', isPrice: false });
     expect(RESET_ACCESSIBILITY_LABEL).toBe('Reset, free');
+  });
+});
+
+describe('undo paid by a rewarded ad when short of coins', () => {
+  it.each<[number, number, 'unavailable' | 'idle' | 'loading' | 'ready' | 'showing', boolean]>([
+    [3, 0, 'ready', true],
+    [3, 9, 'ready', true],
+    [3, 10, 'ready', false],
+    [2, 0, 'ready', false],
+    [3, 0, 'loading', false],
+    [3, 0, 'unavailable', false],
+  ])('after %i undos with %i coins and the ad %s: %s', (undosUsed, coins, rewarded, expected) => {
+    expect(isUndoViaAd({ undosUsed, coins, rewarded })).toBe(expected);
+  });
+
+  it('says Watch ad once the free undos are used', () => {
+    expect(undoBadge(3, true)).toEqual({ text: 'Watch ad', isPrice: false });
+    expect(undoAccessibilityLabel(3, true)).toBe('Undo, watch an ad');
+  });
+});
+
+describe('helper corners', () => {
+  it.each([
+    [0, false, { kind: 'count', text: '3' }],
+    [2, false, { kind: 'count', text: '1' }],
+    [3, false, { kind: 'price', text: '10' }],
+    [3, true, { kind: 'ad' }],
+  ])('undo after %i undos, via ad %s', (undosUsed, viaAd, expected) => {
+    expect(undoCorner(undosUsed, viaAd)).toEqual(expected);
+  });
+
+  it.each([
+    [0, false, { kind: 'price', text: '100' }],
+    [0, true, { kind: 'ad' }],
+    [1, true, { kind: 'used' }],
+  ])('add bottle after %i added, via ad %s', (bottlesAdded, viaAd, expected) => {
+    expect(addBottleCorner(bottlesAdded, viaAd)).toEqual(expected);
   });
 });
 
@@ -55,8 +93,8 @@ describe('add bottle paid by a rewarded ad', () => {
 
   it.each<['unavailable' | 'idle' | 'loading' | 'ready' | 'showing', boolean]>([
     ['unavailable', false],
-    ['idle', false],
-    ['loading', false],
+    ['idle', true],
+    ['loading', true],
     ['ready', true],
     ['showing', true],
   ])('with the rewarded ad %s, via ad is %s', (status, expected) => {

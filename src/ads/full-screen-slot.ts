@@ -17,7 +17,7 @@ export const FULL_SCREEN_AD_OPEN_TIMEOUT_MS = 2000;
 export type TimeoutHandle = ReturnType<typeof setTimeout>;
 
 export type SlotShowRequest = {
-  placement: Exclude<AdPlacementParam, 'game_banner'>;
+  placement: Exclude<AdPlacementParam, 'app_banner'>;
   /** Rewarded only: what the first EARNED_REWARD grants and logs. */
   reward: { placement: RewardedPlacementParam; amount: number; onEarned: () => void } | null;
   /** Runs exactly once per show, on the first of CLOSED, a show failure or the open timeout. */

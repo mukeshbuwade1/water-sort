@@ -19,9 +19,16 @@ export type SettingValueParam = 'on' | 'off';
 export type AdFormatParam = 'banner' | 'interstitial' | 'rewarded';
 
 export type AdPlacementParam =
-  'game_banner' | 'level_complete' | 'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle';
+  | 'app_banner'
+  | 'level_complete'
+  | 'double_coins'
+  | 'free_heart'
+  | 'shop_coins'
+  | 'add_bottle'
+  | 'undo';
 
-export type RewardedPlacementParam = 'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle';
+export type RewardedPlacementParam =
+  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo';
 
 export type AdStageParam = 'load' | 'show';
 
@@ -65,7 +72,7 @@ export type AnalyticsEvents = {
   setting_changed: { key: SettingKey; value: SettingValueParam };
   ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
-  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`. */
+  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`. */
   ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
   purchase_started: { product: ShopProductParam };
   purchase_completed: { product: ShopProductParam };

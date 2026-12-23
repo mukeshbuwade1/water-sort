@@ -90,17 +90,22 @@ function stuckOption(
   };
 }
 
-/** The Undo option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). */
+/**
+ * The Undo option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). While a
+ * rewarded ad pays for it (`viaAd`, when the player is short of coins), it costs no coins.
+ */
 export function stuckUndoOption(input: {
   canUndo: boolean;
   undosUsed: number;
   coins: number;
+  viaAd?: boolean;
 }): StuckOption {
+  const viaAd = input.viaAd ?? false;
   return stuckOption(
     {
-      badge: undoBadge(input.undosUsed),
-      accessibilityLabel: undoAccessibilityLabel(input.undosUsed),
-      cost: getUndoCost(input.undosUsed),
+      badge: undoBadge(input.undosUsed, viaAd),
+      accessibilityLabel: undoAccessibilityLabel(input.undosUsed, viaAd),
+      cost: viaAd ? 0 : getUndoCost(input.undosUsed),
     },
     input.canUndo,
     input.coins,

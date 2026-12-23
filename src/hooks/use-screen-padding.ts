@@ -4,7 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Layout, Spacing } from '@/constants/theme';
 
 type ScreenPaddingOptions = {
-  /** Pad for the bottom safe area. The game screen passes false while a banner shows, because the banner slot pads it. */
+  /**
+   * Pad for the bottom safe area. While the app's banner shows, the inset is 0 here, because the
+   * banner slot under every screen pads it.
+   */
   bottomInset: boolean;
 };
 

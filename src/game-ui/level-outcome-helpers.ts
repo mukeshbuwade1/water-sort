@@ -82,6 +82,7 @@ export function stuckOptionHandlers(
         canUndo: session.canUndo,
         undosUsed: session.undosUsed,
         coins: getPlayerSnapshot().coins,
+        viaAd: helpers.isUndoViaAd,
       });
       if (!option.disabled) {
         helpers.requestUndo();

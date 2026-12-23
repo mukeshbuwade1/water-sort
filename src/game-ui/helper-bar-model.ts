@@ -28,23 +28,42 @@ function priceBadge(price: number): HelperBadge {
   return { text: groupThousands(price), isPrice: true };
 }
 
-/** "<n> free" while free undos are left, then the undo price. */
-export function undoBadge(undosUsed: number): HelperBadge {
-  const freeLeft = getFreeUndosLeft(undosUsed);
-  return freeLeft > 0
-    ? { text: `${freeLeft} free`, isPrice: false }
-    : priceBadge(helperPrice('undo'));
+/** Add Bottle's caption once the attempt's bottle has been added. */
+export const USED_BADGE: HelperBadge = { text: 'Used', isPrice: false };
+
+/** A helper's caption while a rewarded ad pays for it. */
+export const WATCH_AD_BADGE: HelperBadge = { text: 'Watch ad', isPrice: false };
+
+/**
+ * Whether the next undo is paid for by watching a rewarded ad: once the free undos are used, when
+ * the player cannot afford the undo price and a rewarded ad is loaded. Coins come first.
+ */
+export function isUndoViaAd(input: {
+  undosUsed: number;
+  coins: number;
+  rewarded: FullScreenStatus;
+}): boolean {
+  const freeLeft = getFreeUndosLeft(input.undosUsed);
+  return freeLeft === 0 && input.coins < helperPrice('undo') && input.rewarded === 'ready';
 }
 
-/** "Undo, <n> free left" while free undos are left, then "Undo, <price> coins". */
-export function undoAccessibilityLabel(undosUsed: number): string {
+/** "<n> free" while free undos are left, then "Watch ad" when an ad pays for it, else the price. */
+export function undoBadge(undosUsed: number, viaAd = false): HelperBadge {
   const freeLeft = getFreeUndosLeft(undosUsed);
-  return freeLeft > 0
-    ? `Undo, ${freeLeft} free left`
-    : `Undo, ${groupThousands(helperPrice('undo'))} coins`;
+  if (freeLeft > 0) {
+    return { text: `${freeLeft} free`, isPrice: false };
+  }
+  return viaAd ? WATCH_AD_BADGE : priceBadge(helperPrice('undo'));
 }
 
-export const RESET_BADGE: HelperBadge = { text: 'Free', isPrice: false };
+/** "Undo, <n> free left", then "Undo, watch an ad" when an ad pays for it, else "Undo, <price> coins". */
+export function undoAccessibilityLabel(undosUsed: number, viaAd = false): string {
+  const freeLeft = getFreeUndosLeft(undosUsed);
+  if (freeLeft > 0) {
+    return `Undo, ${freeLeft} free left`;
+  }
+  return viaAd ? 'Undo, watch an ad' : `Undo, ${groupThousands(helperPrice('undo'))} coins`;
+}
 
 export const RESET_ACCESSIBILITY_LABEL = 'Reset, free';
 
@@ -52,19 +71,14 @@ function isAddBottleUsed(bottlesAdded: number): boolean {
   return bottlesAdded >= MAX_ADDED_BOTTLES_PER_ATTEMPT;
 }
 
-/** Add Bottle's caption once the attempt's bottle has been added. */
-export const USED_BADGE: HelperBadge = { text: 'Used', isPrice: false };
-
-/** Add Bottle's caption while a rewarded ad pays for it. */
-export const WATCH_AD_BADGE: HelperBadge = { text: 'Watch ad', isPrice: false };
-
 /**
- * Whether Add Bottle is paid for by watching a rewarded ad: while one is loaded (or on screen).
- * With none loaded (ads off in this build, no fill, or still loading), it costs coins instead, so
- * the helper never gets stuck.
+ * Whether Add Bottle is paid for by watching a rewarded ad: whenever this build and device can show
+ * ads, even while the next one is still loading (the press then asks the player to try again). Only
+ * when ads can never show (switched off for the build, Expo Go, iOS, or no consent) does it cost
+ * coins instead, so the helper always has a way to pay.
  */
 export function isAddBottleViaAd(rewarded: FullScreenStatus): boolean {
-  return rewarded === 'ready' || rewarded === 'showing';
+  return rewarded !== 'unavailable';
 }
 
 /** "Watch ad" or the Add Bottle price, or "Used" once the attempt's bottle has been added. */
@@ -84,6 +98,36 @@ export function addBottleAccessibilityLabel(bottlesAdded: number, viaAd = false)
     ? 'Add Bottle, watch an ad'
     : `Add Bottle, ${groupThousands(helperPrice('addBottle'))} coins`;
 }
+
+/**
+ * What a helper button's corner shows: free uses left, a price after a coin, a play mark for an
+ * ad, or a tick once used. Reset and Settings show none.
+ */
+export type HelperCorner =
+  | { kind: 'count'; text: string }
+  | { kind: 'price'; text: string }
+  | { kind: 'ad' }
+  | { kind: 'used' };
+
+/** The undo button's corner: the free undos left, then the ad or the price. */
+export function undoCorner(undosUsed: number, viaAd = false): HelperCorner {
+  const freeLeft = getFreeUndosLeft(undosUsed);
+  if (freeLeft > 0) {
+    return { kind: 'count', text: String(freeLeft) };
+  }
+  return viaAd ? { kind: 'ad' } : { kind: 'price', text: groupThousands(helperPrice('undo')) };
+}
+
+/** The Add Bottle button's corner: the ad or the price, then a tick once the bottle is added. */
+export function addBottleCorner(bottlesAdded: number, viaAd = false): HelperCorner {
+  if (isAddBottleUsed(bottlesAdded)) {
+    return { kind: 'used' };
+  }
+  return viaAd ? { kind: 'ad' } : { kind: 'price', text: groupThousands(helperPrice('addBottle')) };
+}
+
+/** Why Add Bottle did nothing while its ad is still loading. */
+export const NO_AD_READY_MESSAGE = 'No ad is ready yet. Try again in a moment.';
 
 /** Why a paid helper did nothing: "<Helper> costs <price> coins. You have <coins>. Reset is always free." */
 export function notEnoughCoinsMessage(helper: PaidHelper, coins: number): string {

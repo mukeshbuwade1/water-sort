@@ -1,7 +1,8 @@
 /**
  * The ads developer warnings (Table W). Each is logged at most once per app session, with a detail
  * that is only a reason, an error code or variable names: never an ad unit ID, a consent value, an
- * error object or a raw error message. Load failures and no-fill are routine and never warned.
+ * error object or a raw error message. Full-screen load failures and no-fill are routine and never
+ * warned; the banner's first failure is, since it is the only sign of a banner that never fills.
  */
 export const ADS_WARNINGS = {
   /**
@@ -20,6 +21,12 @@ export const ADS_WARNINGS = {
     'Some LevelPlay ad unit IDs are missing or invalid in this build, so those ads are off.',
   /** AD5: `showPrivacyOptionsForm` rejected; detail: the error code, or `unknown`. */
   privacyOptionsFailed: 'The privacy options form could not be shown.',
+  /**
+   * AD6: the banner failed to load before showing anything; detail: `no-fill`, `network-error`,
+   * `timeout` or LevelPlay's error code.
+   */
+  bannerFailed:
+    'The banner could not load, so it hides and tries again later. no-fill usually means the LevelPlay banner ad unit has no ad network instance yet.',
 } as const;
 
 export type AdsWarning = keyof typeof ADS_WARNINGS;

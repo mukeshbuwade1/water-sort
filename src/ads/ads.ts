@@ -95,12 +95,15 @@ export function getBanner(): BannerAdHandle | null {
   return controller.getBanner();
 }
 
-/** Logs the banner's `ad_shown`; the banner hook calls it once per game-screen mount. */
+/** Logs the banner's `ad_shown`; the banner hook calls it on each banner view's first load. */
 export function reportBannerLoaded(): void {
   controller.reportBannerLoaded();
 }
 
-/** Logs the banner's `ad_failed`; the banner hook calls it at most once per game-screen mount. */
+/**
+ * Logs the banner's `ad_failed`, and warns once per session with the reason; the banner hook calls
+ * it when a banner view fails before anything loaded.
+ */
 export function reportBannerFailed(reason: string | undefined): void {
   controller.reportBannerFailed(reason);
 }

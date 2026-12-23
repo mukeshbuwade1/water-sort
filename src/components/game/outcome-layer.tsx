@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CompletedOverlay } from '@/components/game/completed-overlay';
 import { FailedOverlay } from '@/components/game/failed-overlay';
@@ -60,13 +61,16 @@ export function OutcomeLayer({ outcome, session, reduceMotion }: OutcomeLayerPro
       navigationBarTranslucent
       visible={outcome.content !== null && isFocused}
       onRequestClose={outcome.requestClose}>
+      {/* The Modal covers the whole window, banner included, so it measures the window's insets. */}
       {shown === null ? null : (
-        <OutcomeStage
-          shown={shown}
-          outcome={outcome}
-          session={session}
-          reduceMotion={reduceMotion}
-        />
+        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+          <OutcomeStage
+            shown={shown}
+            outcome={outcome}
+            session={session}
+            reduceMotion={reduceMotion}
+          />
+        </SafeAreaProvider>
       )}
     </Modal>
   );

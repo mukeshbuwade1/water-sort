@@ -77,7 +77,7 @@ export type AdsState = Readonly<{
   isFullScreenAdShowing: boolean;
 }>;
 
-/** The banner the game screen renders: the package's component, its size and the unit ID. */
+/** The banner under every screen: the package's component, its size and the unit ID. */
 export type BannerAdHandle = Readonly<{
   Component: ComponentType<NativeBannerProps>;
   size: string;
@@ -88,11 +88,12 @@ export type BannerAdHandle = Readonly<{
  * Where a rewarded ad was offered: x2 COINS, FREE HEART, the Shop's FREE COINS card, or the game
  * screen's Add Bottle.
  */
-export type RewardedPlacement = 'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle';
+export type RewardedPlacement =
+  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo';
 
 export type RewardedRequest = {
   placement: RewardedPlacement;
-  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`. */
+  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`. */
   amount: number;
   /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
   onEarned: () => void;

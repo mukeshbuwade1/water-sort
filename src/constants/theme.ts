@@ -303,6 +303,8 @@ export const Layout = {
   gutter: 16,
   gutterCompact: 12,
   compactBreakpoint: 360,
+  /** Below this window height (points) the game screen's hint card and helper bar shrink. */
+  shortScreenHeight: 700,
   wideBreakpoint: 600,
   maxContentWidth: 560,
   panelMaxWidth: 360,

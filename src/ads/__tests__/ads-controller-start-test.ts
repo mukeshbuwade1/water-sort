@@ -21,6 +21,8 @@ const AD3 = 'The ads SDK could not start, so the game shows no ads this session.
 const AD4 =
   'Some LevelPlay ad unit IDs are missing or invalid in this build, so those ads are off.';
 const AD5 = 'The privacy options form could not be shown.';
+const AD6 =
+  'The banner could not load, so it hides and tries again later. no-fill usually means the LevelPlay banner ad unit has no ad network instance yet.';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -50,6 +52,7 @@ describe('the ads warnings (Table W)', () => {
       initializeFailed: AD3,
       invalidAdUnitIds: AD4,
       privacyOptionsFailed: AD5,
+      bannerFailed: AD6,
     });
   });
 });

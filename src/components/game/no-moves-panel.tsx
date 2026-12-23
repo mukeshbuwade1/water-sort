@@ -1,7 +1,7 @@
 import { Button, type IconName, Text } from '@mukeshbuwade1/game-ui';
 
 import { useRewardedStatus } from '@/ads';
-import { isAddBottleViaAd } from '@/game-ui/helper-bar-model';
+import { isAddBottleViaAd, isUndoViaAd } from '@/game-ui/helper-bar-model';
 import { stuckAddBottleOption, type StuckOption, stuckUndoOption } from '@/game-ui/level-outcome';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { useActOnce } from '@/hooks/use-act-once';
@@ -25,7 +25,7 @@ const MESSAGE =
 
 /**
  * No moves left, in the kit's popup card: Undo and Add bottle, each saying what it costs against
- * the live balance (Add bottle says Watch ad while a rewarded ad pays for it; disabled, and saying
+ * the live balance (each says Watch ad while a rewarded ad pays for it; disabled, and saying
  * why to screen readers, when unaffordable or used), the
  * balance, and Give up. It is the outcome layer's content, so it never opens a second popup.
  */
@@ -43,6 +43,7 @@ export function NoMovesPanel({
     canUndo: session.canUndo,
     undosUsed: session.undosUsed,
     coins,
+    viaAd: isUndoViaAd({ undosUsed: session.undosUsed, coins, rewarded }),
   });
   const addBottle = stuckAddBottleOption({
     canAddBottle: session.canAddBottle,

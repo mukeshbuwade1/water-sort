@@ -20,7 +20,7 @@ function typeChecks() {
   // @ts-expect-error unknown screen
   logScreenView('profile');
   // @ts-expect-error unknown ad format
-  logEvent('ad_shown', { format: 'native', placement: 'game_banner' });
+  logEvent('ad_shown', { format: 'native', placement: 'app_banner' });
   // @ts-expect-error amount must be a number, not a string
   logEvent('ad_reward_earned', { placement: 'double_coins', amount: '10' });
   // @ts-expect-error unknown product: only the Shop's product ids
@@ -68,7 +68,7 @@ function validCalls() {
   logEvent('hearts_refill');
   logEvent('coin_spend', { item: 'refill', amount: 150 });
   logEvent('setting_changed', { key: 'music', value: 'off' });
-  logEvent('ad_shown', { format: 'banner', placement: 'game_banner' });
+  logEvent('ad_shown', { format: 'banner', placement: 'app_banner' });
   logEvent('ad_shown', { format: 'interstitial', placement: 'level_complete' });
   logEvent('ad_shown', { format: 'rewarded', placement: 'free_heart' });
   logEvent('ad_failed', { format: 'rewarded', stage: 'show', reason: 'no_fill' });

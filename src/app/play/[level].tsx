@@ -8,9 +8,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { continueWithInterstitial, ensureFullScreenAdsLoaded, useGameBanner } from '@/ads';
+import { continueWithInterstitial, ensureFullScreenAdsLoaded } from '@/ads';
 import { useScreenView } from '@/analytics';
-import { GameBanner } from '@/components/ads/game-banner';
 import { LevelBoard } from '@/components/game/level-board';
 import { LevelFadeContext } from '@/components/game/level-fade';
 import { RatePromptPanel } from '@/components/prompts/rate-prompt-panel';
@@ -75,8 +74,7 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
 }
 
 /**
- * The level, with the banner slot under the content column while a banner can show (the column
- * then leaves the bottom safe area to the slot). It is mounted afresh for each level. Next level
+ * The level. It is mounted afresh for each level. Next level
  * fades the level and its popup out over the violet background, then changes the level, which fades
  * in; under Reduce Motion the change is instant. COMPLETED!'s CONTINUE may show an interstitial
  * first; once the screen has unmounted (the player left during the ad's wait), the continuation
@@ -86,8 +84,7 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
  */
 function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
   const router = useRouter();
-  const banner = useGameBanner();
-  const padding = useScreenPadding({ bottomInset: banner === null });
+  const padding = useScreenPadding({ bottomInset: true });
   const isMountedRef = useRef(true);
   const hasContinuedRef = useRef(false);
   /** The wait for the fade out before the next level opens; cleared if the player leaves first. */
@@ -168,7 +165,6 @@ function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
           />
         </Animated.View>
       </LevelFadeContext>
-      {banner === null ? null : <GameBanner banner={banner} />}
       <RatePromptPanel visible={prompt === 'rate'} onDone={finishRate} />
     </ScreenBackground>
   );

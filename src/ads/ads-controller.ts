@@ -167,7 +167,7 @@ class AdsMachine implements AdsController {
   }
 
   reportBannerLoaded(): void {
-    this.deps.logEvent('ad_shown', { format: 'banner', placement: 'game_banner' });
+    this.deps.logEvent('ad_shown', { format: 'banner', placement: 'app_banner' });
   }
 
   reportBannerFailed(reason: string | undefined): void {
@@ -176,6 +176,7 @@ class AdsMachine implements AdsController {
       stage: 'load',
       reason: adFailReasonParam(reason),
     });
+    this.warnOnce('bannerFailed', reason ?? 'unknown');
   }
 
   /** AC-28 and AC-30: the form's consent replaces the state, and may start the SDK. */

@@ -16,6 +16,7 @@ import { startAccount } from '@/account';
 import { startAds } from '@/ads';
 import { useGameAudio } from '@/audio';
 import { startCloudSave } from '@/cloud-save';
+import { AppBannerLayout } from '@/components/ads/app-banner';
 import { ErrorFallback } from '@/components/error/error-fallback';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
@@ -118,7 +119,10 @@ export default function RootLayout() {
       <ThemeProvider value={NAVIGATION_THEME}>
         {/* Every screen is violet, so the status bar is always light. */}
         <StatusBar style="light" />
-        <Stack screenOptions={SCREEN_OPTIONS} />
+        {/* The banner sits under every screen, so it stays put while the screens change. */}
+        <AppBannerLayout>
+          <Stack screenOptions={SCREEN_OPTIONS} />
+        </AppBannerLayout>
       </ThemeProvider>
     </KitProviders>
   );

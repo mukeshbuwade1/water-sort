@@ -1,6 +1,10 @@
 import { Button, Text } from '@mukeshbuwade1/game-ui';
 
-import { notEnoughCoinsMessage, type PaidHelper } from '@/game-ui/helper-bar-model';
+import {
+  NO_AD_READY_MESSAGE,
+  notEnoughCoinsMessage,
+  type PaidHelper,
+} from '@/game-ui/helper-bar-model';
 import { useCoins } from '@/hooks/use-player';
 import { KitPopup } from '@/kit/kit-popup';
 
@@ -42,6 +46,21 @@ export function ResetConfirmPanel({ visible, onConfirm, onClose }: ResetConfirmP
       </Text>
       <Button label="Reset" icon="restart" onPress={onConfirm} />
       <Button label="Cancel" variant="ghost" onPress={onClose} />
+    </KitPopup>
+  );
+}
+
+type NoAdReadyPanelProps = {
+  visible: boolean;
+  onClose: () => void;
+};
+
+/** No ad yet: Add Bottle's ad is still loading, so the player tries again in a moment. */
+export function NoAdReadyPanel({ visible, onClose }: NoAdReadyPanelProps) {
+  return (
+    <KitPopup visible={visible} title="No ad yet" onClose={onClose}>
+      <Text align="center">{NO_AD_READY_MESSAGE}</Text>
+      <Button label="OK" onPress={onClose} />
     </KitPopup>
   );
 }

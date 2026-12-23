@@ -148,6 +148,17 @@ describe('stuckAddBottleOption (Table N)', () => {
   });
 });
 
+describe('stuckUndoOption paid by a rewarded ad', () => {
+  it('is enabled when short of coins, and costs none', () => {
+    expect(stuckUndoOption({ canUndo: true, undosUsed: 3, coins: 0, viaAd: true })).toEqual({
+      badge: { text: 'Watch ad', isPrice: false },
+      accessibilityLabel: 'Undo, watch an ad',
+      disabled: false,
+      cost: 0,
+    });
+  });
+});
+
 describe('stuckAddBottleOption paid by a rewarded ad', () => {
   it('is enabled with no coins, and costs none', () => {
     expect(

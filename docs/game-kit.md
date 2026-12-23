@@ -81,19 +81,25 @@ upgrade. Read the kit's changelog first.
   or between-level prompt): they stay guests.
 - **Settings** (`src/app/settings.tsx`) replaces the Settings panel on Home and Me: Sound, Music
   and Vibration, the account rows, How to play (`how-to-play-panel.tsx`), help links, privacy
-  options and the policy links. The game
-  screen keeps its Settings panel, with Home and Replay, until the game screen moves.
+  options and the policy links. The game screen's Settings popup keeps only the three switches.
 - **Shop** (`src/app/shop.tsx`, and `src/app/coin-shop.tsx` over a level) uses the kit's
   header with the coin pill, and its items are kit cards (`src/components/shop/`): Free coins, the
   store note, one row per coin pack with a pile of the kit's coins and the kit's Button for the
   price (Best value on the tinted card), No Ads, and Restore purchases as a ghost button. Its result
   notices use `KitPopup`. The kit's Button reads its label as its name, so a price button's "Buy
   500 coins for ₹99" is read as its hint until the kit's Button takes an accessibility label.
-- **Game screen popups**: Reset level and Need coins use `KitPopup`, and No moves left uses
-  `KitPanel` in the outcome layer. Settings on the game
-  screen is a short `KitPopup`: the Sound, Music and Vibration switches from the Settings screen,
-  Replay, Home, and All settings, which opens the Settings screen over the level (the countdown
-  pauses while another screen covers the level). **Level failed** (`failed-overlay.tsx`) matches
+- **Game screen**: the top bar is Home, the level's name with its tags under it (difficulty,
+  countdown, win streak; `header-tag.tsx`) and the coins. Under the board, the helper bar
+  (`helper-bar.tsx`) is icon-only: Settings, Reset, Undo and Add bottle, each paid helper with a
+  corner badge (free undos left, a coin price, a play mark for an ad, or a tick once used). Below
+  700 points of window height the bar and level 1's hint card shrink (`use-is-short-screen.ts`).
+  Undo is free for the first few, then costs coins; a player short of coins watches a rewarded ad
+  instead. Add bottle is paid by a rewarded ad whenever ads can show (No ad yet if none is loaded),
+  and costs coins only when ads can never show.
+- **Game screen popups**: Reset level, Need coins and No ad yet use `KitPopup`, and No moves left
+  uses `KitPanel` in the outcome layer. Settings on the game screen is a short `KitPopup` with
+  only the Sound, Music and Vibration switches from the Settings screen (the countdown holds while
+  it is open). **Level failed** (`failed-overlay.tsx`) matches
   Level complete: the same dark card (`ResultCard` in `result-overlay-parts.tsx`, which both use),
   a broken heart, the title and reason, the heart it cost, the streak saver on a tinted card, and
   Home beside Try again. The between-level **Rate Water Sort** prompt
