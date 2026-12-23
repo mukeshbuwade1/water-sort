@@ -3,6 +3,7 @@ import { type ExpoConfig } from 'expo/config';
 import {
   AD_ID_PERMISSION,
   AD_SERVICES_PERMISSIONS,
+  LEVELPLAY_PLUGIN,
   ADMOB_SAMPLE_ANDROID_APP_ID,
   isSentryBuild,
   createAppConfig,
@@ -73,6 +74,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
       'react-native-google-mobile-ads',
       { androidAppId: 'ca-app-pub-3940256099942544~3347511713', delayAppMeasurementInit: true },
     ],
+    './plugins/with-levelplay',
     [
       'expo-build-properties',
       {
@@ -104,7 +106,7 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
     admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
   });
 
-  it('keeps every app.json value and adds only the AdMob plugin', () => {
+  it('keeps every app.json value and adds only the AdMob and LevelPlay plugins', () => {
     expect(config).toEqual(CONFIG_WITHOUT_GOOGLE_SERVICES);
   });
 
@@ -113,6 +115,7 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
       'expo-router',
       'expo-splash-screen',
       'react-native-google-mobile-ads',
+      LEVELPLAY_PLUGIN,
       'expo-build-properties',
       NO_DEVICE_TRANSFER_PLUGIN,
     ]);

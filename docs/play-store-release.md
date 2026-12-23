@@ -19,7 +19,7 @@ Status checked on 2026-12-05 (repo, website, EAS and Firebase CLI). Steps in you
 | Firebase CLI login                                                              | Logged in on your other Mac (you, 2026-12-05); deploy website changes from there                                                                                                                      |
 | Website and Firestore rules                                                     | **Live** at https://water-sort-517af.web.app (all pages 200); rules live (cloud save works)                                                                                                           |
 | EAS (Expo builds)                                                               | First production build made on another Mac with another Expo account (2026-12-05); its upload key and version counter are there. `@mukeshbuwade1/water-sort` has the Firebase variables but no builds |
-| AdMob                                                                           | Not in the first release: account under verification, so ads are switched off in code (launch-todo §5)                                                                                                |
+| Ads (Unity LevelPlay, AdMob later)                                              | Not in the first release: ads are switched off in code. AdMob is not approved yet; LevelPlay stands in (launch-todo §5)                                                                |
 | Crashlytics and Mixpanel                                                        | In code on branch `ui-refresh-analytics`, not merged; Mixpanel has no token yet                                                                                                                       |
 | Over-the-air updates (EAS Update)                                               | Set up (2026-12-07) and on `main`. Only builds made after it can take updates; the first Play build can't (see "Over-the-air updates" below)                                                          |
 | Play Console app                                                                | Created; first bundle uploaded to internal testing; privacy policy and contact email added (you, 2026-12-05)                                                                                          |
@@ -33,7 +33,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 3. **You: move the upload key into `@mukeshbuwade1/water-sort`** (Phase 5), back it up, and tell Claude the uploaded version code. Every later bundle must be signed with that key, and Claude can only build from this Mac's account.
 4. **You: decisions** (Phase 1, about 15 minutes). Your developer account type and creation date, the 13+ audience, the four coin pack prices, the countries, and whether server purchase checks must come before launch. Send Claude the answers.
 5. **You: the rest of Phase 6**: the store listing (texts below; images in `store/play/`), category and website, every App content form, countries, testers, the four coin packs (not `no_ads`) and license testers. Then send the release for review.
-6. **You, any time: AdMob** (Phase 3). Create the app, the three ad units, payment details and consent messages, and send the IDs. **Claude** then adds them to EAS and publishes `app-ads.txt`.
+6. **You, any time: LevelPlay** (Phase 3). Create the Unity ID, the LevelPlay app, the three ad units and the Unity Ads network, and send the app key and unit IDs. **Claude** then adds them to EAS.
 7. **Claude**, after 2 and 3: the next production build, with the new `google-services.json`, a higher version code and, if ready, the AdMob IDs. **You** upload it to internal testing.
 8. **You**: test on a real phone from the internal testing link (Phase 7). Then do the closed test (Phase 8) or go to production (Phase 9).
 
@@ -77,12 +77,12 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
   - Data access: only `openid`, `userinfo.email` and `userinfo.profile` (non-sensitive, so no Google review).
   - Audience: External, then **Publish app** so it says **In production**. While it says "Testing", only listed test users can sign in with Google.
   - Clients: check the Android client (`com.water.sort.game.puzzle`) and the Web client. The Web client needs origin `https://water-sort-517af.web.app` and redirect `https://water-sort-517af.web.app/__/auth/handler`.
-- [ ] **AdMob**, for a later release (launch-todo §5). The first release ships without ads; in Play Console answer that the app has no ads and don't activate `no_ads`:
-  - add the app as an unpublished Android app;
+- [ ] **Unity LevelPlay**, for a later release (launch-todo §5). The first release ships without ads; in Play Console answer that the app has no ads and don't activate `no_ads`:
+  - add the app in the LevelPlay dashboard as an unpublished Android app;
   - create one banner, one interstitial and one rewarded ad unit;
-  - send Claude the app ID, the three unit IDs and your publisher ID (`pub-…`).
-- [ ] **AdMob payments**: add payment details, or the app stays at "Getting ready".
-- [ ] **AdMob consent messages** (Privacy & messaging): create and publish the European (GDPR) message, and the US state regulations message. The game shows Google's consent form, but AdMob only has a form to show once a message is published. Google requires a certified consent tool for ads in the EEA and UK.
+  - send Claude the app key and the three unit IDs.
+- [ ] **Ad payments**: add payment details in the LevelPlay and Unity dashboards, or earnings can't be paid out. Keep chasing AdMob's approval in parallel.
+- [ ] **AdMob consent messages** (Privacy & messaging): create and publish the European (GDPR) message, and the US state regulations message. The game shows Google's consent form, but there is only a form to show once a message is published. Google requires a certified consent tool for ads in the EEA and UK.
 - [ ] **Play Console payments profile** (Settings, Payments profile). In-app products need it.
 - [ ] **Mixpanel** (launch-todo §3, Mixpanel): create the project (choose its data residency), set data retention to 24 months, and add the token to EAS. Builds without the token simply send nothing to Mixpanel.
 - [ ] **Crashlytics** (launch-todo §3, Crashlytics): open Crashlytics once in the Firebase console. It shows data after the first release build is launched.
@@ -100,7 +100,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 
 - [x] Every page answers 200 with the publisher details: `/`, `/privacy`, `/terms`, `/delete-account`, `/feedback`, `/report-bug`.
 - [ ] **You, on your other Mac**: deploy the privacy page update that names Crashlytics and Mixpanel (branch `ui-refresh-analytics`) before a build with them reaches testers.
-- [ ] Later, for the release with ads: add `app-ads.txt` with the AdMob publisher ID and deploy it. It must sit at the root of the developer website named in the Play listing. Google hasn't confirmed that a `*.web.app` address counts, so connecting a custom domain to Firebase Hosting is safer (optional, about 1 hour plus DNS time).
+- [ ] Later, for the release with ads: add `app-ads.txt` with the lines the ad networks show and deploy it. It must sit at the root of the developer website named in the Play listing. Google hasn't confirmed that a `*.web.app` address counts, so connecting a custom domain to Firebase Hosting is safer (optional, about 1 hour plus DNS time).
 
 ## Phase 5: The first Play build (done, from another Mac)
 
@@ -110,7 +110,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
   - **Recommended: move the key into `@mukeshbuwade1/water-sort`**, the project this repo and its EAS variables point at, so Claude can build from this Mac. Bring the downloaded keystore to this Mac (outside the repo), run `npx eas-cli@latest credentials -p android`, choose production, then Keystore, Set up a new keystore, answer **No** to generating one, and give it the file, alias and passwords. Tell Claude the uploaded version code (Play Console, App bundle explorer); Claude sets the next one with `npx eas-cli@latest build:version:set -p android`.
   - Or keep building from the other account. That project then needs the same EAS variables (the six `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and the `GOOGLE_SERVICES_JSON` file), and only you can start its builds.
 - [ ] **You**: copy both SHA-1 fingerprints into the Firebase Android app (Project settings, Your apps, Android, Add fingerprint). Play Console shows both under Test and release, App integrity, App signing: the upload key certificate and the app signing key certificate. Claude can't read the upload key from here, because it lives in the other account.
-- [ ] **Claude**, once AdMob exists: put the AdMob IDs into EAS for `production` and `preview` (commands in launch-todo §5). They go into the next build.
+- [ ] **Claude**, once LevelPlay exists: put the LevelPlay app key and unit IDs into EAS for `production` and `preview` (commands in launch-todo §5). They go into the next build.
 
 ## Phase 6: Play Console setup (You, with texts from Claude)
 
@@ -157,7 +157,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 ## Phase 9: Production launch
 
 - [ ] Create the production release, ideally a staged rollout (for example 20%, then 100%), and send it for review.
-- [ ] Later, for the release with ads: once the app is live, link it to its Play listing in AdMob, which starts AdMob's readiness review (usually 2 to 3 days). Check that AdMob finds `app-ads.txt` (it can take 24 hours).
+- [ ] Later, for the release with ads: once the app is live, update its store URL in the LevelPlay and Unity dashboards. Check that `app-ads.txt` is found (it can take 24 hours).
 - [ ] Turn on the Remote Config parameters if you want to tune prices and pop-ups without an update (launch-todo §4; the built-in defaults already work).
 
 ## Phase 10: After launch
@@ -246,4 +246,4 @@ Water Sort: Liquid Color is free to play, with no ads. Optional coin packs are a
 - App content: https://support.google.com/googleplay/android-developer/answer/9859455
 - Account deletion: https://support.google.com/googleplay/android-developer/answer/13327111
 - Play Billing setup: https://developer.android.com/google/play/billing/getting-ready
-- AdMob readiness and app-ads.txt: https://support.google.com/admob/answer/10564477 and https://support.google.com/admob/answer/9363762
+- Unity LevelPlay React Native integration: https://docs.unity.com/grow/levelplay/sdk/react/plugin-integration

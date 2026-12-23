@@ -1,7 +1,7 @@
 import { type ComponentType } from 'react';
 
 /**
- * The adapter over `react-native-google-mobile-ads` that the ads controller uses, and the ads
+ * The adapter over the ad network SDK (Unity LevelPlay) that the ads controller uses, and the ads
  * state. Only the Android loader builds an adapter; everything else sees `null` and a reason.
  */
 
@@ -10,7 +10,7 @@ export type AdFormat = 'banner' | 'interstitial' | 'rewarded';
 /** A full-screen format: the two the controller loads, shows and paces. */
 export type FullScreenFormat = Exclude<AdFormat, 'banner'>;
 
-/** A consent geography the UMP SDK can be told to pretend, in development builds only. */
+/** A consent geography the consent flow can be told to pretend, in development builds only. */
 export type ConsentDebugGeography = 'EEA' | 'REGULATED_US_STATE' | 'OTHER';
 
 export type NativeConsentInfo = { canRequestAds: boolean; privacyOptionsRequired: boolean };
@@ -44,18 +44,17 @@ export type NativeMobileAds = {
   initialize(): Promise<void>;
   createInterstitial(unitId: string): NativeFullScreenAd;
   createRewarded(unitId: string): NativeFullScreenAd;
-  /** The package's BannerAd component and BannerAdSize.BANNER. */
+  /** The package's banner component and its size name. */
   banner: { Component: ComponentType<NativeBannerProps>; size: string };
-  testUnitIds: Readonly<Record<AdFormat, string>>;
 };
 
-/** Why ads are off for the session: Expo Go, not Android, or loading the package failed. */
 /**
- * Why there is no ads adapter: switched off for this build (`disabled`, see `areAdsEnabled`), Expo
- * Go, not Android, or the package failed to load.
+ * Why there is no ads adapter: switched off for this build (`disabled`, see `areAdsEnabled`), no
+ * valid app key in this build (`notConfigured`), Expo Go, not Android, or the package failed to
+ * load.
  */
 export type MobileAdsUnavailableReason =
-  'disabled' | 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
+  'disabled' | 'notConfigured' | 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
 
 export type MobileAdsLoad =
   { native: NativeMobileAds; reason: null } | { native: null; reason: MobileAdsUnavailableReason };

@@ -59,6 +59,9 @@ export const AD_SERVICES_PERMISSIONS = [
 /** Path of the config plugin that keeps the game's data out of backups and device transfers. */
 export const NO_DEVICE_TRANSFER_PLUGIN = './plugins/with-no-device-transfer';
 
+/** Adds the Unity LevelPlay mediation adapters to the Android build (plugins/with-levelplay.js). */
+export const LEVELPLAY_PLUGIN = './plugins/with-levelplay';
+
 /**
  * Whether the build has ads: `EXPO_PUBLIC_ADS_ENABLED` is `true` (any case). The same rule as
  * `areAdsEnabled` in `src/ads/env.ts`, which the app reads at run time.
@@ -93,8 +96,9 @@ export function resolveAdmobAndroidAppId(raw: string | undefined): string {
  * exists: its config plugin fails the prebuild without that file, so the development build builds
  * and runs before the file is supplied (with Firebase Analytics, Remote Config and Crashlytics off).
  *
- * The Mobile Ads package and its plugin stay in every build (the SDK needs an app ID in the manifest
- * or it crashes at launch). `adsEnabled` only decides the Advertising ID permission. It is part of
+ * The Mobile Ads package (Google's consent form, and AdMob later) and its plugin stay in every build
+ * (the SDK needs an app ID in the manifest or it crashes at launch). Ads are served by Unity
+ * LevelPlay, whose adapters plugin stays too. `adsEnabled` only decides the Advertising ID permission. It is part of
  * the native fingerprint, so an over-the-air update made with ads on never reaches a build without
  * them.
  */
@@ -173,6 +177,7 @@ export function createAppConfig({
         // App measurement waits for `initialize()`, which the app calls only once consent allows ads.
         { androidAppId: admobAndroidAppId, delayAppMeasurementInit: true },
       ],
+      LEVELPLAY_PLUGIN,
       [
         'expo-build-properties',
         {

@@ -1,6 +1,6 @@
 /**
- * Which ad unit IDs and consent debug geography a build uses (Table U). Pure: the environment and
- * the package's test IDs come in as arguments.
+ * Which ad unit IDs, app key and consent debug geography a build uses (Table U). Pure: the
+ * environment comes in as an argument.
  */
 import { type AdsEnv } from '@/ads/env';
 import {
@@ -10,14 +10,14 @@ import {
   type NativeMobileAds,
 } from '@/ads/types';
 
-/** An AdMob ad unit ID: `ca-app-pub-`, 16 digits, `/`, 10 digits. */
-const AD_UNIT_ID_PATTERN = /^ca-app-pub-[0-9]{16}\/[0-9]{10}$/;
+/** A LevelPlay ad unit ID or app key: 6 to 32 letters and digits. */
+const AD_UNIT_ID_PATTERN = /^[a-z0-9]{6,32}$/i;
 
 /** Each format's release-build variable, in format order. */
 const AD_UNIT_VARIABLES = {
-  banner: 'EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID',
-  interstitial: 'EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID',
-  rewarded: 'EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID',
+  banner: 'EXPO_PUBLIC_LEVELPLAY_BANNER_ID',
+  interstitial: 'EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID',
+  rewarded: 'EXPO_PUBLIC_LEVELPLAY_REWARDED_ID',
 } as const satisfies Record<AdFormat, keyof AdsEnv>;
 
 const AD_FORMATS = ['banner', 'interstitial', 'rewarded'] as const satisfies readonly AdFormat[];
@@ -33,7 +33,7 @@ export type AdUnitIds = Readonly<Record<AdFormat, string | null>>;
 export type ResolvedAdUnitIds = {
   /** Each format's unit ID, or null when that format is off. */
   ids: AdUnitIds;
-  /** The variables that were missing or invalid in a release build, in format order. */
+  /** The variables that were missing or invalid, in format order. */
   invalidVariables: readonly string[];
 };
 
@@ -44,29 +44,12 @@ function validAdUnitId(raw: string | undefined): string | null {
 }
 
 /**
- * Development builds always get Google's test IDs, whatever the environment says, so they never
- * request real ads. Release builds use only the environment's IDs, trimmed and validated; a
- * missing or malformed one turns that format off (null) and is listed in `invalidVariables`.
+ * Every build uses only the environment's IDs, trimmed and validated; a missing or malformed one
+ * turns that format off (null) and is listed in `invalidVariables`. (MAX has no shared test IDs:
+ * a development build sees test ads by being a registered test device, or by the dashboard's test
+ * mode.)
  */
-export function resolveAdUnitIds({
-  isDev,
-  env,
-  testUnitIds,
-}: {
-  isDev: boolean;
-  env: AdsEnv;
-  testUnitIds: Readonly<Record<AdFormat, string>>;
-}): ResolvedAdUnitIds {
-  if (isDev) {
-    return {
-      ids: {
-        banner: testUnitIds.banner,
-        interstitial: testUnitIds.interstitial,
-        rewarded: testUnitIds.rewarded,
-      },
-      invalidVariables: [],
-    };
-  }
+export function resolveAdUnitIds(env: AdsEnv): ResolvedAdUnitIds {
   const ids: Record<AdFormat, string | null> = { banner: null, interstitial: null, rewarded: null };
   const invalidVariables: string[] = [];
   for (const format of AD_FORMATS) {
@@ -77,6 +60,11 @@ export function resolveAdUnitIds({
     }
   }
   return { ids, invalidVariables };
+}
+
+/** The app key, trimmed, when it looks like one; else null (ads are then off). */
+export function resolveAppKey(env: AdsEnv): string | null {
+  return validAdUnitId(env.EXPO_PUBLIC_LEVELPLAY_APP_KEY);
 }
 
 /**

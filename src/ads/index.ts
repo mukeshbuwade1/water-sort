@@ -1,5 +1,5 @@
 /**
- * Ads (Android only): Google's UMP consent, then the Mobile Ads SDK, a banner on the game screen,
+ * Ads (Android only): consent, then the Unity LevelPlay SDK, a banner on the game screen,
  * paced interstitials after COMPLETED! and the rewarded offers. When switched off for the build
  * (`ADS_ENABLED`), in Expo Go, on iOS and on web, or when consent does not allow ads, every call is
  * inert and no ad UI shows.

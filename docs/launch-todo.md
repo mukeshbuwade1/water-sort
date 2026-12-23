@@ -92,7 +92,7 @@ Players start as anonymous guests, and the game no longer offers Google sign-in 
   ```
 
 - [ ] Register the custom parameters as event-scoped custom definitions (Analytics, Custom definitions), or they will not show in reports: `level`, `tier`, `stars`, `coins`, `helper_uses`, `seconds`, `reason`, `kind`, `cost`, `item`, `amount`, `key`, `value`, `format`, `placement`, `stage`, `product`, `method`, `result`, `day`, `streak` and `hearts`.
-- [ ] Decide on Google consent mode for EEA and UK users, together with the AdMob consent (section 5).
+- [ ] Decide on Google consent mode for EEA and UK users, together with the ads consent (section 5).
 
 The events the game logs (no event carries a display name, an email, a uid, a token or any free text, and no user ID or user property is set):
 
@@ -197,65 +197,56 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 | `streak_saver_cost_coins`     | `streakSaverCostCoins`       | `STREAK_SAVER_COST_COINS` (60)         | 1-10000                                                        |
 | `streak_saver_min_streak`     | `streakSaverMinStreak`       | `STREAK_SAVER_MIN_STREAK` (3)          | 1-1000                                                         |
 
-## 5. AdMob
+## 5. Ads (Unity LevelPlay, then AdMob)
 
-The game shows a banner on the game screen, paced interstitials after COMPLETED! and three rewarded offers (x2 COINS, FREE HEART and the Shop's FREE COINS, all from one rewarded ad unit), on Android only. Until the steps below are done, development builds use Google's test ads and the sample app ID (`ca-app-pub-3940256099942544~3347511713`).
+The game shows a banner on the game screen, paced interstitials after COMPLETED! and three rewarded offers (x2 COINS, FREE HEART and the Shop's FREE COINS, all from one rewarded ad unit), on Android only.
 
-**First release: no ads.** The AdMob account is still being verified, so the first release ships with ads switched off. Leave `EXPO_PUBLIC_ADS_ENABLED` unset (and the AdMob IDs empty) in EAS. The app then never starts the Mobile Ads SDK: no consent form and no ad requests. It hides x2 COINS, FREE HEART, FREE COINS and the NO ADS offer on Home, and the Shop doesn't sell No Ads. The package stays in the app, with Google's sample app ID in the manifest, but it is never started. A build without ads also blocks the `com.google.android.gms.permission.AD_ID` permission and the Privacy Sandbox `android.permission.ACCESS_ADSERVICES_*` permissions (`app.config.ts`), and `firebase.json` turns off Firebase Analytics' Advertising ID collection, so the app doesn't use the Advertising ID at all. For this release in Play Console:
+**Network plan.** The AdMob account is not approved yet, so ads are served by **Unity LevelPlay** (a mediation platform that anyone can sign up for, with Unity Ads as the first network). When AdMob is approved it is added as one more network inside LevelPlay (steps below), or the ads layer is switched back to AdMob directly. Google's consent form (UMP, from `react-native-google-mobile-ads`) collects consent in both cases, and the result is passed to LevelPlay.
+
+**First release: no ads.** The first release ships with ads switched off. Leave `EXPO_PUBLIC_ADS_ENABLED` unset (and the `EXPO_PUBLIC_LEVELPLAY_*` values empty) in EAS. The app then never starts the ads SDK: no consent form and no ad requests. It hides x2 COINS, FREE HEART, FREE COINS and the NO ADS offer on Home, and the Shop doesn't sell No Ads. A build without ads also blocks the `com.google.android.gms.permission.AD_ID` permission and the Privacy Sandbox `android.permission.ACCESS_ADSERVICES_*` permissions (`app.config.ts`), and `firebase.json` turns off Firebase Analytics' Advertising ID collection, so the app doesn't use the Advertising ID at all. For this release in Play Console:
 
 - App content, Ads: "No, my app does not contain ads".
 - In-app products: don't create or activate `no_ads` yet. The Shop sells only the four coin packs.
-- Data safety: leave out the Google Mobile Ads entries (step 11) and the Advertising ID.
+- Data safety: leave out the ads SDK entries (step 9) and the Advertising ID.
 - Advertising ID: "No". Play checks this against the manifest, which has no `AD_ID` (or `ACCESS_ADSERVICES_AD_ID`) permission.
 
-To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_ENABLED` to `true` and the IDs in EAS, and rebuild with a higher version code (ads need a new native build: the switch also brings back the `AD_ID` permission and changes the native fingerprint, so an over-the-air update can't turn ads on). Decide whether Firebase Analytics may use the Advertising ID again (`google_analytics_adid_collection_enabled` in `firebase.json`). Then update the privacy policy and terms (`web/`), the store description and the Play Console answers above.
+To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_ENABLED` to `true` and the `EXPO_PUBLIC_LEVELPLAY_*` values in EAS, and rebuild with a higher version code (ads need a new native build: the switch also brings back the `AD_ID` permission and changes the native fingerprint, so an over-the-air update can't turn ads on). Decide whether Firebase Analytics may use the Advertising ID again (`google_analytics_adid_collection_enabled` in `firebase.json`). Then update the privacy policy and terms (`web/`), the store description and the Play Console answers above.
 
-1. [ ] Create the AdMob account with the Google account that owns the Play Console developer account.
-2. [ ] Add the Android app in AdMob. To "Is the app listed on a supported app store?" answer **No** while the app is only on internal or closed testing: AdMob links only publicly available Play apps. Use the store name, Water Sort: Liquid Color. Copy the app ID (`ca-app-pub-…~…`). Until the app is public, linked and reviewed (status Requires review, then Getting ready, then Ready), real ads serve little or not at all, so testers mostly see no ads; register test devices (step 5) to see test ads with the real unit IDs.
-3. [ ] Set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` to that ID as an EAS environment variable (https://docs.expo.dev/eas/environment-variables/) for the preview and production environments, and in `.env.local` for local release builds:
-
-   ```sh
-   npx eas-cli@latest env:set --name EXPO_PUBLIC_ADMOB_ANDROID_APP_ID --value <your-app-id> --environment preview --visibility plaintext
-   npx eas-cli@latest env:set --name EXPO_PUBLIC_ADMOB_ANDROID_APP_ID --value <your-app-id> --environment production --visibility plaintext
-   ```
-
-   Then rebuild the native project, and check that the config shows the real ID as the `react-native-google-mobile-ads` plugin's `androidAppId`:
+1. [ ] Create a Unity ID and open the LevelPlay dashboard (https://platform.levelplay.com). An individual can sign up with their own name.
+2. [ ] In LevelPlay, add the Android app (package `com.water.sort.game.puzzle`, not yet live on Play). Copy the **app key**.
+3. [ ] Create three ad units for it: Banner, Interstitial and Rewarded. Copy each ad unit ID.
+4. [ ] Add Unity Ads as a network (Mediation, Setup, SDK Networks, Unity Ads): create a Unity Monetization project and enter its API key and organization core ID, or use the auto-setup tool. The adapter is already in the build (`plugins/with-levelplay.js`).
+5. [ ] Set the values in `.env.local` (local builds) and as EAS environment variables for the preview and production environments (https://docs.expo.dev/eas/environment-variables/):
 
    ```sh
-   npx expo prebuild --platform android --clean
-   npx expo config --json
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_LEVELPLAY_APP_KEY --value <app-key> --environment production --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_LEVELPLAY_BANNER_ID --value <banner-unit-id> --environment production --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID --value <interstitial-unit-id> --environment production --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_LEVELPLAY_REWARDED_ID --value <rewarded-unit-id> --environment production --visibility plaintext
    ```
 
-   A missing or malformed value falls back to the sample ID, with only a warning at config time, so check this before every release.
+   The app key is not a secret (it ships inside the app). A missing or malformed key turns ads off (`notConfigured`, warning AD1); a missing unit ID turns off only that format (warning AD4).
 
-4. [ ] Create three ad units: Banner, Interstitial and Rewarded. For the rewarded unit, set the reward to amount 1, item `reward`; the game decides the real reward. Set `EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID`, `EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID` and `EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID` the same way (`ca-app-pub-…/…`), for example:
+6. [ ] Before testing on a physical phone, add it as a test device in the LevelPlay dashboard (Setup, Test devices, with the phone's advertising ID). Never tap live ads in your own app. In a development build, LevelPlay's test suite (`LevelPlay.launchTestSuite()`) shows each network's state.
+7. [ ] Consent: the game shows Google's consent form (UMP). In AdMob, Privacy & messaging, create and publish a European regulations (GDPR) message for the Android app (the AdMob account needs no approval for this), and decide on a US state regulations message too. Without a published message no form is shown and ads still load. Google requires a certified consent tool for ads in the EEA and UK.
+8. [ ] Privacy policy (`web/`): mention ads, Unity LevelPlay, Unity Ads and the Advertising ID. Link it in Play Console.
+9. [ ] Play Console, Data safety: add what the LevelPlay SDK and its networks collect and share, following Unity's guide (https://docs.unity.com/en-us/grow/levelplay/sdk/android/regulation-advanced-settings):
+   - Device or other IDs (the Advertising ID);
+   - App activity (app interactions);
+   - App info and performance (diagnostics);
+   - approximate location derived from the IP address.
 
-   ```sh
-   npx eas-cli@latest env:set --name EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID --value <your-banner-unit-id> --environment production --visibility plaintext
-   ```
+   The purposes are advertising and analytics. Update the Advertising ID declaration to include advertising.
 
-   Development builds always use Google's test ads. Release builds use only these IDs, and a missing one turns that ad off (warning AD4).
+10. [ ] Play Console, App content, Ads: declare that the app contains ads.
+11. [ ] Play Console, App content, Target audience and content: choose age groups of 13 and over only. If children are included, the Families policy needs more work before launch, which this code does not do: child-directed ad requests and Families-certified ad SDKs.
+12. [ ] app-ads.txt: add the developer website to the Play store listing, and publish `https://<your-domain>/app-ads.txt` with the lines the ad networks show for the app.
 
-5. [ ] Before testing a release build on a physical phone, add the phone as a test device in AdMob (Settings, Test devices). Never tap live ads in your own app.
-6. [ ] app-ads.txt: add the developer website to the Play store listing. Publish `https://<your-domain>/app-ads.txt` with the line AdMob shows for the app. Then wait until AdMob shows the file as verified.
-7. [ ] Privacy & messaging: create and publish a European regulations (GDPR) message for the Android app, covering the EEA, the UK and Switzerland. Decide whether to add a US state regulations message too. The app shows these through the UMP SDK.
-8. [ ] Privacy policy: publish one that mentions ads, AdMob and the Advertising ID. Link it in Play Console and in the GDPR message.
-9. [ ] Play Console, App content, Ads: declare that the app contains ads.
-10. [ ] Play Console, App content, Target audience and content: choose age groups of 13 and over only. If children are included, the Families policy needs more work before launch, which this code does not do: child-directed ad requests and Families-certified ad SDKs.
-11. [ ] Play Console, Data safety: add what the Google Mobile Ads SDK collects and shares, following https://developers.google.com/admob/android/privacy/play-data-disclosure:
-    - Device or other IDs (the Advertising ID);
-    - App activity (app interactions);
-    - App info and performance (diagnostics);
-    - approximate location derived from the IP address.
-
-    The purposes are advertising and analytics. Update the Advertising ID declaration in section 8 to include advertising.
-
-12. [ ] AdMob Blocking controls: set the maximum ad content rating to suit the audience.
+**When AdMob is approved:** create the AdMob app and its ad units, then either add AdMob in LevelPlay (Mediation, SDK Networks, Google AdMob; add `com.unity3d.ads-mediation:admob-adapter` to `plugins/with-levelplay.js`; set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` to the real app ID) so it competes with Unity Ads, or replace the ads adapter with direct AdMob (the previous adapter is in git history, before the LevelPlay commit).
 
 Testing notes:
 
-- Emulators are test devices automatically.
-- To force the consent form in a development build, put `EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY=EEA` in `.env.local`, restart Metro with `--clear`, and reset consent with `adb shell pm clear com.water.sort.game.puzzle`.
+- To force the consent form in a development build, put `EXPO_PUBLIC_ADS_CONSENT_DEBUG_GEOGRAPHY=EEA` in `.env.local`, restart Metro with `--clear`, and reset consent with `adb shell pm clear com.water.sort.game.puzzle`.
 - Release builds ignore the variable.
 
 ## 6. Google Play

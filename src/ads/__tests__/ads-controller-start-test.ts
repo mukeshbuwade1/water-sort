@@ -4,7 +4,9 @@ import {
   createFakeNative,
   createHarness,
   EMPTY_ENV,
+  FULL_ENV,
   flush,
+  UNIT_IDS,
   startWithLoadedAds,
 } from '@/ads/__fixtures__/ads-harness';
 import { loadMobileAds } from '@/ads/load-mobile-ads';
@@ -12,12 +14,12 @@ import { type MobileAdsLoad, type NativeConsentInfo } from '@/ads/types';
 import { ADS_WARNINGS } from '@/ads/warnings';
 
 const AD1 =
-  'Ads are off in this build (switched off with EXPO_PUBLIC_ADS_ENABLED, Expo Go, not Android, or the ads module failed to load), so the game shows no ads.';
+  'Ads are off in this build (switched off with EXPO_PUBLIC_ADS_ENABLED, no valid EXPO_PUBLIC_LEVELPLAY_APP_KEY, Expo Go, not Android, or the ads module failed to load), so the game shows no ads.';
 const AD2 =
   'Ad consent could not be gathered; using the consent saved by an earlier session, if any.';
-const AD3 = 'The Mobile Ads SDK could not start, so the game shows no ads this session.';
+const AD3 = 'The ads SDK could not start, so the game shows no ads this session.';
 const AD4 =
-  'Some AdMob ad unit IDs are missing or invalid in this release build, so those ads are off.';
+  'Some LevelPlay ad unit IDs are missing or invalid in this build, so those ads are off.';
 const AD5 = 'The privacy options form could not be shown.';
 
 beforeEach(() => {
@@ -54,7 +56,7 @@ describe('the ads warnings (Table W)', () => {
 
 describe('ads unavailable (T5, AC-5, AC-7)', () => {
   it('is unsupportedPlatform outside Android', () => {
-    expect(loadMobileAds()).toEqual({ native: null, reason: 'unsupportedPlatform' });
+    expect(loadMobileAds(EMPTY_ENV)).toEqual({ native: null, reason: 'unsupportedPlatform' });
   });
 
   it.each([
@@ -122,8 +124,8 @@ describe('start order (T6, AC-6, AC-7)', () => {
     consent.resolve(CONSENT_GRANTED);
     await flush();
     expect(native.initialize).toHaveBeenCalledTimes(1);
-    expect(native.createInterstitial).toHaveBeenCalledWith('test-interstitial-id');
-    expect(native.createRewarded).toHaveBeenCalledWith('test-rewarded-id');
+    expect(native.createInterstitial).toHaveBeenCalledWith(UNIT_IDS.interstitial);
+    expect(native.createRewarded).toHaveBeenCalledWith(UNIT_IDS.rewarded);
     expect(controller.getState()).toMatchObject({
       sdk: 'initialized',
       canRequestAds: true,
@@ -141,7 +143,7 @@ describe('start order (T6, AC-6, AC-7)', () => {
     expect(harness.controller.getBanner()).toEqual({
       Component: harness.native.banner.Component,
       size: 'BANNER',
-      unitId: 'test-banner-id',
+      unitId: UNIT_IDS.banner,
     });
   });
 
@@ -227,7 +229,7 @@ describe('consent and SDK failures (T6, AC-7)', () => {
 
 describe('the consent debug geography (T6, AC-9)', () => {
   it('passes the debug geography in development builds only', async () => {
-    const env = { ...EMPTY_ENV, EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY: ' eea ' };
+    const env = { ...FULL_ENV, EXPO_PUBLIC_ADS_CONSENT_DEBUG_GEOGRAPHY: ' eea ' };
     const dev = createHarness({ isDev: true, env });
     dev.controller.start();
     await flush();
@@ -237,22 +239,20 @@ describe('the consent debug geography (T6, AC-9)', () => {
       isDev: false,
       env: {
         ...env,
-        EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID: 'ca-app-pub-1234567890123456/1111111111',
-        EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID: 'ca-app-pub-1234567890123456/2222222222',
-        EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID: 'ca-app-pub-1234567890123456/3333333333',
+        EXPO_PUBLIC_LEVELPLAY_BANNER_ID: 'aaaa1111bbbb',
+        EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID: 'cccc2222dddd',
+        EXPO_PUBLIC_LEVELPLAY_REWARDED_ID: 'eeee3333ffff',
       },
     });
     release.controller.start();
     await flush();
     expect(release.native.gatherConsent).toHaveBeenCalledWith(null);
-    expect(release.native.createInterstitial).toHaveBeenCalledWith(
-      'ca-app-pub-1234567890123456/2222222222',
-    );
+    expect(release.native.createInterstitial).toHaveBeenCalledWith('cccc2222dddd');
     expect(release.warn).not.toHaveBeenCalled();
   });
 
   it('passes no debug geography for junk', async () => {
-    const env = { ...EMPTY_ENV, EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY: 'europe' };
+    const env = { ...FULL_ENV, EXPO_PUBLIC_ADS_CONSENT_DEBUG_GEOGRAPHY: 'europe' };
     const { controller, native } = createHarness({ env });
     controller.start();
     await flush();
@@ -264,8 +264,8 @@ describe('release ad unit IDs (T7, AC-8)', () => {
   it('warns AD4 once, naming only the variables, and turns those formats off', async () => {
     const env = {
       ...EMPTY_ENV,
-      EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID: 'ca-app-pub-1234567890123456/2222222222',
-      EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID: 'bad-value',
+      EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID: 'cccc2222dddd',
+      EXPO_PUBLIC_LEVELPLAY_REWARDED_ID: 'bad-value',
     };
     const { controller, native, warn } = createHarness({ isDev: false, env });
     controller.start();
@@ -273,7 +273,7 @@ describe('release ad unit IDs (T7, AC-8)', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       AD4,
-      'EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID,EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID',
+      'EXPO_PUBLIC_LEVELPLAY_BANNER_ID,EXPO_PUBLIC_LEVELPLAY_REWARDED_ID',
     );
     expect(native.createInterstitial).toHaveBeenCalledTimes(1);
     expect(native.createRewarded).not.toHaveBeenCalled();

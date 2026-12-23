@@ -11,15 +11,31 @@ import {
 } from '@/ads/types';
 
 /**
- * A fake `react-native-google-mobile-ads` adapter and a controller wired to it, with fake time.
+ * A fake ads adapter and a controller wired to it, with fake time.
  * Tests use Jest's fake timers, so the open timeout runs only when they advance them.
  */
 
 export const EMPTY_ENV: AdsEnv = {
-  EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID: undefined,
-  EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID: undefined,
-  EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID: undefined,
-  EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY: undefined,
+  EXPO_PUBLIC_LEVELPLAY_APP_KEY: undefined,
+  EXPO_PUBLIC_LEVELPLAY_BANNER_ID: undefined,
+  EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID: undefined,
+  EXPO_PUBLIC_LEVELPLAY_REWARDED_ID: undefined,
+  EXPO_PUBLIC_ADS_CONSENT_DEBUG_GEOGRAPHY: undefined,
+};
+
+/** Valid-looking MAX ad unit IDs (16 hex characters), one per format. */
+export const UNIT_IDS = {
+  banner: 'aaaa1111bbbb',
+  interstitial: 'cccc2222dddd',
+  rewarded: 'eeee3333ffff',
+} as const;
+
+/** An env with a unit ID for every format, as a configured build has. */
+export const FULL_ENV: AdsEnv = {
+  ...EMPTY_ENV,
+  EXPO_PUBLIC_LEVELPLAY_BANNER_ID: UNIT_IDS.banner,
+  EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID: UNIT_IDS.interstitial,
+  EXPO_PUBLIC_LEVELPLAY_REWARDED_ID: UNIT_IDS.rewarded,
 };
 
 /** The remote-settings defaults: every 3 levels, from level 6, at least 180 s apart. */
@@ -28,12 +44,6 @@ export const DEFAULT_INTERSTITIAL_SETTINGS: InterstitialSettings = {
   firstInterstitialLevel: 6,
   interstitialMinSeconds: 180,
 };
-
-export const TEST_UNIT_IDS = {
-  banner: 'test-banner-id',
-  interstitial: 'test-interstitial-id',
-  rewarded: 'test-rewarded-id',
-} as const;
 
 export const CONSENT_GRANTED: NativeConsentInfo = {
   canRequestAds: true,
@@ -107,13 +117,12 @@ export function createFakeNative(): FakeNative {
     createInterstitial: jest.fn((unitId: string) => new FakeFullScreenAd(unitId)),
     createRewarded: jest.fn((unitId: string) => new FakeFullScreenAd(unitId)),
     banner: { Component: FakeBanner, size: 'BANNER' },
-    testUnitIds: TEST_UNIT_IDS,
   };
 }
 
 type HarnessOptions = {
   native?: FakeNative;
-  load?: () => MobileAdsLoad;
+  load?: (env: AdsEnv) => MobileAdsLoad;
   isDev?: boolean;
   env?: AdsEnv;
   settings?: InterstitialSettings;
@@ -123,7 +132,7 @@ type HarnessOptions = {
 export type AdsHarness = {
   controller: AdsController;
   native: FakeNative;
-  load: jest.Mock<MobileAdsLoad, []>;
+  load: jest.Mock<MobileAdsLoad, [AdsEnv]>;
   logEvent: jest.Mock;
   warn: jest.Mock<void, [string, string]>;
   getSettings: jest.Mock<InterstitialSettings, []>;
@@ -142,14 +151,16 @@ export function createHarness(options: HarnessOptions = {}): AdsHarness {
   let settings = options.settings ?? DEFAULT_INTERSTITIAL_SETTINGS;
   let noAds = options.noAds ?? false;
   let now = 1_000_000;
-  const load = jest.fn(options.load ?? ((): MobileAdsLoad => ({ native, reason: null })));
+  const load = jest.fn(
+    options.load ?? ((_env: AdsEnv): MobileAdsLoad => ({ native, reason: null })),
+  );
   const logEvent = jest.fn();
   const warn = jest.fn<void, [string, string]>();
   const getSettings = jest.fn(() => settings);
   const controller = createAdsController({
     load,
     isDev: options.isDev ?? true,
-    env: options.env ?? EMPTY_ENV,
+    env: options.env ?? FULL_ENV,
     getSettings,
     isNoAds: () => noAds,
     now: () => now,

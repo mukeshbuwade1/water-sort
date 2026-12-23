@@ -115,5 +115,5 @@ to the project on expo.dev.
 - Don't tap anything that leaves the app or spends money: the website links, Rate us, Sign in with
   Google, Delete my data, coin packs, RESTORE PURCHASES.
 
-Not covered yet: purchases, ads, Google sign-in and cloud save (they need store, AdMob or Firebase test
+Not covered yet: purchases, ads, Google sign-in and cloud save (they need store, ad network or Firebase test
 setups), and losing a level (level 1 can't get stuck, and the early levels have no timer).
