@@ -5,7 +5,7 @@
  * per-attempt bottle limit comes from the economy module.
  */
 import { type FullScreenStatus } from '@/ads';
-import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
+import { HINT_COST_COINS, MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import { getFreeUndosLeft } from '@/game-ui/session';
 import { getRemoteSettings } from '@/remote-settings';
 import { groupThousands } from '@/utils/format';
@@ -14,14 +14,30 @@ import { groupThousands } from '@/utils/format';
 export type HelperBadge = { text: string; isPrice: boolean };
 
 /** The helpers that can cost coins. */
-export type PaidHelper = 'undo' | 'addBottle';
+export type PaidHelper = 'undo' | 'addBottle' | 'hint';
 
-const HELPER_NAMES: Record<PaidHelper, string> = { undo: 'Undo', addBottle: 'Add Bottle' };
+const HELPER_NAMES: Record<PaidHelper, string> = {
+  undo: 'Undo',
+  addBottle: 'Add Bottle',
+  hint: 'Hint',
+};
 
 /** The session's price of a paid helper (the undo price applies once the free undos are used). */
 function helperPrice(helper: PaidHelper): number {
   const settings = getRemoteSettings();
-  return helper === 'undo' ? settings.undoCostCoins : settings.addBottleCostCoins;
+  switch (helper) {
+    case 'undo':
+      return settings.undoCostCoins;
+    case 'addBottle':
+      return settings.addBottleCostCoins;
+    case 'hint':
+      return HINT_COST_COINS;
+  }
+}
+
+/** A hint's price in coins. */
+export function getHintCost(): number {
+  return helperPrice('hint');
 }
 
 function priceBadge(price: number): HelperBadge {
@@ -67,6 +83,23 @@ export function undoAccessibilityLabel(undosUsed: number, viaAd = false): string
 
 export const RESET_ACCESSIBILITY_LABEL = 'Reset, free';
 
+/**
+ * Whether the next hint is paid for by watching a rewarded ad: when the player cannot afford its
+ * price and a rewarded ad is loaded. Coins come first.
+ */
+export function isHintViaAd(input: { coins: number; rewarded: FullScreenStatus }): boolean {
+  return input.coins < helperPrice('hint') && input.rewarded === 'ready';
+}
+
+/** "Hint, watch an ad" when an ad pays for it, else "Hint, <price> coins". */
+export function hintAccessibilityLabel(viaAd = false): string {
+  return viaAd ? 'Hint, watch an ad' : `Hint, ${groupThousands(helperPrice('hint'))} coins`;
+}
+
+/** Why Hint did nothing: from this board no sequence of pours wins (or none was found). */
+export const NO_HINT_MESSAGE =
+  "There's no winning move from here. Undo a pour or reset to try another way. No coins were spent.";
+
 function isAddBottleUsed(bottlesAdded: number): boolean {
   return bottlesAdded >= MAX_ADDED_BOTTLES_PER_ATTEMPT;
 }
@@ -109,6 +142,15 @@ export type HelperCorner =
   | { kind: 'ad' }
   | { kind: 'used' };
 
+/** A helper bar button, ready to render. */
+export type HelperButtonModel = {
+  /** What the button's corner shows (free uses, a price, an ad or a tick); null for none. */
+  corner: HelperCorner | null;
+  accessibilityLabel: string;
+  disabled: boolean;
+  onPress: () => void;
+};
+
 /** The undo button's corner: the free undos left, then the ad or the price. */
 export function undoCorner(undosUsed: number, viaAd = false): HelperCorner {
   const freeLeft = getFreeUndosLeft(undosUsed);
@@ -116,6 +158,11 @@ export function undoCorner(undosUsed: number, viaAd = false): HelperCorner {
     return { kind: 'count', text: String(freeLeft) };
   }
   return viaAd ? { kind: 'ad' } : { kind: 'price', text: groupThousands(helperPrice('undo')) };
+}
+
+/** The hint button's corner: the ad or the price. */
+export function hintCorner(viaAd = false): HelperCorner {
+  return viaAd ? { kind: 'ad' } : { kind: 'price', text: groupThousands(helperPrice('hint')) };
 }
 
 /** The Add Bottle button's corner: the ad or the price, then a tick once the bottle is added. */

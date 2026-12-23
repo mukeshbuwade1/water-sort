@@ -2,10 +2,12 @@ import { useRef, useState } from 'react';
 
 import { helperKindParam, logEvent } from '@/analytics';
 import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
+import { type Move } from '@/game';
+import { logHelperUse } from '@/game-ui/helper-analytics';
 import {
   addBottleAccessibilityLabel,
   addBottleCorner,
-  type HelperCorner,
+  type HelperButtonModel,
   isAddBottleViaAd,
   isUndoViaAd,
   type PaidHelper,
@@ -17,18 +19,12 @@ import {
 import { getUndoCost } from '@/game-ui/session';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { type HelperAdPlacement, useHelperAd } from '@/game-ui/use-helper-ad';
+import { useHintHelper } from '@/game-ui/use-hint-helper';
 import { useCoins } from '@/hooks/use-player';
 import { spendCoins } from '@/player/actions';
 import { getRemoteSettings } from '@/remote-settings';
 
-/** A helper bar button, ready to render. */
-export type HelperButtonModel = {
-  /** What the button's corner shows (free uses, a price, an ad or a tick); null for none. */
-  corner: HelperCorner | null;
-  accessibilityLabel: string;
-  disabled: boolean;
-  onPress: () => void;
-};
+export { type HelperButtonModel } from '@/game-ui/helper-bar-model';
 
 /** The dashed Add Bottle slot on the board, ready to render. */
 export type AddBottleSlotModel = {
@@ -38,13 +34,16 @@ export type AddBottleSlotModel = {
   onPress: () => void;
 };
 
-/** NEED COINS, RESET LEVEL, or the note that no ad is ready yet. */
-export type HelperPanel = 'coins' | 'reset' | 'noAd';
+/** NEED COINS, RESET LEVEL, the note that no ad is ready yet, or that no hint was found. */
+export type HelperPanel = 'coins' | 'reset' | 'noAd' | 'noHint';
 
 export type GameHelpers = {
   undo: HelperButtonModel;
   reset: HelperButtonModel;
   addBottle: HelperButtonModel;
+  hint: HelperButtonModel;
+  /** The move a bought hint points at, until the board changes; null for none. */
+  shownHint: Move | null;
   slot: AddBottleSlotModel;
   /** True while a rewarded ad pays for Add Bottle (otherwise it costs coins). */
   isAddBottleViaAd: boolean;
@@ -61,18 +60,9 @@ export type GameHelpers = {
   closePanel: () => void;
 };
 
-/** Logs a helper that applied, and the coins it cost when it cost any. */
-function logHelperUse(helper: PaidHelper, cost: number) {
-  const kind = helperKindParam(helper);
-  logEvent('helper_used', { kind, cost });
-  if (cost > 0) {
-    logEvent('coin_spend', { item: kind, amount: cost });
-  }
-}
-
 /** What each helper a rewarded ad can pay for checks and does when the reward arrives. */
 const HELPER_ADS: Record<
-  PaidHelper,
+  Exclude<PaidHelper, 'hint'>,
   {
     placement: HelperAdPlacement;
     canApply: (latest: GameSession) => boolean;
@@ -140,15 +130,17 @@ function helperButtons({ session, undoViaAd, addBottleViaAd, isAdShowing }: Help
  * Undo is free for the first few, then costs coins; a player short of coins watches a rewarded ad
  * instead when one is loaded (NEED COINS otherwise). Add Bottle is paid for by watching a rewarded
  * ad whenever ads can show; with none loaded yet the press starts loading one and says so. Only
- * when ads can never show does it cost coins. A helper bought with an ad applies only on the ad's
- * reward, once. Each helper that applies is logged to analytics.
+ * when ads can never show does it cost coins. Hint (`useHintHelper`) costs coins, or an ad when
+ * short. A helper bought with an ad applies only on the ad's reward, once. Each helper that applies
+ * is logged to analytics.
  */
 export function useGameHelpers(session: GameSession): GameHelpers {
   const [openPanel, setOpenPanel] = useState<HelperPanel | null>(null);
   const [coinsHelper, setCoinsHelper] = useState<PaidHelper>('undo');
   const appliedOnRef = useRef<GameSession | null>(null);
   const coins = useCoins();
-  const { rewarded, watch } = useHelperAd(session);
+  const ad = useHelperAd(session);
+  const { rewarded, watch } = ad;
   const isAdShowing = rewarded === 'showing';
   const addBottleViaAd = isAddBottleViaAd(rewarded);
   const undoViaAd = isUndoViaAd({ undosUsed: session.undosUsed, coins, rewarded });
@@ -184,7 +176,7 @@ export function useGameHelpers(session: GameSession): GameHelpers {
   }
 
   /** The helper applies on the ad's reward; with no ad after all, `onNoAd` explains why not. */
-  function watchAdFor(helper: PaidHelper, onNoAd: () => void) {
+  function watchAdFor(helper: Exclude<PaidHelper, 'hint'>, onNoAd: () => void) {
     const { placement, canApply, run } = HELPER_ADS[helper];
     const isShown = watch({
       placement,
@@ -246,10 +238,20 @@ export function useGameHelpers(session: GameSession): GameHelpers {
     setOpenPanel(null);
   }
 
+  const hint = useHintHelper({
+    session,
+    coins,
+    ad,
+    onNeedCoins: () => openCoinsPanel('hint'),
+    onNoHint: () => setOpenPanel('noHint'),
+  });
+
   return {
     undo: { ...buttons.undo, onPress: requestUndo },
     reset: { ...buttons.reset, onPress: requestReset },
     addBottle: { ...buttons.addBottle, onPress: requestAddBottle },
+    hint: hint.button,
+    shownHint: hint.hint,
     slot: { ...buttons.slot, onPress: requestAddBottle },
     isAddBottleViaAd: addBottleViaAd,
     isUndoViaAd: undoViaAd,

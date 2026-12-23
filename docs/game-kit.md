@@ -90,12 +90,13 @@ upgrade. Read the kit's changelog first.
   500 coins for ₹99" is read as its hint until the kit's Button takes an accessibility label.
 - **Game screen**: the top bar is Home, the level's name with its tags under it (difficulty,
   countdown, win streak; `header-tag.tsx`) and the coins. Under the board, the helper bar
-  (`helper-bar.tsx`) is icon-only: Settings, Reset, Undo and Add bottle, each paid helper with a
+  (`helper-bar.tsx`) is icon-only: Settings, Reset, Undo, Hint and Add bottle, each paid helper with a
   corner badge (free undos left, a coin price, a play mark for an ad, or a tick once used). Below
   700 points of window height the bar and level 1's hint card shrink (`use-is-short-screen.ts`).
   Undo is free for the first few, then costs coins; a player short of coins watches a rewarded ad
   instead. Add bottle is paid by a rewarded ad whenever ads can show (No ad yet if none is loaded),
-  and costs coins only when ads can never show.
+  and costs coins only when ads can never show. Hint (25 coins, or an ad when short of coins) outlines the next pour of a solution in
+  gold, numbered 1 and 2, until the board changes; with no winning move it says so and charges nothing.
 - **Game screen popups**: Reset level, Need coins and No ad yet use `KitPopup`, and No moves left
   uses `KitPanel` in the outcome layer. Settings on the game screen is a short `KitPopup` with
   only the Sound, Music and Vibration switches from the Settings screen (the countdown holds while

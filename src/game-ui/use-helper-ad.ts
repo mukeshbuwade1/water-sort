@@ -9,7 +9,7 @@ import {
 import { type GameSession } from '@/game-ui/use-game-session';
 
 /** The helpers a rewarded ad can pay for, by their ad placement. */
-export type HelperAdPlacement = 'undo' | 'add_bottle';
+export type HelperAdPlacement = 'undo' | 'add_bottle' | 'hint';
 
 export type HelperAdRequest = {
   placement: HelperAdPlacement;
@@ -30,7 +30,7 @@ export type HelperAd = {
 };
 
 /**
- * Undo's and Add Bottle's rewarded ad: the helper is granted only on the ad's reward, never for a
+ * The rewarded ad for Undo, Add Bottle and Hint: the helper is granted only on the ad's reward, never for a
  * skipped or failed ad. The session is read through a ref, because the render that handled the
  * press is stale by the time the reward arrives.
  */

@@ -2,8 +2,12 @@ import {
   addBottleAccessibilityLabel,
   addBottleBadge,
   addBottleCorner,
+  getHintCost,
   type HelperBadge,
+  hintAccessibilityLabel,
+  hintCorner,
   isAddBottleViaAd,
+  isHintViaAd,
   isUndoViaAd,
   notEnoughCoinsMessage,
   payForHelper,
@@ -138,5 +142,33 @@ describe('payForHelper', () => {
     expect(payForHelper(100, spend)).toBe(false);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith(100);
+  });
+});
+
+describe('hint price, label and corner', () => {
+  it('costs coins, shown as a price', () => {
+    expect(getHintCost()).toBe(25);
+    expect(hintAccessibilityLabel()).toBe('Hint, 25 coins');
+    expect(hintCorner()).toEqual({ kind: 'price', text: '25' });
+  });
+
+  it('says watch an ad when an ad pays for it', () => {
+    expect(hintAccessibilityLabel(true)).toBe('Hint, watch an ad');
+    expect(hintCorner(true)).toEqual({ kind: 'ad' });
+  });
+
+  it.each<[number, 'unavailable' | 'loading' | 'ready', boolean]>([
+    [24, 'ready', true],
+    [25, 'ready', false],
+    [0, 'loading', false],
+    [0, 'unavailable', false],
+  ])('with %i coins and the ad %s, via ad is %s', (coins, rewarded, expected) => {
+    expect(isHintViaAd({ coins, rewarded })).toBe(expected);
+  });
+
+  it('names Hint in the need-coins message', () => {
+    expect(notEnoughCoinsMessage('hint', 10)).toBe(
+      'Hint costs 25 coins. You have 10. Reset is always free.',
+    );
   });
 });

@@ -5,10 +5,12 @@ import {
   Text,
   type Theme,
   useFeedback,
+  useTheme,
   useThemedStyles,
 } from '@mukeshbuwade1/game-ui';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { type HelperCorner } from '@/game-ui/helper-bar-model';
 import { type HelperButtonModel } from '@/game-ui/use-game-helpers';
@@ -17,6 +19,7 @@ import { useIsShortScreen } from '@/hooks/use-is-short-screen';
 type HelperBarProps = {
   onSettings: () => void;
   undo: HelperButtonModel;
+  hint: HelperButtonModel;
   reset: HelperButtonModel;
   addBottle: HelperButtonModel;
 };
@@ -33,6 +36,9 @@ const CORNER_SIZE = 20;
 const CORNER_OFFSET = -6;
 const CORNER_ICON_SIZE = 12;
 const CORNER_COIN_SIZE = 12;
+/** Add bottle's icon in 24-point units: the tube's lip, its body, then the plus. */
+const ADD_BOTTLE_PATH =
+  'M4.25 2.5h5.5a1.25 1.25 0 0 1 0 2.5h-5.5a1.25 1.25 0 0 1 0-2.5z M4 5v13a3 3 0 0 0 6 0V5 M17.5 9.5v7 M14 13h7';
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
@@ -75,23 +81,15 @@ const makeStyles = (t: Theme) =>
     // A light square with a play mark, the usual "watch an ad" sign.
     ad: { backgroundColor: t.colors.text, borderRadius: t.radius.chip / 1.5 },
     used: { backgroundColor: t.colors.sunken },
-    bottleGlyph: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-    tube: {
-      borderWidth: 2.5,
-      borderTopWidth: 0,
-      borderColor: t.colors.text,
-      borderBottomLeftRadius: 6,
-      borderBottomRightRadius: 6,
-    },
   });
 
 /**
- * The helpers under the board, icon-only: Settings, Reset, Undo and Add bottle. Each paid helper's
+ * The helpers under the board, icon-only: Settings, Reset, Undo, Hint and Add bottle. Each paid helper's
  * corner shows what it costs now: the free undos left, a price after a coin, a play mark when an
  * ad pays for it, or a tick once used. Each button reads as one element to screen readers, such as
  * "Undo, 3 free left". On a short screen the buttons shrink so the board keeps its room.
  */
-export function HelperBar({ onSettings, undo, reset, addBottle }: HelperBarProps) {
+export function HelperBar({ onSettings, undo, hint, reset, addBottle }: HelperBarProps) {
   const styles = useThemedStyles(makeStyles);
   const size = SIZES[useIsShortScreen() ? 'short' : 'regular'];
 
@@ -119,6 +117,11 @@ export function HelperBar({ onSettings, undo, reset, addBottle }: HelperBarProps
       />
       <HelperButton
         height={size.height}
+        glyph={<IconGlyph name="hint" size={size.icon} />}
+        model={hint}
+      />
+      <HelperButton
+        height={size.height}
         glyph={<AddBottleGlyph size={size.icon} />}
         model={addBottle}
       />
@@ -130,15 +133,26 @@ function IconGlyph({ name, size }: { name: IconName; size: number }) {
   return <Icon name={name} size={size} color="text" />;
 }
 
-/** A plus beside a small open tube, drawn to the icon size. */
+/**
+ * An empty tube with the board's ring lip, and a plus beside it: a 24-point line drawing in the
+ * kit icons' style, so it sits evenly with Undo and Reset. Decorative, like the kit's `Icon`.
+ */
 function AddBottleGlyph({ size }: { size: number }) {
-  const styles = useThemedStyles(makeStyles);
-  const tube = { width: size * 0.38, height: size * 0.82 };
+  const { colors } = useTheme();
 
   return (
-    <View style={styles.bottleGlyph}>
-      <Icon name="plus" size={size * 0.6} color="text" />
-      <View style={[styles.tube, tube]} />
+    <View aria-hidden>
+      <Svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={colors.text}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round">
+        <Path d={ADD_BOTTLE_PATH} />
+      </Svg>
     </View>
   );
 }

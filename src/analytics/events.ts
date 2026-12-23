@@ -8,9 +8,9 @@ import type { PaidHelper } from '@/game-ui/helper-bar-model';
 import type { FailReason } from '@/game-ui/level-outcome';
 import type { SettingKey, StarRating } from '@/player/types';
 
-export type HelperKindParam = 'undo' | 'add_bottle' | 'reset';
+export type HelperKindParam = 'undo' | 'add_bottle' | 'reset' | 'hint';
 
-export type CoinSpendItem = 'undo' | 'add_bottle' | 'refill';
+export type CoinSpendItem = 'undo' | 'add_bottle' | 'refill' | 'hint';
 
 export type FailReasonParam = 'gave_up' | 'timeout';
 
@@ -25,10 +25,11 @@ export type AdPlacementParam =
   | 'free_heart'
   | 'shop_coins'
   | 'add_bottle'
-  | 'undo';
+  | 'undo'
+  | 'hint';
 
 export type RewardedPlacementParam =
-  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo';
+  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo' | 'hint';
 
 export type AdStageParam = 'load' | 'show';
 
@@ -72,7 +73,7 @@ export type AnalyticsEvents = {
   setting_changed: { key: SettingKey; value: SettingValueParam };
   ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
-  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`. */
+  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
   purchase_started: { product: ShopProductParam };
   purchase_completed: { product: ShopProductParam };
@@ -128,6 +129,7 @@ const HELPER_KIND_PARAMS = {
   undo: 'undo',
   addBottle: 'add_bottle',
   reset: 'reset',
+  hint: 'hint',
 } as const satisfies Record<PaidHelper | 'reset', HelperKindParam>;
 
 /** The ad error reasons that are not `other` (Table E). */
@@ -143,7 +145,7 @@ export function failReasonParam(reason: FailReason): FailReasonParam {
   return FAIL_REASON_PARAMS[reason];
 }
 
-/** `addBottle` is sent as `add_bottle`; `undo` and `reset` stay as they are. */
+/** `addBottle` is sent as `add_bottle`; `undo`, `reset` and `hint` stay as they are. */
 export function helperKindParam<H extends PaidHelper | 'reset'>(
   helper: H,
 ): (typeof HELPER_KIND_PARAMS)[H] {

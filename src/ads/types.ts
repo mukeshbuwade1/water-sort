@@ -86,14 +86,14 @@ export type BannerAdHandle = Readonly<{
 
 /**
  * Where a rewarded ad was offered: x2 COINS, FREE HEART, the Shop's FREE COINS card, or the game
- * screen's Add Bottle.
+ * screen's Add Bottle, Undo and Hint.
  */
 export type RewardedPlacement =
-  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo';
+  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo' | 'hint';
 
 export type RewardedRequest = {
   placement: RewardedPlacement;
-  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`. */
+  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   amount: number;
   /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
   onEarned: () => void;

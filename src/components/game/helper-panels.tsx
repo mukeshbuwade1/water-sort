@@ -2,6 +2,7 @@ import { Button, Text } from '@mukeshbuwade1/game-ui';
 
 import {
   NO_AD_READY_MESSAGE,
+  NO_HINT_MESSAGE,
   notEnoughCoinsMessage,
   type PaidHelper,
 } from '@/game-ui/helper-bar-model';
@@ -60,6 +61,21 @@ export function NoAdReadyPanel({ visible, onClose }: NoAdReadyPanelProps) {
   return (
     <KitPopup visible={visible} title="No ad yet" onClose={onClose}>
       <Text align="center">{NO_AD_READY_MESSAGE}</Text>
+      <Button label="OK" onPress={onClose} />
+    </KitPopup>
+  );
+}
+
+type NoHintPanelProps = {
+  visible: boolean;
+  onClose: () => void;
+};
+
+/** No hint: no winning move from this board, so nothing was charged. */
+export function NoHintPanel({ visible, onClose }: NoHintPanelProps) {
+  return (
+    <KitPopup visible={visible} title="No hint" onClose={onClose}>
+      <Text align="center">{NO_HINT_MESSAGE}</Text>
       <Button label="OK" onPress={onClose} />
     </KitPopup>
   );

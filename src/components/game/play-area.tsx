@@ -8,6 +8,7 @@ import { GameBoard } from '@/components/game/game-board';
 import { HelperBar } from '@/components/game/helper-bar';
 import {
   NoAdReadyPanel,
+  NoHintPanel,
   NotEnoughCoinsPanel,
   ResetConfirmPanel,
 } from '@/components/game/helper-panels';
@@ -56,8 +57,8 @@ function wonCoins(won: WinResult | null) {
 
 /**
  * The playing part of the game screen: the header (with the countdown on timed levels), level 1's
- * coach hint for a new player, the board with the helper bar under it (Settings, Reset, Undo and
- * Add bottle), the helper panels and the outcome layer. It runs the session, its helpers, the
+ * coach hint for a new player, the board with the helper bar under it (Settings, Reset, Undo, Hint
+ * and Add bottle), the helper panels and the outcome layer. It runs the session, its helpers, the
  * outcome and the countdown, and plays haptics, sounds and announcements for each event, and the
  * win and fail sounds, and logs the level's analytics. With Reduce Motion on, pours apply
  * instantly and never lock input. One instance is one session: a retry remounts it.
@@ -129,6 +130,7 @@ export function PlayArea({
         <GameBoard
           session={session}
           reduceMotion={reduceMotion}
+          hint={helpers.shownHint}
           addBottleSlot={
             slot.visible
               ? {
@@ -142,6 +144,7 @@ export function PlayArea({
         <HelperBar
           onSettings={onOpenSettings}
           undo={helpers.undo}
+          hint={helpers.hint}
           reset={helpers.reset}
           addBottle={helpers.addBottle}
         />
@@ -157,6 +160,7 @@ export function PlayArea({
           onClose={helpers.closePanel}
         />
         <NoAdReadyPanel visible={helpers.openPanel === 'noAd'} onClose={helpers.closePanel} />
+        <NoHintPanel visible={helpers.openPanel === 'noHint'} onClose={helpers.closePanel} />
         <OutcomeLayer outcome={outcome} session={session} reduceMotion={reduceMotion} />
       </View>
     </>

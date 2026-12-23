@@ -15,6 +15,9 @@ export const FREE_UNDOS_PER_ATTEMPT = 3;
 /** Price of each undo after the free ones. */
 export const UNDO_COST_COINS = 10;
 
+/** Price of one hint (the next move to make), when the player can pay it; else an ad pays. */
+export const HINT_COST_COINS = 25;
+
 /** Price of one extra empty bottle. */
 export const ADD_BOTTLE_COST_COINS = 100;
 
