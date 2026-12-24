@@ -38,11 +38,11 @@ export const FULL_ENV: AdsEnv = {
   EXPO_PUBLIC_LEVELPLAY_REWARDED_ID: UNIT_IDS.rewarded,
 };
 
-/** The remote-settings defaults: every 3 levels, from level 6, at least 180 s apart. */
+/** The remote-settings defaults: every 2 levels, from level 6, at least 90 s apart. */
 export const DEFAULT_INTERSTITIAL_SETTINGS: InterstitialSettings = {
-  interstitialEveryNLevels: 3,
+  interstitialEveryNLevels: 2,
   firstInterstitialLevel: 6,
-  interstitialMinSeconds: 180,
+  interstitialMinSeconds: 90,
 };
 
 export const CONSENT_GRANTED: NativeConsentInfo = {

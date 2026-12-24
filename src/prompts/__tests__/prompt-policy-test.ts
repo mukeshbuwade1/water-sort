@@ -32,7 +32,7 @@ function prompts(overrides: Partial<PlayerPrompts> = {}): PlayerPrompts {
 describe('planBreak steps (AC-37)', () => {
   it('uses the default timings', () => {
     expect(SETTINGS).toMatchObject({
-      ratePromptDelayWins: 7,
+      ratePromptDelayWins: 5,
       ratePromptRetryWins: 10,
       ratePromptMaxShows: 2,
     });
@@ -40,8 +40,21 @@ describe('planBreak steps (AC-37)', () => {
 
   it('step 1: arms the rate pop-up at the first break, from the count before this win', () => {
     const plan = planBreak(prompts(), input());
-    expect(plan.prompts).toMatchObject({ wins: 1, rateDueWin: 7 });
+    expect(plan.prompts).toMatchObject({ wins: 1, rateDueWin: 5 });
     expect(plan.prompt).toBeNull();
+  });
+
+  it('shows the rate pop-up to a new player after level 5, then 10 wins later', () => {
+    let p = prompts();
+    const shownAt: number[] = [];
+    for (let level = 1; level <= 16; level += 1) {
+      const plan = planBreak(p, input({ completedLevel: level }));
+      if (plan.prompt === 'rate') {
+        shownAt.push(level);
+      }
+      p = plan.prompts;
+    }
+    expect(shownAt).toEqual([5, 15]);
   });
 
   it('step 1: never re-arms once shown, scheduled or rated', () => {

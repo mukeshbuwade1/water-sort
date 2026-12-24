@@ -21,7 +21,7 @@ export const UNDO_COST_COINS = 50;
 /** Price of one hint (the next move to make), when the player can pay it; else an ad pays. */
 export const HINT_COST_COINS = 90;
 
-/** Most bottles a player can add in one attempt. Each one costs a rewarded ad, never coins. */
+/** Most bottles a player can add to a board, kept through Reset. Each one costs a rewarded ad, never coins. */
 export const MAX_ADDED_BOTTLES_PER_ATTEMPT = 1;
 
 /** Coins paid for solving a level, by the tier its badge shows. */
@@ -47,20 +47,29 @@ export const THREE_STAR_MAX_HELPER_USES = 0;
 /** Most helper uses in an attempt that still earn 2 stars; more earn 1. */
 export const TWO_STAR_MAX_HELPER_USES = 2;
 
-/** Levels between two interstitial ads (used by the AdMob feature). */
-export const INTERSTITIAL_EVERY_N_LEVELS = 3;
+/**
+ * Levels between two interstitial ads: from the first interstitial level, every other level (6, 8,
+ * 10, ...). A level whose ad did not load leaves the count due, so the next level may show one.
+ */
+export const INTERSTITIAL_EVERY_N_LEVELS = 2;
 
 /** The first level after which an interstitial ad may show (used by the AdMob feature). */
 export const FIRST_INTERSTITIAL_LEVEL = 6;
 
-/** Fewest seconds between two interstitial ads (used by the AdMob feature). */
-export const INTERSTITIAL_MIN_SECONDS = 180;
+/**
+ * Fewest seconds between an interstitial and the last full-screen ad (interstitial or rewarded), so
+ * a fast player never sees one more often than about every minute and a half.
+ */
+export const INTERSTITIAL_MIN_SECONDS = 90;
 
 /** How many times the reward a rewarded ad pays in total; 2 doubles it (used by the AdMob feature). */
 export const REWARDED_COIN_MULTIPLIER = 2;
 
-/** Won levels, counted from the first one, before the rate pop-up is due. */
-export const RATE_PROMPT_DELAY_WINS = 7;
+/**
+ * Won levels, counted from the first one, before the rate pop-up is due: a new player who continues
+ * after every level sees it after level 5, before the first interstitial (level 6).
+ */
+export const RATE_PROMPT_DELAY_WINS = 5;
 
 /** Won levels after a rate pop-up before it is due again. */
 export const RATE_PROMPT_RETRY_WINS = 10;

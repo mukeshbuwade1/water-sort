@@ -91,11 +91,11 @@ describe('remote setting definitions (T8)', () => {
       level_reward_hard: 25,
       level_reward_pro: 40,
       bonus_level_extra_coins: 10,
-      interstitial_every_n_levels: 3,
+      interstitial_every_n_levels: 2,
       first_interstitial_level: 6,
-      interstitial_min_seconds: 180,
+      interstitial_min_seconds: 90,
       rewarded_coin_multiplier: 2,
-      rate_prompt_delay_wins: 7,
+      rate_prompt_delay_wins: 5,
       rate_prompt_retry_wins: 10,
       rate_prompt_max_shows: 2,
       daily_reward_day_1: 20,
@@ -116,9 +116,9 @@ describe('remote setting definitions (T8)', () => {
       streak_saver_cost_coins: 60,
       streak_saver_min_streak: 3,
     });
-    expect(economy.INTERSTITIAL_EVERY_N_LEVELS).toBe(3);
+    expect(economy.INTERSTITIAL_EVERY_N_LEVELS).toBe(2);
     expect(economy.FIRST_INTERSTITIAL_LEVEL).toBe(6);
-    expect(economy.INTERSTITIAL_MIN_SECONDS).toBe(180);
+    expect(economy.INTERSTITIAL_MIN_SECONDS).toBe(90);
     expect(economy.REWARDED_COIN_MULTIPLIER).toBe(2);
   });
 

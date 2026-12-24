@@ -171,11 +171,11 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 | `level_reward_hard`           | `levelRewardCoins.hard`      | `LEVEL_REWARD_COINS.hard` (25)         | 0-1000                                                         |
 | `level_reward_pro`            | `levelRewardCoins.pro`       | `LEVEL_REWARD_COINS.pro` (40)          | 0-1000                                                         |
 | `bonus_level_extra_coins`     | `bonusLevelExtraCoins`       | `BONUS_LEVEL_EXTRA_COINS` (10)         | 0-1000                                                         |
-| `interstitial_every_n_levels` | `interstitialEveryNLevels`   | `INTERSTITIAL_EVERY_N_LEVELS` (3)      | 1-100                                                          |
+| `interstitial_every_n_levels` | `interstitialEveryNLevels`   | `INTERSTITIAL_EVERY_N_LEVELS` (2)      | 1-100                                                          |
 | `first_interstitial_level`    | `firstInterstitialLevel`     | `FIRST_INTERSTITIAL_LEVEL` (6)         | 1-9999                                                         |
-| `interstitial_min_seconds`    | `interstitialMinSeconds`     | `INTERSTITIAL_MIN_SECONDS` (180)       | 0-3600                                                         |
+| `interstitial_min_seconds`    | `interstitialMinSeconds`     | `INTERSTITIAL_MIN_SECONDS` (90)        | 0-3600                                                         |
 | `rewarded_coin_multiplier`    | `rewardedCoinMultiplier`     | `REWARDED_COIN_MULTIPLIER` (2)         | 1-10                                                           |
-| `rate_prompt_delay_wins`      | `ratePromptDelayWins`        | `RATE_PROMPT_DELAY_WINS` (7)           | 1-1000                                                         |
+| `rate_prompt_delay_wins`      | `ratePromptDelayWins`        | `RATE_PROMPT_DELAY_WINS` (5)           | 1-1000                                                         |
 | `rate_prompt_retry_wins`      | `ratePromptRetryWins`        | `RATE_PROMPT_RETRY_WINS` (10)          | 1-1000                                                         |
 | `rate_prompt_max_shows`       | `ratePromptMaxShows`         | `RATE_PROMPT_MAX_SHOWS` (2)            | 0-10 (0 turns the pop-up off)                                  |
 | `daily_reward_day_1`          | `dailyRewardCoins.0`         | `DAILY_REWARD_COINS[0]` (20)           | 1-10000                                                        |

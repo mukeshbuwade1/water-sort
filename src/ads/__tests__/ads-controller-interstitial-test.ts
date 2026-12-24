@@ -120,14 +120,15 @@ describe('showing the interstitial (T2, AC-20)', () => {
     harness.interstitial().emit({ type: 'closed' });
     harness.interstitial().emit({ type: 'loaded' });
 
+    // One level since the ad: not due yet.
     harness.advanceClock(60_000);
     expect(tapContinue(harness, 7)).toHaveBeenCalledTimes(1);
-    harness.advanceClock(60_000);
+    // Two levels, but only 80 s since the ad: too soon, so the count stays due.
+    harness.advanceClock(20_000);
     expect(tapContinue(harness, 8)).toHaveBeenCalledTimes(1);
-    harness.advanceClock(50_000);
-    expect(tapContinue(harness, 9)).toHaveBeenCalledTimes(1);
-    harness.advanceClock(60_000);
-    expect(tapContinue(harness, 10)).not.toHaveBeenCalled();
+    // 100 s: it shows.
+    harness.advanceClock(20_000);
+    expect(tapContinue(harness, 9)).not.toHaveBeenCalled();
     expect(harness.interstitial().showCalls).toBe(2);
   });
 
