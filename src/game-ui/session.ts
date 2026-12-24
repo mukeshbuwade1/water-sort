@@ -63,7 +63,7 @@ export type SessionState = {
    * counted per player instead, in the player document (`freeUndosUsed`).
    */
   undosUsed: number;
-  /** Bottles added in this attempt. */
+  /** Bottles added to this board. A reset keeps them, so they carry into the next attempt. */
   bottlesAdded: number;
   /** Starts at 1 and goes up by 1 on every reset. */
   attempt: number;
@@ -126,12 +126,12 @@ export function canReset(state: SessionState): boolean {
   return state.status !== 'won';
 }
 
-/** A reset would throw away a pour (even one since undone) or an added bottle. */
+/** A reset would throw away a pour (even one since undone). Added bottles are kept. */
 export function needsResetConfirmation(state: SessionState): boolean {
-  return state.history.length > 0 || state.undosUsed > 0 || state.bottlesAdded > 0;
+  return state.history.length > 0 || state.undosUsed > 0;
 }
 
-/** Helpers used in this attempt: every undo, free or paid, and every added bottle. */
+/** Helpers used in this attempt: every undo, free or paid, and every added bottle on the board. */
 export function getHelperUses(state: SessionState): number {
   return state.undosUsed + state.bottlesAdded;
 }
@@ -295,23 +295,25 @@ function reduceAddBottle(state: SessionState): SessionState {
 }
 
 /**
- * Restores the starting layout and opens a new attempt, even mid-pour or with nothing changed. The
+ * Restores the starting layout, followed by an empty bottle for each one added, and opens a new
+ * attempt, even mid-pour or with nothing changed. The
  * cancelled pour's later `pourFinished` is ignored, because no pour is active any more.
  */
 function reduceReset(state: SessionState): SessionState {
   if (!canReset(state)) {
     return state;
   }
+  const added = Array.from({ length: state.bottlesAdded }, () => []);
+  const bottles = added.length > 0 ? [...state.startBottles, ...added] : state.startBottles;
   return emit(
     state,
     {
-      bottles: state.startBottles,
+      bottles,
       history: [],
       selected: null,
       activePour: null,
       undosUsed: 0,
-      bottlesAdded: 0,
-      status: getSessionStatus(state.startBottles, state.capacity),
+      status: getSessionStatus(bottles, state.capacity),
       attempt: state.attempt + 1,
     },
     { id: state.nextEventId, kind: 'reset' },

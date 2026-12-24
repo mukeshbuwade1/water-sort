@@ -266,12 +266,12 @@ describe('sessionReducer reset (Table U)', () => {
     const previousNextId = state.nextEventId;
 
     const after = reset(state);
-    expect(after.bottles).toBe(level.bottles);
+    expect(after.bottles).toEqual([...level.bottles, []]);
     expect(after.history).toEqual([]);
     expect(after.selected).toBeNull();
     expect(after.activePour).toBeNull();
     expect(after.undosUsed).toBe(0);
-    expect(after.bottlesAdded).toBe(0);
+    expect(after.bottlesAdded).toBe(1);
     expect(after.status).toBe('playing');
     expect(after.attempt).toBe(2);
     expect(after.lastEvent).toEqual({ id: previousNextId, kind: 'reset' });
@@ -299,18 +299,26 @@ describe('sessionReducer reset (Table U)', () => {
     expect(needsResetConfirmation(tap(initial, 0, false))).toBe(false);
     expect(needsResetConfirmation(afterP1())).toBe(true);
     expect(needsResetConfirmation(undo(afterP1()))).toBe(true);
-    expect(needsResetConfirmation(addBottle(initial))).toBe(true);
+    expect(needsResetConfirmation(addBottle(initial))).toBe(false);
     expect(needsResetConfirmation(reset(afterP1()))).toBe(false);
   });
 
-  it('U16: counts every undo and added bottle as a helper use until a reset', () => {
+  it('U16: counts every undo and added bottle, and a reset keeps only the bottle', () => {
     let state = undo(afterP1());
     expect(getHelperUses(state)).toBe(1);
     state = undo(tap(tap(state, 0, false), 1, false));
     expect(getHelperUses(state)).toBe(2);
     state = addBottle(state);
     expect(getHelperUses(state)).toBe(3);
-    expect(getHelperUses(reset(state))).toBe(0);
+    expect(getHelperUses(reset(state))).toBe(1);
+  });
+
+  it('keeps one added bottle through repeated resets and offers no second one', () => {
+    const level = fixtureF();
+    const state = reset(reset(addBottle(start(level))));
+    expect(state.bottles).toEqual([...level.bottles, []]);
+    expect(state.bottlesAdded).toBe(1);
+    expect(canAddBottle(state)).toBe(false);
   });
 });
 

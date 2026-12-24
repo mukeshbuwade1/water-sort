@@ -42,8 +42,7 @@ export function ResetConfirmPanel({ visible, onConfirm, onClose }: ResetConfirmP
   return (
     <KitPopup visible={visible} title="Reset level" onClose={onClose}>
       <Text align="center">
-        Start this level again? Your pours and any added bottle will be lost, and coins you spent
-        aren&apos;t returned.
+        Start this level again? Your pours will be lost, and coins you spent aren&apos;t returned.
       </Text>
       <Button label="Reset" icon="restart" onPress={onConfirm} />
       <Button label="Cancel" variant="ghost" onPress={onClose} />
