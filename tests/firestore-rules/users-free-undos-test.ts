@@ -2,7 +2,13 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 
 import { MAX_FREE_UNDOS } from '../../src/player/free-undos';
 
-import { dbFor, setupRulesTestEnvironment, validDoc, validDocWithout, type PlayerDoc } from './rules-env';
+import {
+  dbFor,
+  setupRulesTestEnvironment,
+  validDoc,
+  validDocWithout,
+  type PlayerDoc,
+} from './rules-env';
 
 /**
  * Table R, freeUndosUsed (schema 4): required from schemaVersion 4, optional before, always a whole
