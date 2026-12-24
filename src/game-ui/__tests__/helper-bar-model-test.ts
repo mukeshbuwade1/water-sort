@@ -6,7 +6,6 @@ import {
   type HelperBadge,
   hintAccessibilityLabel,
   hintCorner,
-  isAddBottleViaAd,
   isHintViaAd,
   isUndoViaAd,
   notEnoughCoinsMessage,
@@ -22,11 +21,11 @@ describe('undo badge and label (Table H)', () => {
     [0, { text: '3 free', isPrice: false }, 'Undo, 3 free left'],
     [1, { text: '2 free', isPrice: false }, 'Undo, 2 free left'],
     [2, { text: '1 free', isPrice: false }, 'Undo, 1 free left'],
-    [3, { text: '10', isPrice: true }, 'Undo, 10 coins'],
-    [8, { text: '10', isPrice: true }, 'Undo, 10 coins'],
-  ])('after %i undos', (undosUsed, badge, label) => {
-    expect(undoBadge(undosUsed)).toEqual(badge);
-    expect(undoAccessibilityLabel(undosUsed)).toBe(label);
+    [3, { text: '50', isPrice: true }, 'Undo, 50 coins'],
+    [8, { text: '50', isPrice: true }, 'Undo, 50 coins'],
+  ])('after the player has used %i free undos', (freeUndosUsed, badge, label) => {
+    expect(undoBadge(freeUndosUsed)).toEqual(badge);
+    expect(undoAccessibilityLabel(freeUndosUsed)).toBe(label);
   });
 });
 
@@ -39,14 +38,17 @@ describe('reset label (Table H)', () => {
 describe('undo paid by a rewarded ad when short of coins', () => {
   it.each<[number, number, 'unavailable' | 'idle' | 'loading' | 'ready' | 'showing', boolean]>([
     [3, 0, 'ready', true],
-    [3, 9, 'ready', true],
-    [3, 10, 'ready', false],
+    [3, 49, 'ready', true],
+    [3, 50, 'ready', false],
     [2, 0, 'ready', false],
     [3, 0, 'loading', false],
     [3, 0, 'unavailable', false],
-  ])('after %i undos with %i coins and the ad %s: %s', (undosUsed, coins, rewarded, expected) => {
-    expect(isUndoViaAd({ undosUsed, coins, rewarded })).toBe(expected);
-  });
+  ])(
+    'after %i free undos with %i coins and the ad %s: %s',
+    (freeUndosUsed, coins, rewarded, expected) => {
+      expect(isUndoViaAd({ freeUndosUsed, coins, rewarded })).toBe(expected);
+    },
+  );
 
   it('says Watch ad once the free undos are used', () => {
     expect(undoBadge(3, true)).toEqual({ text: 'Watch ad', isPrice: false });
@@ -58,24 +60,23 @@ describe('helper corners', () => {
   it.each([
     [0, false, { kind: 'count', text: '3' }],
     [2, false, { kind: 'count', text: '1' }],
-    [3, false, { kind: 'price', text: '10' }],
+    [3, false, { kind: 'price', text: '50' }],
     [3, true, { kind: 'ad' }],
-  ])('undo after %i undos, via ad %s', (undosUsed, viaAd, expected) => {
-    expect(undoCorner(undosUsed, viaAd)).toEqual(expected);
+  ])('undo after %i free undos, via ad %s', (freeUndosUsed, viaAd, expected) => {
+    expect(undoCorner(freeUndosUsed, viaAd)).toEqual(expected);
   });
 
   it.each([
-    [0, false, { kind: 'price', text: '100' }],
-    [0, true, { kind: 'ad' }],
-    [1, true, { kind: 'used' }],
-  ])('add bottle after %i added, via ad %s', (bottlesAdded, viaAd, expected) => {
-    expect(addBottleCorner(bottlesAdded, viaAd)).toEqual(expected);
+    [0, { kind: 'ad' }],
+    [1, { kind: 'used' }],
+  ])('add bottle after %i added', (bottlesAdded, expected) => {
+    expect(addBottleCorner(bottlesAdded)).toEqual(expected);
   });
 });
 
-describe('add bottle badge and label (Table H)', () => {
+describe('add bottle badge and label (Table H): always an ad, never coins', () => {
   it.each<[number, HelperBadge, string]>([
-    [0, { text: '100', isPrice: true }, 'Add Bottle, 100 coins'],
+    [0, { text: 'Watch ad', isPrice: false }, 'Add Bottle, watch an ad'],
     [1, { text: 'Used', isPrice: false }, 'Add Bottle, used'],
     [2, { text: 'Used', isPrice: false }, 'Add Bottle, used'],
   ])('after %i added', (bottlesAdded, badge, label) => {
@@ -84,41 +85,18 @@ describe('add bottle badge and label (Table H)', () => {
   });
 });
 
-describe('add bottle paid by a rewarded ad', () => {
-  it('says Watch ad, with no price, while an ad pays for it', () => {
-    expect(addBottleBadge(0, true)).toEqual({ text: 'Watch ad', isPrice: false });
-    expect(addBottleAccessibilityLabel(0, true)).toBe('Add Bottle, watch an ad');
-  });
-
-  it('still says Used once the bottle has been added', () => {
-    expect(addBottleBadge(1, true)).toEqual({ text: 'Used', isPrice: false });
-    expect(addBottleAccessibilityLabel(1, true)).toBe('Add Bottle, used');
-  });
-
-  it.each<['unavailable' | 'idle' | 'loading' | 'ready' | 'showing', boolean]>([
-    ['unavailable', false],
-    ['idle', true],
-    ['loading', true],
-    ['ready', true],
-    ['showing', true],
-  ])('with the rewarded ad %s, via ad is %s', (status, expected) => {
-    expect(isAddBottleViaAd(status)).toBe(expected);
-  });
-});
-
 describe('notEnoughCoinsMessage (Table H)', () => {
-  it.each<['undo' | 'addBottle', number, string]>([
-    ['undo', 4, 'Undo costs 10 coins. You have 4. Reset is always free.'],
-    ['addBottle', 40, 'Add Bottle costs 100 coins. You have 40. Reset is always free.'],
-    ['addBottle', 0, 'Add Bottle costs 100 coins. You have 0. Reset is always free.'],
-    ['addBottle', 99, 'Add Bottle costs 100 coins. You have 99. Reset is always free.'],
+  it.each<['undo' | 'hint', number, string]>([
+    ['undo', 4, 'Undo costs 50 coins. You have 4. Reset is always free.'],
+    ['undo', 49, 'Undo costs 50 coins. You have 49. Reset is always free.'],
+    ['hint', 0, 'Hint costs 90 coins. You have 0. Reset is always free.'],
   ])('%s with %i coins', (helper, coins, expected) => {
     expect(notEnoughCoinsMessage(helper, coins)).toBe(expected);
   });
 
   it('groups the balance in thousands', () => {
     expect(notEnoughCoinsMessage('undo', 1234)).toBe(
-      'Undo costs 10 coins. You have 1,234. Reset is always free.',
+      'Undo costs 50 coins. You have 1,234. Reset is always free.',
     );
   });
 });
@@ -146,10 +124,10 @@ describe('payForHelper', () => {
 });
 
 describe('hint price, label and corner', () => {
-  it('costs coins, shown as a price', () => {
-    expect(getHintCost()).toBe(25);
-    expect(hintAccessibilityLabel()).toBe('Hint, 25 coins');
-    expect(hintCorner()).toEqual({ kind: 'price', text: '25' });
+  it('costs 90 coins, shown as a price', () => {
+    expect(getHintCost()).toBe(90);
+    expect(hintAccessibilityLabel()).toBe('Hint, 90 coins');
+    expect(hintCorner()).toEqual({ kind: 'price', text: '90' });
   });
 
   it('says watch an ad when an ad pays for it', () => {
@@ -158,8 +136,8 @@ describe('hint price, label and corner', () => {
   });
 
   it.each<[number, 'unavailable' | 'loading' | 'ready', boolean]>([
-    [24, 'ready', true],
-    [25, 'ready', false],
+    [89, 'ready', true],
+    [90, 'ready', false],
     [0, 'loading', false],
     [0, 'unavailable', false],
   ])('with %i coins and the ad %s, via ad is %s', (coins, rewarded, expected) => {
@@ -168,7 +146,7 @@ describe('hint price, label and corner', () => {
 
   it('names Hint in the need-coins message', () => {
     expect(notEnoughCoinsMessage('hint', 10)).toBe(
-      'Hint costs 25 coins. You have 10. Reset is always free.',
+      'Hint costs 90 coins. You have 10. Reset is always free.',
     );
   });
 });

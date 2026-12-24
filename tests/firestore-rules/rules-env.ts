@@ -100,10 +100,10 @@ export function validRewards(overrides: PlayerDoc = {}): PlayerDoc {
   };
 }
 
-/** Table M's local document `L` (schema 3), plus a server timestamp: every rule passes. */
+/** Table M's local document `L` (schema 4), plus a server timestamp: every rule passes. */
 export function validDoc(overrides: PlayerDoc = {}): PlayerDoc {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     displayName: 'Local Name',
     coins: 100,
     currentLevel: 5,
@@ -115,6 +115,7 @@ export function validDoc(overrides: PlayerDoc = {}): PlayerDoc {
     piggyCoins: 10,
     prompts: validPrompts(),
     rewards: validRewards(),
+    freeUndosUsed: 1,
     createdAt: 1000,
     updatedAt: 5000,
     serverUpdatedAt: serverTimestamp(),

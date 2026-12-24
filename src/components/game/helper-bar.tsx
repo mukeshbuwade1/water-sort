@@ -5,13 +5,12 @@ import {
   Text,
   type Theme,
   useFeedback,
-  useTheme,
   useThemedStyles,
 } from '@mukeshbuwade1/game-ui';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
+import { AddBottleIcon } from '@/components/game/add-bottle-icon';
 import { type HelperCorner } from '@/game-ui/helper-bar-model';
 import { type HelperButtonModel } from '@/game-ui/use-game-helpers';
 import { useIsShortScreen } from '@/hooks/use-is-short-screen';
@@ -36,9 +35,6 @@ const CORNER_SIZE = 20;
 const CORNER_OFFSET = -6;
 const CORNER_ICON_SIZE = 12;
 const CORNER_COIN_SIZE = 12;
-/** Add bottle's icon in 24-point units: the tube's lip, its body, then the plus. */
-const ADD_BOTTLE_PATH =
-  'M4.25 2.5h5.5a1.25 1.25 0 0 1 0 2.5h-5.5a1.25 1.25 0 0 1 0-2.5z M4 5v13a3 3 0 0 0 6 0V5 M17.5 9.5v7 M14 13h7';
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
@@ -122,7 +118,7 @@ export function HelperBar({ onSettings, undo, hint, reset, addBottle }: HelperBa
       />
       <HelperButton
         height={size.height}
-        glyph={<AddBottleGlyph size={size.icon} />}
+        glyph={<AddBottleIcon size={size.icon} color="text" />}
         model={addBottle}
       />
     </View>
@@ -131,30 +127,6 @@ export function HelperBar({ onSettings, undo, hint, reset, addBottle }: HelperBa
 
 function IconGlyph({ name, size }: { name: IconName; size: number }) {
   return <Icon name={name} size={size} color="text" />;
-}
-
-/**
- * An empty tube with the board's ring lip, and a plus beside it: a 24-point line drawing in the
- * kit icons' style, so it sits evenly with Undo and Reset. Decorative, like the kit's `Icon`.
- */
-function AddBottleGlyph({ size }: { size: number }) {
-  const { colors } = useTheme();
-
-  return (
-    <View aria-hidden>
-      <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={colors.text}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round">
-        <Path d={ADD_BOTTLE_PATH} />
-      </Svg>
-    </View>
-  );
 }
 
 type HelperButtonProps = {

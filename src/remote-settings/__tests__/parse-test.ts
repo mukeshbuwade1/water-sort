@@ -18,9 +18,8 @@ describe('parseRemoteSettings (T9)', () => {
 describe('parseRemoteSettings: every key (T9)', () => {
   it('applies valid remote values', () => {
     const { settings, invalidKeys } = parseRemoteSettings({
-      free_undos_per_attempt: remote('0'),
+      free_undos_per_player: remote('0'),
       undo_cost_coins: remote('25'),
-      add_bottle_cost_coins: remote('250'),
       refill_lives_cost_coins: remote('10000'),
       level_reward_easy: remote('0'),
       level_reward_medium: remote('20'),
@@ -54,9 +53,8 @@ describe('parseRemoteSettings: every key (T9)', () => {
     });
     expect(invalidKeys).toEqual([]);
     expect(settings).toEqual({
-      freeUndosPerAttempt: 0,
+      freeUndosPerPlayer: 0,
       undoCostCoins: 25,
-      addBottleCostCoins: 250,
       refillLivesCostCoins: 10000,
       levelRewardCoins: { easy: 0, medium: 20, hard: 30, pro: 1000 },
       bonusLevelExtraCoins: 5,
@@ -101,10 +99,10 @@ describe('parseRemoteSettings: every key (T9)', () => {
     (value) => {
       const { settings, invalidKeys } = parseRemoteSettings({
         undo_cost_coins: remote(value),
-        add_bottle_cost_coins: remote('200'),
+        refill_lives_cost_coins: remote('200'),
       });
       expect(settings.undoCostCoins).toBe(DEFAULT_REMOTE_SETTINGS.undoCostCoins);
-      expect(settings.addBottleCostCoins).toBe(200);
+      expect(settings.refillLivesCostCoins).toBe(200);
       expect(invalidKeys).toEqual(['undo_cost_coins']);
     },
   );
@@ -115,13 +113,13 @@ describe('parseRemoteSettings: invalid values (T9)', () => {
     const { settings, invalidKeys } = parseRemoteSettings({
       undo_cost_coins: remote('0'),
       refill_lives_cost_coins: remote('10001'),
-      free_undos_per_attempt: remote('11'),
+      free_undos_per_player: remote('11'),
       level_reward_hard: remote('1001'),
       rewarded_coin_multiplier: remote('3'),
     });
     expect(settings).toEqual({ ...DEFAULT_REMOTE_SETTINGS, rewardedCoinMultiplier: 3 });
     expect(invalidKeys).toEqual([
-      'free_undos_per_attempt',
+      'free_undos_per_player',
       'undo_cost_coins',
       'refill_lives_cost_coins',
       'level_reward_hard',

@@ -1,6 +1,6 @@
 import {
-  ADD_BOTTLE_COST_COINS,
-  FREE_UNDOS_PER_ATTEMPT,
+  FREE_UNDOS_PER_PLAYER,
+  HINT_COST_COINS,
   MAX_ADDED_BOTTLES_PER_ATTEMPT,
   UNDO_COST_COINS,
 } from '@/constants/economy';
@@ -105,23 +105,23 @@ const F_START = [[0, 0, 1, 1], [1, 1], [], [0, 0], [2, 2, 2, 2]];
 
 describe('economy constants', () => {
   it('holds the helper prices and limits', () => {
-    expect(FREE_UNDOS_PER_ATTEMPT).toBe(3);
-    expect(UNDO_COST_COINS).toBe(10);
-    expect(ADD_BOTTLE_COST_COINS).toBe(100);
+    expect(FREE_UNDOS_PER_PLAYER).toBe(3);
+    expect(UNDO_COST_COINS).toBe(50);
+    expect(HINT_COST_COINS).toBe(90);
     expect(MAX_ADDED_BOTTLES_PER_ATTEMPT).toBe(1);
   });
 });
 
-describe('undo pricing (Table E)', () => {
+describe('undo pricing (Table E): free undos per player, across every level', () => {
   it.each<[number, number, number]>([
     [0, 3, 0],
     [1, 2, 0],
     [2, 1, 0],
     [3, 0, UNDO_COST_COINS],
     [7, 0, UNDO_COST_COINS],
-  ])('after %i undos: %i free left, next costs %i', (undosUsed, freeLeft, cost) => {
-    expect(getFreeUndosLeft(undosUsed)).toBe(freeLeft);
-    expect(getUndoCost(undosUsed)).toBe(cost);
+  ])('after %i free undos: %i free left, next costs %i', (freeUndosUsed, freeLeft, cost) => {
+    expect(getFreeUndosLeft(freeUndosUsed)).toBe(freeLeft);
+    expect(getUndoCost(freeUndosUsed)).toBe(cost);
   });
 });
 

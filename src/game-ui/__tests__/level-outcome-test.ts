@@ -65,9 +65,9 @@ type OptionRow = [
 ];
 
 describe('stuckUndoOption (Table N)', () => {
-  it.each<[{ canUndo: boolean; undosUsed: number; coins: number }, ...OptionRow]>([
+  it.each<[{ canUndo: boolean; freeUndosUsed: number; coins: number }, ...OptionRow]>([
     [
-      { canUndo: true, undosUsed: 0, coins: 0 },
+      { canUndo: true, freeUndosUsed: 0, coins: 0 },
       'free undo with no coins',
       {
         badge: { text: '3 free', isPrice: false },
@@ -77,27 +77,27 @@ describe('stuckUndoOption (Table N)', () => {
       },
     ],
     [
-      { canUndo: true, undosUsed: 3, coins: 10 },
+      { canUndo: true, freeUndosUsed: 3, coins: 50 },
       'paid undo, affordable',
       {
-        badge: { text: '10', isPrice: true },
-        accessibilityLabel: 'Undo, 10 coins',
+        badge: { text: '50', isPrice: true },
+        accessibilityLabel: 'Undo, 50 coins',
         disabled: false,
-        cost: 10,
+        cost: 50,
       },
     ],
     [
-      { canUndo: true, undosUsed: 3, coins: 9 },
+      { canUndo: true, freeUndosUsed: 3, coins: 49 },
       'paid undo, one coin short',
       {
-        badge: { text: '10', isPrice: true },
-        accessibilityLabel: 'Undo, 10 coins, not enough coins',
+        badge: { text: '50', isPrice: true },
+        accessibilityLabel: 'Undo, 50 coins, not enough coins',
         disabled: true,
-        cost: 10,
+        cost: 50,
       },
     ],
     [
-      { canUndo: false, undosUsed: 0, coins: 500 },
+      { canUndo: false, freeUndosUsed: 0, coins: 500 },
       'nothing to undo',
       {
         badge: { text: '3 free', isPrice: false },
@@ -111,36 +111,26 @@ describe('stuckUndoOption (Table N)', () => {
   });
 });
 
-describe('stuckAddBottleOption (Table N)', () => {
-  it.each<[{ canAddBottle: boolean; bottlesAdded: number; coins: number }, ...OptionRow]>([
+describe('stuckAddBottleOption (Table N): always an ad, never coins', () => {
+  it.each<[{ canAddBottle: boolean; bottlesAdded: number }, ...OptionRow]>([
     [
-      { canAddBottle: true, bottlesAdded: 0, coins: 100 },
-      'affordable',
+      { canAddBottle: true, bottlesAdded: 0 },
+      'not added yet',
       {
-        badge: { text: '100', isPrice: true },
-        accessibilityLabel: 'Add Bottle, 100 coins',
+        badge: { text: 'Watch ad', isPrice: false },
+        accessibilityLabel: 'Add Bottle, watch an ad',
         disabled: false,
-        cost: 100,
+        cost: 0,
       },
     ],
     [
-      { canAddBottle: true, bottlesAdded: 0, coins: 99 },
-      'one coin short',
-      {
-        badge: { text: '100', isPrice: true },
-        accessibilityLabel: 'Add Bottle, 100 coins, not enough coins',
-        disabled: true,
-        cost: 100,
-      },
-    ],
-    [
-      { canAddBottle: false, bottlesAdded: 1, coins: 500 },
+      { canAddBottle: false, bottlesAdded: 1 },
       'already used',
       {
         badge: { text: 'Used', isPrice: false },
         accessibilityLabel: 'Add Bottle, used',
         disabled: true,
-        cost: 100,
+        cost: 0,
       },
     ],
   ])('%o: %s', (input, _name, expected) => {
@@ -150,32 +140,12 @@ describe('stuckAddBottleOption (Table N)', () => {
 
 describe('stuckUndoOption paid by a rewarded ad', () => {
   it('is enabled when short of coins, and costs none', () => {
-    expect(stuckUndoOption({ canUndo: true, undosUsed: 3, coins: 0, viaAd: true })).toEqual({
+    expect(stuckUndoOption({ canUndo: true, freeUndosUsed: 3, coins: 0, viaAd: true })).toEqual({
       badge: { text: 'Watch ad', isPrice: false },
       accessibilityLabel: 'Undo, watch an ad',
       disabled: false,
       cost: 0,
     });
-  });
-});
-
-describe('stuckAddBottleOption paid by a rewarded ad', () => {
-  it('is enabled with no coins, and costs none', () => {
-    expect(
-      stuckAddBottleOption({ canAddBottle: true, bottlesAdded: 0, coins: 0, viaAd: true }),
-    ).toEqual({
-      badge: { text: 'Watch ad', isPrice: false },
-      accessibilityLabel: 'Add Bottle, watch an ad',
-      disabled: false,
-      cost: 0,
-    });
-  });
-
-  it('is disabled once the bottle has been added', () => {
-    expect(
-      stuckAddBottleOption({ canAddBottle: false, bottlesAdded: 1, coins: 500, viaAd: true })
-        .disabled,
-    ).toBe(true);
   });
 });
 

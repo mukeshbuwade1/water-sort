@@ -3,6 +3,7 @@ import { readCloudRewards } from '@/cloud-save/validate-rewards';
 import { MAX_COINS } from '@/player/coins';
 import { FIRST_LEVEL } from '@/player/defaults';
 import { normalizeDisplayName } from '@/player/display-name';
+import { MAX_FREE_UNDOS } from '@/player/free-undos';
 import { MAX_LIVES } from '@/player/lives';
 import { isNewerSchema, isPlainObject, readBestStars } from '@/player/migrate';
 import {
@@ -51,6 +52,7 @@ const ALL_FIELDS: readonly CloudPlayerField[] = [
   'piggyCoins',
   'prompts',
   'rewards',
+  'freeUndosUsed',
   'createdAt',
   'updatedAt',
 ];
@@ -187,6 +189,21 @@ function readCloudPrompts(
   return prompts;
 }
 
+/** The first schema whose documents carry `freeUndosUsed`. */
+const FREE_UNDOS_SCHEMA_VERSION = 4;
+
+/** The free undos used; an older copy (schema 3 or below) without one takes local's, unlisted. */
+function readCloudFreeUndosUsed(
+  raw: CloudFields,
+  local: number,
+  ignored: CloudPlayerField[],
+): number {
+  if (!isFieldExpected(raw, 'freeUndosUsed', FREE_UNDOS_SCHEMA_VERSION)) {
+    return local;
+  }
+  return pick('freeUndosUsed', readCount(raw.freeUndosUsed, 0, MAX_FREE_UNDOS), local, ignored);
+}
+
 function readFields(raw: CloudFields, local: PlayerData, now: number): CloudReadResult {
   const ignored: CloudPlayerField[] = [];
   // Read in canonical order, so `ignored` is in canonical order too.
@@ -223,6 +240,7 @@ function readFields(raw: CloudFields, local: PlayerData, now: number): CloudRead
   if (rewards.isIgnored) {
     ignored.push('rewards');
   }
+  const freeUndosUsed = readCloudFreeUndosUsed(raw, local.freeUndosUsed, ignored);
   const createdAt = pick('createdAt', readTime(raw.createdAt), local.createdAt, ignored);
   const updatedAt = pick('updatedAt', readTime(raw.updatedAt), local.updatedAt, ignored);
   const data: PlayerData = {
@@ -238,6 +256,7 @@ function readFields(raw: CloudFields, local: PlayerData, now: number): CloudRead
     piggyCoins,
     prompts,
     rewards: rewards.rewards,
+    freeUndosUsed,
     createdAt,
     updatedAt,
   };
@@ -259,6 +278,7 @@ function allFieldsFromLocal(local: PlayerData): CloudReadResult {
     piggyCoins: local.piggyCoins,
     prompts: local.prompts,
     rewards: local.rewards,
+    freeUndosUsed: local.freeUndosUsed,
     createdAt: local.createdAt,
     updatedAt: local.updatedAt,
   };

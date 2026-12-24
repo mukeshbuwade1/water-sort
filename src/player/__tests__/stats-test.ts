@@ -69,7 +69,7 @@ describe('getPlayerStats (Table T2)', () => {
 
   it('accepts a player document', () => {
     const data: PlayerData = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       displayName: 'Player 4821',
       coins: 320,
       currentLevel: 3,
@@ -81,6 +81,7 @@ describe('getPlayerStats (Table T2)', () => {
       piggyCoins: 0,
       prompts: { ...DEFAULT_PROMPTS },
       rewards: { ...DEFAULT_REWARDS },
+      freeUndosUsed: 0,
       createdAt: 0,
       updatedAt: 0,
     };

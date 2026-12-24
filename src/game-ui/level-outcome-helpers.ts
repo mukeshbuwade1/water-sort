@@ -69,8 +69,9 @@ export function isContentRevealed(
 }
 
 /**
- * The NO MOVES LEFT option handlers. Each re-checks its option against the latest balance before
- * asking the helper, so the NEED COINS panel can never open from the outcome layer.
+ * The NO MOVES LEFT option handlers. Each re-checks its option against the latest balance (and
+ * the player's free undos) before asking the helper, so the NEED COINS panel can never open from
+ * the outcome layer.
  */
 export function stuckOptionHandlers(
   session: GameSession,
@@ -78,10 +79,11 @@ export function stuckOptionHandlers(
 ): { stuckUndo: () => void; stuckAddBottle: () => void } {
   return {
     stuckUndo() {
+      const player = getPlayerSnapshot();
       const option = stuckUndoOption({
         canUndo: session.canUndo,
-        undosUsed: session.undosUsed,
-        coins: getPlayerSnapshot().coins,
+        freeUndosUsed: player.freeUndosUsed,
+        coins: player.coins,
         viaAd: helpers.isUndoViaAd,
       });
       if (!option.disabled) {
@@ -92,8 +94,6 @@ export function stuckOptionHandlers(
       const option = stuckAddBottleOption({
         canAddBottle: session.canAddBottle,
         bottlesAdded: session.bottlesAdded,
-        coins: getPlayerSnapshot().coins,
-        viaAd: helpers.isAddBottleViaAd,
       });
       if (!option.disabled) {
         helpers.requestAddBottle();

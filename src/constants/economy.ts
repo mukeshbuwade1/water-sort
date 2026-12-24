@@ -9,19 +9,19 @@
  */
 import type { Tier } from '@/game';
 
-/** Undos in each attempt that cost nothing. */
-export const FREE_UNDOS_PER_ATTEMPT = 3;
+/**
+ * Undos that cost nothing, per player: in total, across every level and attempt, not per level.
+ * After them every undo costs `UNDO_COST_COINS`, or a rewarded ad when the player is short.
+ */
+export const FREE_UNDOS_PER_PLAYER = 3;
 
-/** Price of each undo after the free ones. */
-export const UNDO_COST_COINS = 10;
+/** Price of each undo after the player's free ones. */
+export const UNDO_COST_COINS = 50;
 
 /** Price of one hint (the next move to make), when the player can pay it; else an ad pays. */
-export const HINT_COST_COINS = 25;
+export const HINT_COST_COINS = 90;
 
-/** Price of one extra empty bottle. */
-export const ADD_BOTTLE_COST_COINS = 100;
-
-/** Most bottles a player can add in one attempt. */
+/** Most bottles a player can add in one attempt. Each one costs a rewarded ad, never coins. */
 export const MAX_ADDED_BOTTLES_PER_ATTEMPT = 1;
 
 /** Coins paid for solving a level, by the tier its badge shows. */

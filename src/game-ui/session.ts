@@ -12,6 +12,7 @@ import {
   type Level,
   pour,
 } from '@/game';
+import { freeUndosLeft } from '@/player/free-undos';
 import { getRemoteSettings } from '@/remote-settings';
 
 export type SessionStatus = 'playing' | 'won' | 'stuck';
@@ -57,7 +58,10 @@ export type SessionState = {
   nextEventId: number;
   /** The level's starting layout (the same reference as `level.bottles`), restored by a reset. */
   startBottles: Bottles;
-  /** Undos in this attempt, free and paid. */
+  /**
+   * Undos in this attempt, free and paid, for the stars and the reset check. The free undos are
+   * counted per player instead, in the player document (`freeUndosUsed`).
+   */
   undosUsed: number;
   /** Bottles added in this attempt. */
   bottlesAdded: number;
@@ -96,14 +100,17 @@ export function createSessionState(level: Level): SessionState {
   };
 }
 
-/** Free undos left in this attempt, out of the session's free undos (remote settings). */
-export function getFreeUndosLeft(undosUsed: number): number {
-  return Math.max(0, getRemoteSettings().freeUndosPerAttempt - undosUsed);
+/**
+ * The player's free undos left, out of the free undos per player (remote settings). They are
+ * counted across every level and attempt: `freeUndosUsed` is the player document's count.
+ */
+export function getFreeUndosLeft(freeUndosUsed: number): number {
+  return freeUndosLeft(freeUndosUsed, getRemoteSettings().freeUndosPerPlayer);
 }
 
-/** Coins the next undo costs: nothing while free undos are left, then the session's undo price. */
-export function getUndoCost(undosUsed: number): number {
-  return getFreeUndosLeft(undosUsed) > 0 ? 0 : getRemoteSettings().undoCostCoins;
+/** Coins the next undo costs: nothing while the player has free undos left, then the undo price. */
+export function getUndoCost(freeUndosUsed: number): number {
+  return getFreeUndosLeft(freeUndosUsed) > 0 ? 0 : getRemoteSettings().undoCostCoins;
 }
 
 /** There is a pour to take back, the level is not won and no pour is animating. */

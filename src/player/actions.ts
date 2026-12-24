@@ -1,6 +1,7 @@
 import { updateIfAccepted, withLevelCompletion } from '@/player/action-helpers';
 import { addToBalance, spendFromBalance, transferPiggy } from '@/player/coins';
 import { normalizeDisplayName } from '@/player/display-name';
+import { freeUndosLeft } from '@/player/free-undos';
 import { getLivesStatus, giveLife, MAX_LIVES, takeLife } from '@/player/lives';
 import { getPlayerSnapshot, updatePlayer } from '@/player/store';
 import { type SettingKey } from '@/player/types';
@@ -26,6 +27,18 @@ export function spendCoins(amount: number): boolean {
     const coins = spendFromBalance(current.coins, amount);
     return coins === null ? current : { ...current, coins };
   });
+}
+
+/**
+ * Uses one of the player's free undos (the allowance comes from remote settings). False, changing
+ * nothing, when none are left, so the undo must then be paid for.
+ */
+export function spendFreeUndo(): boolean {
+  return updatePlayer((current) =>
+    freeUndosLeft(current.freeUndosUsed, getRemoteSettings().freeUndosPerPlayer) === 0
+      ? current
+      : { ...current, freeUndosUsed: current.freeUndosUsed + 1 },
+  );
 }
 
 /** Records an unlocked level's completion with 1 to 3 stars. False for a locked or invalid one. */

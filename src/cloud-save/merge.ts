@@ -4,7 +4,7 @@ import { type PlayerRewards } from '@/player/rewards';
 import { CURRENT_SCHEMA_VERSION, type PlayerData, type StarRating } from '@/player/types';
 
 /**
- * The one merge policy for the local and cloud copies of the player document, rules M0 to M11 (see
+ * The one merge policy for the local and cloud copies of the player document, rules M0 to M12 (see
  * `docs/firebase.md`, section 7). Pure: no Firebase, React or React Native, so it is unit-tested on
  * its own.
  */
@@ -115,8 +115,9 @@ function switchCoins(guest: PlayerData, account: PlayerData): number {
  * Merges the two copies into a new document in canonical key order, never mutating either:
  * progress (level, stars, no-ads) is the union, the balances, lives, settings and name come from
  * the newer copy (M0; the account's copy on an account switch, M11), except the coins on an
- * account switch (M9), the pop-up counters follow M8, the reward progress follows M10, `createdAt`
- * is the earlier and `updatedAt` the later of the two.
+ * account switch (M9), the pop-up counters follow M8, the reward progress follows M10, the free
+ * undos used are the larger of the two, so a restore never gives them back (M12), `createdAt` is
+ * the earlier and `updatedAt` the later of the two.
  */
 export function mergePlayerData(
   local: PlayerData,
@@ -137,6 +138,7 @@ export function mergePlayerData(
     piggyCoins: newer.piggyCoins,
     prompts: mergePrompts(local.prompts, cloud.prompts, newer.prompts),
     rewards: mergeRewards(local.rewards, cloud.rewards, newer.rewards),
+    freeUndosUsed: Math.max(local.freeUndosUsed, cloud.freeUndosUsed),
     createdAt: Math.min(local.createdAt, cloud.createdAt),
     updatedAt: Math.max(local.updatedAt, cloud.updatedAt),
   };

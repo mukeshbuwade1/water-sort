@@ -1,14 +1,13 @@
 /**
- * The 36 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
+ * The 32 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
  * sets, its in-code default (always the matching `@/constants/economy` constant) and the inclusive
  * range of whole numbers it accepts. The last 17, the reward settings, live in
  * `reward-definitions.ts`. Pure: constants and small builders only.
  */
 import {
-  ADD_BOTTLE_COST_COINS,
   BONUS_LEVEL_EXTRA_COINS,
   FIRST_INTERSTITIAL_LEVEL,
-  FREE_UNDOS_PER_ATTEMPT,
+  FREE_UNDOS_PER_PLAYER,
   INTERSTITIAL_EVERY_N_LEVELS,
   INTERSTITIAL_MIN_SECONDS,
   LEVEL_REWARD_COINS,
@@ -19,6 +18,7 @@ import {
   REWARDED_COIN_MULTIPLIER,
   UNDO_COST_COINS,
 } from '@/constants/economy';
+import { MAX_FREE_UNDOS } from '@/player/free-undos';
 import {
   freezeDailyRewardCoins,
   REWARD_SETTING_DEFINITIONS,
@@ -32,14 +32,14 @@ export type {
   RemoteSettings,
 } from '@/remote-settings/types';
 
-/** Table R, in order: the 19 game, ad and pop-up keys, then the 17 reward keys. */
+/** Table R, in order: the 15 game, ad and pop-up keys, then the 17 reward keys. */
 export const REMOTE_SETTING_DEFINITIONS = [
   {
-    key: 'free_undos_per_attempt',
-    field: 'freeUndosPerAttempt',
-    defaultValue: FREE_UNDOS_PER_ATTEMPT,
+    key: 'free_undos_per_player',
+    field: 'freeUndosPerPlayer',
+    defaultValue: FREE_UNDOS_PER_PLAYER,
     min: 0,
-    max: 10,
+    max: MAX_FREE_UNDOS,
   },
   {
     key: 'undo_cost_coins',
@@ -47,13 +47,6 @@ export const REMOTE_SETTING_DEFINITIONS = [
     defaultValue: UNDO_COST_COINS,
     min: 1,
     max: 1000,
-  },
-  {
-    key: 'add_bottle_cost_coins',
-    field: 'addBottleCostCoins',
-    defaultValue: ADD_BOTTLE_COST_COINS,
-    min: 1,
-    max: 10000,
   },
   {
     key: 'refill_lives_cost_coins',
@@ -180,9 +173,8 @@ export const REMOTE_SETTING_DEFAULTS: RemoteSettingValues = mapRemoteSettingDefi
 /** The settings for one value per key, deeply frozen. */
 export function toRemoteSettings(values: RemoteSettingValues): RemoteSettings {
   return Object.freeze({
-    freeUndosPerAttempt: values.free_undos_per_attempt,
+    freeUndosPerPlayer: values.free_undos_per_player,
     undoCostCoins: values.undo_cost_coins,
-    addBottleCostCoins: values.add_bottle_cost_coins,
     refillLivesCostCoins: values.refill_lives_cost_coins,
     levelRewardCoins: Object.freeze({
       easy: values.level_reward_easy,

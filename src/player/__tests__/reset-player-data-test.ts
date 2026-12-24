@@ -68,7 +68,7 @@ describe('resetPlayerData (AC-31)', () => {
     const data = store.getPlayerSnapshot();
     expect(data).not.toBe(before);
     expect(data).toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       coins: STARTING_COINS,
       currentLevel: 1,
       bestStars: {},
@@ -78,6 +78,7 @@ describe('resetPlayerData (AC-31)', () => {
       piggyCoins: 0,
       prompts: DEFAULT_PROMPTS,
       rewards: DEFAULT_REWARDS,
+      freeUndosUsed: 0,
       createdAt: 70_000,
       updatedAt: 70_000,
     });
@@ -101,7 +102,7 @@ describe('resetPlayerData (AC-31)', () => {
   });
 
   it('returns false and changes nothing when saving is off for the session', async () => {
-    const { storage, store } = setup(JSON.stringify({ schemaVersion: 4, coins: 5 }));
+    const { storage, store } = setup(JSON.stringify({ schemaVersion: 5, coins: 5 }));
     store.startPlayerHydration();
     await flush();
     expect(store.getCanSavePlayer()).toBe(false);

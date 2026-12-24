@@ -4,7 +4,7 @@ import {
   NO_AD_READY_MESSAGE,
   NO_HINT_MESSAGE,
   notEnoughCoinsMessage,
-  type PaidHelper,
+  type CoinHelper,
 } from '@/game-ui/helper-bar-model';
 import { useCoins } from '@/hooks/use-player';
 import { KitPopup } from '@/kit/kit-popup';
@@ -12,7 +12,7 @@ import { KitPopup } from '@/kit/kit-popup';
 type NotEnoughCoinsPanelProps = {
   visible: boolean;
   /** The helper the player could not afford; kept while the panel fades out. */
-  helper: PaidHelper;
+  helper: CoinHelper;
   onClose: () => void;
 };
 

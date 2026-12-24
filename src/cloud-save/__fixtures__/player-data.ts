@@ -5,7 +5,7 @@ import { CURRENT_SCHEMA_VERSION, type PlayerData } from '@/player/types';
 
 /** The local copy: changed at 5000, after the cloud copy. */
 export const L: PlayerData = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   displayName: 'Local Name',
   coins: 100,
   currentLevel: 5,
@@ -30,13 +30,14 @@ export const L: PlayerData = {
     bestWinStreak: 6,
     chestLevel: 0,
   },
+  freeUndosUsed: 1,
   createdAt: 1000,
   updatedAt: 5000,
 };
 
 /** The cloud copy: changed at 4000. */
 export const C: PlayerData = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   displayName: 'Cloud Name',
   coins: 900,
   currentLevel: 8,
@@ -61,6 +62,7 @@ export const C: PlayerData = {
     bestWinStreak: 9,
     chestLevel: 0,
   },
+  freeUndosUsed: 3,
   createdAt: 500,
   updatedAt: 4000,
 };

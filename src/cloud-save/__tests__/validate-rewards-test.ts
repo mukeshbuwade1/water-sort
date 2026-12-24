@@ -200,7 +200,7 @@ describe('readCloudPlayerData: missing or non-object rewards', () => {
     (schemaVersion) => {
       const result = readOk(withRewards(undefined, schemaVersion));
       expect(result.data.rewards).toBe(L.rewards);
-      expect(result.data.schemaVersion).toBe(3);
+      expect(result.data.schemaVersion).toBe(4);
       expect(result.ignoredFields).toEqual([]);
     },
   );

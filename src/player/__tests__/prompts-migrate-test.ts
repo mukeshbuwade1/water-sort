@@ -32,8 +32,8 @@ function current(prompts: unknown): Record<string, unknown> {
 }
 
 describe('schema 2 defaults (AC-26)', () => {
-  it('is schema 3, with prompts after piggyCoins and before rewards', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(3);
+  it('is schema 4, with prompts after piggyCoins and before rewards', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(4);
     const data = createDefaultPlayerData(NOW, random);
     expect(data.prompts).toEqual({
       wins: 0,
@@ -57,18 +57,19 @@ describe('schema 2 defaults (AC-26)', () => {
 });
 
 describe('local migration of prompts (AC-27)', () => {
-  it('repairs a schema 1 document into schema 3, keeping every other field', () => {
+  it('repairs a schema 1 document into schema 4, keeping every other field', () => {
     const { data, status } = parse(SCHEMA_1);
     expect(status).toBe('repaired');
     expect(data).toEqual({
       ...SCHEMA_1,
-      schemaVersion: 3,
+      schemaVersion: 4,
       prompts: DEFAULT_PROMPTS,
       rewards: DEFAULT_REWARDS,
+      freeUndosUsed: 0,
     });
   });
 
-  it('reads a clean schema 3 document as current', () => {
+  it('reads a clean schema 4 document as current', () => {
     const stored: PlayerData = { ...createDefaultPlayerData(NOW, random), coins: 77 };
     const json = JSON.stringify(stored);
     expect(parseStoredPlayerData(json, NOW, random)).toEqual({ data: stored, status: 'current' });
@@ -114,6 +115,6 @@ describe('local migration of prompts (AC-27)', () => {
   });
 
   it('still reads a document from a newer schema as newer', () => {
-    expect(parse({ ...SCHEMA_1, schemaVersion: 4 }).status).toBe('newer');
+    expect(parse({ ...SCHEMA_1, schemaVersion: 5 }).status).toBe('newer');
   });
 });

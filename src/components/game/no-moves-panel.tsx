@@ -1,17 +1,18 @@
-import { Button, type IconName, Text } from '@mukeshbuwade1/game-ui';
+import { Button, type ButtonProps, Text } from '@mukeshbuwade1/game-ui';
 
 import { useRewardedStatus } from '@/ads';
-import { isAddBottleViaAd, isUndoViaAd } from '@/game-ui/helper-bar-model';
+import { AddBottleIcon } from '@/components/game/add-bottle-icon';
+import { isUndoViaAd } from '@/game-ui/helper-bar-model';
 import { stuckAddBottleOption, type StuckOption, stuckUndoOption } from '@/game-ui/level-outcome';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { useActOnce } from '@/hooks/use-act-once';
-import { useCoins } from '@/hooks/use-player';
+import { useCoins, useFreeUndosUsed } from '@/hooks/use-player';
 import { KitPanel } from '@/kit/kit-popup';
 import { groupThousands } from '@/utils/format';
 
 type NoMovesPanelProps = {
   /** The helper counts the two options are worked out from. */
-  session: Pick<GameSession, 'canUndo' | 'undosUsed' | 'canAddBottle' | 'bottlesAdded'>;
+  session: Pick<GameSession, 'canUndo' | 'canAddBottle' | 'bottlesAdded'>;
   onUndo: () => void;
   onAddBottle: () => void;
   /** Fails the level, which costs 1 heart. */
@@ -20,14 +21,17 @@ type NoMovesPanelProps = {
   onClose: () => void;
 };
 
+/** The kit Button's icon size, so the drawn Add bottle icon matches Undo's. */
+const OPTION_ICON_SIZE = 20;
+
 const MESSAGE =
   'No more pours are possible. Undo a pour or add a bottle to keep going. Giving up costs 1 heart.';
 
 /**
- * No moves left, in the kit's popup card: Undo and Add bottle, each saying what it costs against
- * the live balance (each says Watch ad while a rewarded ad pays for it; disabled, and saying
- * why to screen readers, when unaffordable or used), the
- * balance, and Give up. It is the outcome layer's content, so it never opens a second popup.
+ * No moves left, in the kit's popup card: Undo and Add bottle, each saying what it costs (Undo
+ * against the live balance and the player's free undos, Add bottle always an ad; each says Watch
+ * ad while a rewarded ad pays for it; disabled, and saying why to screen readers, when
+ * unaffordable or used), the balance, and Give up. It is the outcome layer's content, so it never opens a second popup.
  */
 export function NoMovesPanel({
   session,
@@ -37,26 +41,30 @@ export function NoMovesPanel({
   onClose,
 }: NoMovesPanelProps) {
   const coins = useCoins();
+  const freeUndosUsed = useFreeUndosUsed();
   const rewarded = useRewardedStatus();
   const actOnce = useActOnce();
   const undo = stuckUndoOption({
     canUndo: session.canUndo,
-    undosUsed: session.undosUsed,
+    freeUndosUsed,
     coins,
-    viaAd: isUndoViaAd({ undosUsed: session.undosUsed, coins, rewarded }),
+    viaAd: isUndoViaAd({ freeUndosUsed, coins, rewarded }),
   });
   const addBottle = stuckAddBottleOption({
     canAddBottle: session.canAddBottle,
     bottlesAdded: session.bottlesAdded,
-    coins,
-    viaAd: isAddBottleViaAd(rewarded),
   });
 
   return (
     <KitPanel title="No moves left" onClose={onClose}>
       <Text align="center">{MESSAGE}</Text>
       <OptionButton icon="undo" name="Undo" option={undo} onPress={onUndo} />
-      <OptionButton icon="plus" name="Add bottle" option={addBottle} onPress={onAddBottle} />
+      <OptionButton
+        leading={<AddBottleIcon size={OPTION_ICON_SIZE} />}
+        name="Add bottle"
+        option={addBottle}
+        onPress={onAddBottle}
+      />
       <Text variant="label" tone="muted" align="center">
         {`You have ${groupThousands(coins)} coins.`}
       </Text>
@@ -71,8 +79,8 @@ export function NoMovesPanel({
   );
 }
 
-type OptionButtonProps = {
-  icon: IconName;
+/** A kit icon by name, or a drawn one in its place, as the kit's Button takes them. */
+type OptionButtonProps = Pick<ButtonProps, 'icon' | 'leading'> & {
   name: string;
   option: StuckOption;
   onPress: () => void;
@@ -84,11 +92,12 @@ function optionLabel(name: string, option: StuckOption): string {
   return `${name} · ${isPrice ? `${text} coins` : text.toLowerCase()}`;
 }
 
-function OptionButton({ icon, name, option, onPress }: OptionButtonProps) {
+function OptionButton({ icon, leading, name, option, onPress }: OptionButtonProps) {
   return (
     <Button
       variant="secondary"
       icon={icon}
+      leading={leading}
       label={optionLabel(name, option)}
       accessibilityHint={option.accessibilityLabel}
       disabled={option.disabled}

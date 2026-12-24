@@ -1,6 +1,7 @@
 import { MAX_COINS, STARTING_COINS } from '@/player/coins';
 import { createDefaultPlayerData, DEFAULT_SETTINGS, FIRST_LEVEL } from '@/player/defaults';
 import { generateDisplayName, normalizeDisplayName } from '@/player/display-name';
+import { MAX_FREE_UNDOS } from '@/player/free-undos';
 import { MAX_LIVES } from '@/player/lives';
 import { isStarRating } from '@/player/progress';
 import {
@@ -155,6 +156,7 @@ function applyFieldRules(source: PlainObject, now: number, random: () => number)
     piggyCoins: readCount(source.piggyCoins, 0, MAX_COINS, 0),
     prompts: readPrompts(source.prompts),
     rewards: readRewards(source.rewards),
+    freeUndosUsed: readCount(source.freeUndosUsed, 0, MAX_FREE_UNDOS, 0),
     createdAt: readTimestamp(source.createdAt, now),
     updatedAt: readTimestamp(source.updatedAt, now),
   };

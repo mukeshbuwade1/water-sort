@@ -7,9 +7,9 @@ import type { Tier } from '@/game';
 
 /** The game, ad, pop-up and reward values the Firebase console can tune. Fixed for an app session. */
 export type RemoteSettings = Readonly<{
-  freeUndosPerAttempt: number;
+  /** Free undos per player, in total across every level (not per level or attempt). */
+  freeUndosPerPlayer: number;
   undoCostCoins: number;
-  addBottleCostCoins: number;
   refillLivesCostCoins: number;
   levelRewardCoins: Readonly<Record<Tier, number>>;
   bonusLevelExtraCoins: number;

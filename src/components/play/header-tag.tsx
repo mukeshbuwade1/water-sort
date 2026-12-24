@@ -2,7 +2,7 @@ import { Text, type Theme, useThemedStyles } from '@mukeshbuwade1/game-ui';
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-/** Header tags are this tall, so they sit under the level's name without growing the top bar. */
+/** Header tags are this tall, so they sit beside the level's name without growing the top bar. */
 export const HEADER_TAG_HEIGHT = 22;
 
 const makeStyles = (t: Theme) =>
@@ -23,7 +23,7 @@ type HeaderTagProps = {
   leading?: ReactNode;
 };
 
-/** A small label under the level's name, such as the difficulty or the win streak. */
+/** A small label in a header, such as the level's difficulty or Home's win streak. */
 export function HeaderTag({ label, leading }: HeaderTagProps) {
   const styles = useThemedStyles(makeStyles);
 

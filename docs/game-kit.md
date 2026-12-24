@@ -88,15 +88,17 @@ upgrade. Read the kit's changelog first.
   price (Best value on the tinted card), No Ads, and Restore purchases as a ghost button. Its result
   notices use `KitPopup`. The kit's Button reads its label as its name, so a price button's "Buy
   500 coins for ₹99" is read as its hint until the kit's Button takes an accessibility label.
-- **Game screen**: the top bar is Home, the level's name with its tags under it (difficulty,
-  countdown, win streak; `header-tag.tsx`) and the coins. Under the board, the helper bar
+- **Game screen**: the top bar is Home, the level's name with its tags beside it, left-aligned
+  (difficulty, and the countdown on timed levels; `header-tag.tsx`), and the coins. The win streak
+  shows on Home only. Under the board, the helper bar
   (`helper-bar.tsx`) is icon-only: Settings, Reset, Undo, Hint and Add bottle, each paid helper with a
   corner badge (free undos left, a coin price, a play mark for an ad, or a tick once used). Below
   700 points of window height the bar and level 1's hint card shrink (`use-is-short-screen.ts`).
-  Undo is free for the first few, then costs coins; a player short of coins watches a rewarded ad
-  instead. Add bottle is paid by a rewarded ad whenever ads can show (No ad yet if none is loaded),
-  and costs coins only when ads can never show. Hint (25 coins, or an ad when short of coins) outlines the next pour of a solution in
-  gold, numbered 1 and 2, until the board changes; with no winning move it says so and charges nothing.
+  Each player gets 3 free undos in total, across every level (a reset or a new level never gives
+  them back); after them an undo costs 50 coins, and a player short of coins watches a rewarded ad
+  instead. Add bottle is always paid by a rewarded ad, every time (No ad yet if none is loaded).
+  Hint (90 coins, or an ad when short of coins) outlines the next pour of a solution in gold,
+  numbered 1 and 2, until the board changes; with no winning move it says so and charges nothing.
 - **Game screen popups**: Reset level, Need coins and No ad yet use `KitPopup`, and No moves left
   uses `KitPanel` in the outcome layer. Settings on the game screen is a short `KitPopup` with
   only the Sound, Music and Vibration switches from the Settings screen (the countdown holds while
@@ -106,8 +108,8 @@ upgrade. Read the kit's changelog first.
   Home beside Try again. The between-level **Rate Water Sort** prompt
   uses `KitPopup` too.
 - **Game screen bars**: the top bar (`src/components/play/level-header.tsx`) and the helper bar
-  (`src/components/game/helper-bar.tsx`) use the kit on the board's violet. The top bar has Home, the level's name, the coin pill and
-  Settings, then chips for the difficulty, the countdown (`timer-chip.tsx`) and the win streak. The
+  (`src/components/game/helper-bar.tsx`) use the kit on the board's violet. The top bar has Home, the level's name followed by
+  chips for the difficulty and the countdown (`timer-chip.tsx`), and the coin pill. The
   helper bar's buttons show their icon, their name and what they cost now.
 - **Teaching a new player**: until level 1 is won, level 1 shows a coach hint above the board (`first-level-hint.tsx`) that follows the player's taps, and the daily
   reward popup doesn't open by itself (its Home card still opens it). The rules are in

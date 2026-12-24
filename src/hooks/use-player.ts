@@ -46,6 +46,10 @@ function selectWinStreak(data: PlayerData): number {
   return data.rewards.winStreak;
 }
 
+function selectFreeUndosUsed(data: PlayerData): number {
+  return data.freeUndosUsed;
+}
+
 export function useCoins(): number {
   return usePlayer(selectCoins);
 }
@@ -78,6 +82,11 @@ export function useRewards(): Readonly<PlayerRewards> {
 /** The current win streak: first-time level wins in a row, 0 when there is none. */
 export function useWinStreak(): number {
   return usePlayer(selectWinStreak);
+}
+
+/** Free undos this player has used, across every level; see `@/player/free-undos`. */
+export function useFreeUndosUsed(): number {
+  return usePlayer(selectFreeUndosUsed);
 }
 
 /** The stored settings object; it is replaced only when a setting changes. */
