@@ -333,4 +333,7 @@ export const Motion = {
   coinPulseScale: 1.1,
   coinPulseUpMs: 120,
   coinPulseDownMs: 180,
+  /** The banner slot opening once an ad has loaded, and closing when the banner goes. */
+  bannerExpandMs: 300,
+  bannerCollapseMs: 220,
 } as const;

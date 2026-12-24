@@ -1,5 +1,5 @@
 import { CoinPill, IconButton } from '@mukeshbuwade1/game-ui';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { type Dispatch, type SetStateAction, useCallback, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -86,15 +86,19 @@ function useDailyRewardLanding() {
 
 /**
  * Home, laid out like the kit's Home: Settings with the daily reward under it, hearts and coins
- * (whose + opens the Shop) on top, the game's name, the level with the next chest, and Play at the
- * bottom. Me and Remove ads are in Settings. Out of hearts and the daily reward open over it; the
- * daily reward opens by itself on the first launch of each day and closes into its button.
+ * (whose + opens the Shop) on top, the game's name, the level with the next chest, and Play pinned
+ * at the bottom, outside the scroll, so it shows above the banner even on a short phone. Me and
+ * Remove ads are in Settings. Out of hearts and the daily reward open over it; the daily reward
+ * opens by itself on the first launch of each day and closes into its button.
  */
 export default function HomeScreen() {
   const router = useRouter();
   const currentLevel = useCurrentLevel();
   const coins = useCoins();
   const [panel, setPanel] = useState<HomePanel>(null);
+  // Home stays mounted under the game, and its popups are native modals that would draw over it, so
+  // they show only while Home is on screen. One chosen while Home was covered waits for its return.
+  const isFocused = useIsFocused();
   useScreenView('home');
   const isOutOfHeartsPending = useOutOfHeartsRequest(setPanel);
 
@@ -140,9 +144,14 @@ export default function HomeScreen() {
     openLevel();
   }
 
+  const isDailyVisible = isFocused ? panel === 'daily' : false;
+  const isOutOfHeartsVisible = isFocused ? panel === 'outOfHearts' : false;
+
   return (
     <>
-      <VioletScreen scroll>
+      <VioletScreen
+        scroll
+        footer={<PlayButton accessibilityHint={`Starts level ${currentLevel}`} onPress={play} />}>
         <View style={styles.bar}>
           <View style={styles.side}>
             <IconButton
@@ -166,14 +175,11 @@ export default function HomeScreen() {
 
         <HomeHero />
         <LevelCard />
-
-        <View style={styles.spacer} />
-        <PlayButton accessibilityHint={`Starts level ${currentLevel}`} onPress={play} />
       </VioletScreen>
 
-      <DailyRewardPanel visible={panel === 'daily'} onClose={closeDaily} />
+      <DailyRewardPanel visible={isDailyVisible} onClose={closeDaily} />
       <HeartsPanel
-        visible={panel === 'outOfHearts'}
+        visible={isOutOfHeartsVisible}
         onClose={closePanel}
         onContinue={playAfterHearts}
       />
@@ -186,5 +192,4 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
   side: { gap: 12 },
   counters: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  spacer: { flexGrow: 1 },
 });
