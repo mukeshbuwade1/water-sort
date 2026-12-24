@@ -223,8 +223,8 @@ Static review of every timer, listener, store subscription, controller, audio pl
 - [ ] **App access:** everything works without signing in.
 - [ ] **In-app products:** create and activate only `coins_500`, `coins_1200`, `coins_2500`, `coins_6500`. **Do not create or activate `no_ads`.**
 - [ ] **License testing:** testers' Google accounts added.
-- [ ] **Main store listing:** name, short and full description (the no-ads text from section 2), icon `store/play/app-icon-512.png`, feature graphic `store/play/feature-graphic-1024x500.png`, screenshots in `store/play/screenshots/`. Check no screenshot shows an ad or a No Ads offer.
-- [ ] **Store settings:** category Game, Puzzle; website `https://water-sort-517af.web.app`; contact email.
+- [x] **Main store listing:** name, short and full description, icon `store/play/app-icon-512.png`, feature graphic `store/play/feature-graphic-1024x500.png`, screenshots in `store/play/screenshots/`. Saved on 2026-12-24 (texts in [play-store-release.md](play-store-release.md)); no screenshot shows an ad or a No Ads offer. The description no longer says "with no ads", since ads are being built for a later release. AI asset declaration: all nine assets are labelled as created or edited with AI (the icon, feature graphic and screenshot frames are drawn by code Claude wrote).
+- [x] **Store settings:** category Game › Puzzle; website `https://water-sort-517af.web.app`; contact email (saved 2026-12-24).
 - [ ] **Countries and pricing:** free; countries chosen.
 - [ ] **Owner: closed test, if the developer account is personal and was created after 13 November 2023:** at least 12 testers opted in for 14 days in a row, then "Apply for production" (review up to 7 days). See [play-store-release.md, Phase 8](play-store-release.md).
 

@@ -12,8 +12,8 @@ Status checked on 2026-12-05 (repo, website, EAS and Firebase CLI). Steps in you
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Game, sign-in, shop, ads code                                                   | Done and merged; package `com.water.sort.game.puzzle`, version 1.0.0, targets API 36                                                                                                                  |
 | Launch fixes (website links, Leaderboard hidden, EAS config, release crash fix) | Done, committed and pushed (`e4150ef`); release build smoke-tested on Android 17                                                                                                                      |
-| Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`, copies in `~/Downloads/Water Sort Play Store/`)                                                                                                                                  |
-| Store screenshots                                                               | Done: six phone screenshots in `store/play/screenshots/` (1080 x 2337), copies in Downloads                                                                                                           |
+| Logo, app icon, splash, Play icon, feature graphic                              | Done (`store/play/`); feature graphic redrawn in the Rubik house style on 2026-12-24                                                                                                                  |
+| Store screenshots                                                               | Done: seven captioned 1080 x 1920 (9:16) phone screenshots in `store/play/screenshots/` (2026-12-24)                                                                                                  |
 | Firebase project, Android app, Web app, sign-in providers, Firestore            | Done (`google-services.json` and `.env.local` are local and gitignored)                                                                                                                               |
 | Google sign-in consent screen                                                   | Done (you, 2026-12-04): published, so any Google account can sign in                                                                                                                                  |
 | Firebase CLI login                                                              | Logged in on your other Mac (you, 2026-12-05); deploy website changes from there                                                                                                                      |
@@ -57,7 +57,7 @@ Do 1 to 4 next. The consent screen, the first build and its internal testing upl
 - [x] Full checks passed (typecheck, lint and 1,454 tests; one timing test only passed on a re-run, because the machine was busy). The launch fixes are committed and pushed (`e4150ef`).
 - [x] No "nearby devices" prompt in the release build on Android 17: `ACCESS_LOCAL_NETWORK` is granted automatically because the app targets API 36. Check again when the app moves to API 37.
 - [x] Release-build smoke test on the emulator: no crash; Home has only Shop and Home tabs; levels 1 to 10 play; SAVE YOUR PROGRESS after level 5 and RATE WATER SORT after level 8; Settings and Profile links open the website in an in-app tab with the right details; the Shop waits for Play prices (expected until the products exist).
-- [x] Six phone screenshots in `store/play/screenshots/` (level 10 board, level in progress, level complete, Home, Profile, Settings), 1080 x 2337 with the status bar cropped. Copies are in `~/Downloads/Water Sort Play Store/screenshots/`.
+- [x] Seven phone screenshots in `store/play/screenshots/`, redone on 2026-12-24 for the game kit look: board, pour, level complete, timed level, Home, daily reward and Me. Play now wants 9:16, so each is a 1080 x 1920 capture framed under a caption. The raw captures are in `store/play/raw/` (dev build with ads off, emulator at `wm size 1080x1920` and `wm density 480`, status bar in demo mode); `node scripts/render-store-screenshots.mjs` re-frames them, and `assets/brand/store-screenshots.mjs` holds the captions.
 - [x] Website links in Settings and Profile (Feedback, Report a bug, Privacy policy, Terms; Delete my data for guests).
 - [x] Leaderboard tab hidden; the screen is kept for later.
 - [ ] EAS project, `eas.json` profiles (`development`, `preview` APK, `production` App Bundle) and the Firebase variables in EAS (needs Firebase variables re-added on `@mukeshbuwade2017s-team/water-sort`).
@@ -206,35 +206,36 @@ Crashlytics already reports crashes and uncaught errors. Sentry adds the screens
 - **Updates and source maps.** A release build uploads its source maps itself. After `eas update`, upload the update's maps too: `npx eas-cli@latest env:exec production 'npx sentry-expo-upload-sourcemaps dist'` after `npx expo export`. Check the command name against the Sentry docs when you first do it (they list both `sentry-expo-upload-sourcemaps` and `@sentry/expo-upload-sourcemaps`).
 - **Privacy.** Sentry is a second processor of crash data: add it to the privacy policy and answer the Play Data safety form's "crash logs" and "diagnostics" rows accordingly (collected, not linked to identity, for app functionality and analytics).
 
-## Store listing text (drafts to review)
+## Store listing text (entered in Play Console on 2026-12-24)
 
 **App name** (24 of 30 characters): Water Sort: Liquid Color
 
 **Short description** (70 of 80): Pour colored water between bottles until every bottle holds one color.
 
-**Full description** (about 1,100 of 4,000):
+**Full description** (1,074 of 4,000):
 
 ```text
 Water Sort: Liquid Color is a calm, colorful puzzle. Tap a bottle, tap another, and pour. Keep going until every bottle holds a single color.
 
 HOW TO PLAY
 • Tap a bottle to pick it up, then tap another bottle to pour into it.
-• You can pour only onto the same color, and only while there is room.
+• You can pour into an empty bottle, or onto the same color while there is room.
 • Fill every bottle with one color to clear the level.
 
 WHAT'S INSIDE
-• Thousands of levels that grow from Easy to Medium, Hard and Pro.
+• Thousands of levels that grow from Easy to Medium, Hard and Pro, with up to 12 colors.
 • A bonus level every ten levels, with an extra color.
-• Timed levels for an added challenge as you progress.
-• Helpers when you are stuck: Undo, Reset and an extra bottle.
-• Earn coins as you clear levels and collect stars for clean solves.
+• Hard and Pro levels are timed for an added challenge.
+• Helpers when you are stuck: Undo, Reset, Hint and an extra bottle.
+• Earn coins for every level you clear, and up to three stars for a clean solve.
+• Daily rewards, win streaks and level chests.
 • Bright, easy-to-tell colors, with screen reader labels for every bottle.
 • Sound, music and vibration you can switch on or off.
 
 PLAY RIGHT AWAY
 No sign-up and no account. Just open the game and play.
 
-Water Sort: Liquid Color is free to play, with no ads. Optional coin packs are available as in-app purchases.
+Water Sort: Liquid Color is free to play. Optional coin packs are available as in-app purchases.
 ```
 
 ## Sources
