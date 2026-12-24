@@ -1,7 +1,10 @@
 import { isRunningInExpoGo } from 'expo';
-import { type ComponentType, createElement } from 'react';
+import { type ComponentType, createElement, useCallback, useEffect, useMemo, useRef } from 'react';
 import type * as GoogleMobileAds from 'react-native-google-mobile-ads';
+import type * as LevelPlay from 'unity-levelplay-mediation';
 
+import { resolveAppKey } from '@/ads/ad-units';
+import { type AdsEnv } from '@/ads/env';
 import {
   type FullScreenAdEvent,
   type MobileAdsLoad,
@@ -11,171 +14,201 @@ import {
   type NativeMobileAds,
 } from '@/ads/types';
 
-type Lib = typeof GoogleMobileAds;
+type Consent = typeof GoogleMobileAds;
+type Lib = typeof LevelPlay;
 
-/** An event as the package reports it: an ERROR may lack a phase. */
-type RawAdEvent =
-  | Exclude<FullScreenAdEvent, { type: 'error' }>
-  | { type: 'error'; phase: 'load' | 'show' | null; reason: string | undefined };
+/** LevelPlay's (ironSource's) error codes the analytics layer tells apart. */
+const ERROR_CODE_NO_ADS_TO_SHOW = 509;
+const ERROR_CODE_NO_INTERNET = 520;
 
-type Emit = (event: RawAdEvent) => void;
-
-/** The `reason` of an ad error payload, when it has a string one. */
-function reasonOf(error: unknown): string | undefined {
-  if (typeof error === 'object' && error !== null && 'reason' in error) {
-    const { reason } = error;
-    return typeof reason === 'string' ? reason : undefined;
+/** `reason` strings the analytics layer understands (`adFailReasonParam`); else the code. */
+function reasonOf(error: { errorCode?: number; errorMessage?: string } | null | undefined) {
+  if (error?.errorCode === undefined) {
+    return undefined;
   }
-  return undefined;
-}
-
-/** The `phase` of an ad error payload, when it has a valid one. */
-function phaseOf(error: unknown): 'load' | 'show' | null {
-  if (typeof error === 'object' && error !== null && 'phase' in error) {
-    const { phase } = error;
-    return phase === 'load' || phase === 'show' ? phase : null;
+  if (error.errorCode === ERROR_CODE_NO_ADS_TO_SHOW) {
+    return 'no-fill';
   }
-  return null;
+  if (error.errorCode === ERROR_CODE_NO_INTERNET) {
+    return 'network-error';
+  }
+  if (/timed?[ _-]?out/i.test(error.errorMessage ?? '')) {
+    return 'timeout';
+  }
+  return String(error.errorCode);
 }
 
-function errorEvent(error: unknown): RawAdEvent {
-  return { type: 'error', phase: phaseOf(error), reason: reasonOf(error) };
-}
-
-function toConsentInfo(lib: Lib, info: GoogleMobileAds.AdsConsentInfo): NativeConsentInfo {
+function toConsentInfo(consent: Consent, info: GoogleMobileAds.AdsConsentInfo): NativeConsentInfo {
   return {
     canRequestAds: info.canRequestAds === true,
     privacyOptionsRequired:
       info.privacyOptionsRequirementStatus ===
-      lib.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
+      consent.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
   };
 }
 
+type FullScreenListener = {
+  onAdLoaded: () => void;
+  onAdLoadFailed: (error: LevelPlay.LevelPlayAdError) => void;
+  onAdDisplayed: () => void;
+  onAdDisplayFailed: (error: LevelPlay.LevelPlayAdError) => void;
+  onAdClosed: () => void;
+  onAdRewarded?: () => void;
+};
+
 /**
- * Wraps an interstitial or rewarded ad, whose `subscribe` adds its format's listeners. An ERROR
- * without a phase counts as a show failure while a show is pending, else as a load failure.
+ * Wraps a LevelPlay interstitial or rewarded ad, which holds one listener: this fans its events out
+ * to the game's listeners, and reports a show that is not ready as a rejection.
  */
 function wrapFullScreenAd(
-  ad: { load(): void; show(): Promise<void> },
-  subscribe: (emit: Emit) => (() => void)[],
+  ad: {
+    setListener(listener: never): void;
+    loadAd(): Promise<void>;
+    showAd(placement?: string | null): Promise<void>;
+    isAdReady(): Promise<boolean>;
+  },
+  rewarded: boolean,
 ): NativeFullScreenAd {
-  let isShowPending = false;
+  const listeners = new Set<(event: FullScreenAdEvent) => void>();
+  const emit = (event: FullScreenAdEvent) => {
+    for (const listener of [...listeners]) {
+      listener(event);
+    }
+  };
+  const handlers: FullScreenListener = {
+    onAdLoaded: () => emit({ type: 'loaded' }),
+    onAdLoadFailed: (error) => emit({ type: 'error', phase: 'load', reason: reasonOf(error) }),
+    onAdDisplayed: () => emit({ type: 'opened' }),
+    onAdDisplayFailed: (error) => emit({ type: 'error', phase: 'show', reason: reasonOf(error) }),
+    onAdClosed: () => emit({ type: 'closed' }),
+    ...(rewarded ? { onAdRewarded: () => emit({ type: 'earnedReward' }) } : {}),
+  };
+  ad.setListener(handlers as never);
 
   return {
-    load: () => ad.load(),
+    load: () => {
+      ad.loadAd().catch((error: unknown) => {
+        emit({ type: 'error', phase: 'load', reason: reasonOf(error as { errorCode?: number }) });
+      });
+    },
     async show() {
-      isShowPending = true;
-      try {
-        await ad.show();
-      } catch (error: unknown) {
-        isShowPending = false;
-        throw error;
+      if (!(await ad.isAdReady())) {
+        throw Object.assign(new Error('The ad is not ready'), { reason: 'not-ready' });
       }
+      await ad.showAd(null);
     },
     addListener(listener) {
-      const unsubscribers = subscribe((event) => {
-        if (event.type === 'error') {
-          const phase = event.phase ?? (isShowPending ? 'show' : 'load');
-          isShowPending = false;
-          listener({ type: 'error', phase, reason: event.reason });
-          return;
-        }
-        if (event.type === 'closed') {
-          isShowPending = false;
-        }
-        listener(event);
-      });
+      listeners.add(listener);
       return () => {
-        for (const unsubscribe of unsubscribers) {
-          unsubscribe();
-        }
+        listeners.delete(listener);
       };
     },
   };
 }
 
-function createInterstitial(lib: Lib, unitId: string): NativeFullScreenAd {
-  const ad = lib.InterstitialAd.createForAdRequest(unitId);
-  const { AdEventType } = lib;
-  return wrapFullScreenAd(ad, (emit) => [
-    ad.addAdEventListener(AdEventType.LOADED, () => emit({ type: 'loaded' })),
-    ad.addAdEventListener(AdEventType.OPENED, () => emit({ type: 'opened' })),
-    ad.addAdEventListener(AdEventType.CLOSED, () => emit({ type: 'closed' })),
-    ad.addAdEventListener(AdEventType.ERROR, (error) => emit(errorEvent(error))),
-  ]);
-}
-
-/** A rewarded ad reports LOADED through `RewardedAdEventType`: its `AdEventType.LOADED` throws. */
-function createRewarded(lib: Lib, unitId: string): NativeFullScreenAd {
-  const ad = lib.RewardedAd.createForAdRequest(unitId);
-  const { AdEventType, RewardedAdEventType } = lib;
-  return wrapFullScreenAd(ad, (emit) => [
-    ad.addAdEventListener(RewardedAdEventType.LOADED, () => emit({ type: 'loaded' })),
-    ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => emit({ type: 'earnedReward' })),
-    ad.addAdEventListener(AdEventType.OPENED, () => emit({ type: 'opened' })),
-    ad.addAdEventListener(AdEventType.CLOSED, () => emit({ type: 'closed' })),
-    ad.addAdEventListener(AdEventType.ERROR, (error) => emit(errorEvent(error))),
-  ]);
-}
-
-/** The package's banner, with its callbacks narrowed to what the game uses. */
+/** LevelPlay's banner view at the fixed 320 x 50 size the game screen reserves for it. */
 function createBannerComponent(lib: Lib): ComponentType<NativeBannerProps> {
-  const { BannerAd } = lib;
+  const { LevelPlayBannerAdView, LevelPlayAdSize } = lib;
 
-  function AdMobBanner({ unitId, size, onAdLoaded, onAdFailedToLoad }: NativeBannerProps) {
-    return createElement(BannerAd, {
-      unitId,
-      size,
-      onAdLoaded: () => onAdLoaded?.(),
-      onAdFailedToLoad: (error: unknown) => onAdFailedToLoad?.({ reason: reasonOf(error) }),
+  function LevelPlayBanner({ unitId, onAdLoaded, onAdFailedToLoad }: NativeBannerProps) {
+    const viewRef = useRef<LevelPlay.LevelPlayBannerAdViewMethods | null>(null);
+    const listener = useMemo(
+      () => ({
+        onAdLoaded: () => onAdLoaded?.(),
+        onAdLoadFailed: (error: LevelPlay.LevelPlayAdError) =>
+          onAdFailedToLoad?.({ reason: reasonOf(error) }),
+      }),
+      [onAdLoaded, onAdFailedToLoad],
+    );
+    // The banner view loads only when asked to.
+    useEffect(() => {
+      viewRef.current?.loadAd();
+      const view = viewRef.current;
+      return () => view?.destroy();
+    }, [unitId]);
+    const setRef = useCallback((view: LevelPlay.LevelPlayBannerAdViewMethods | null) => {
+      viewRef.current = view;
+    }, []);
+
+    return createElement(LevelPlayBannerAdView, {
+      ref: setRef,
+      adUnitId: unitId,
+      adSize: LevelPlayAdSize.BANNER,
+      placementName: null,
+      listener,
+      style: { width: '100%', height: '100%' },
     });
   }
 
-  return AdMobBanner;
+  return LevelPlayBanner;
 }
 
-/** The adapter over the package's v17 classic API (Technical plan section 2). */
-function createAdapter(lib: Lib): NativeMobileAds {
-  const { AdsConsent } = lib;
+/**
+ * LevelPlay has no consent form of its own, so Google's UMP form (from
+ * `react-native-google-mobile-ads`, used only for `AdsConsent`) collects consent, and the result is
+ * passed on to LevelPlay.
+ */
+function createAdapter(lib: Lib, consent: Consent, appKey: string): NativeMobileAds {
+  const { AdsConsent } = consent;
+  let initialized: Promise<void> | null = null;
+
+  async function passConsentToLevelPlay(info: NativeConsentInfo) {
+    await lib.LevelPlayPrivacySettings.setGDPRConsent(info.canRequestAds);
+  }
+
   return {
     async gatherConsent(debugGeography) {
       const options =
         debugGeography === null
           ? {}
-          : { debugGeography: lib.AdsConsentDebugGeography[debugGeography] };
-      return toConsentInfo(lib, await AdsConsent.gatherConsent(options));
+          : { debugGeography: consent.AdsConsentDebugGeography[debugGeography] };
+      const info = toConsentInfo(consent, await AdsConsent.gatherConsent(options));
+      await passConsentToLevelPlay(info);
+      return info;
     },
-    getConsentInfo: async () => toConsentInfo(lib, await AdsConsent.getConsentInfo()),
-    showPrivacyOptionsForm: async () =>
-      toConsentInfo(lib, await AdsConsent.showPrivacyOptionsForm()),
-    async initialize() {
-      await lib.MobileAds().initialize();
+    getConsentInfo: async () => toConsentInfo(consent, await AdsConsent.getConsentInfo()),
+    async showPrivacyOptionsForm() {
+      const info = toConsentInfo(consent, await AdsConsent.showPrivacyOptionsForm());
+      await passConsentToLevelPlay(info);
+      return info;
     },
-    createInterstitial: (unitId) => createInterstitial(lib, unitId),
-    createRewarded: (unitId) => createRewarded(lib, unitId),
-    banner: { Component: createBannerComponent(lib), size: lib.BannerAdSize.BANNER },
-    testUnitIds: {
-      banner: lib.TestIds.BANNER,
-      interstitial: lib.TestIds.INTERSTITIAL,
-      rewarded: lib.TestIds.REWARDED,
+    initialize() {
+      initialized ??= new Promise<void>((resolve, reject) => {
+        lib.LevelPlay.init(lib.LevelPlayInitRequest.builder(appKey).build(), {
+          onInitSuccess: () => resolve(),
+          onInitFailed: (error) => reject(new Error(`LevelPlay init failed: ${error.errorCode}`)),
+        }).catch(reject);
+      });
+      return initialized;
     },
+    createInterstitial: (unitId) =>
+      wrapFullScreenAd(new lib.LevelPlayInterstitialAd(unitId), false),
+    createRewarded: (unitId) => wrapFullScreenAd(new lib.LevelPlayRewardedAd(unitId), true),
+    banner: { Component: createBannerComponent(lib), size: 'BANNER' },
   };
 }
 
 /**
- * Android: `react-native-google-mobile-ads`, loaded lazily. In Expo Go no module of the package is
- * evaluated at all, since Expo Go has none of its native code. The package loads inside `try`, so
- * a missing native module turns into `loadFailed` instead of a crash. Nothing here requests an ad:
- * the controller does that, and only once consent allows it.
+ * Android: `unity-levelplay-mediation` for the ads and `react-native-google-mobile-ads` for the
+ * consent form, both loaded lazily. In Expo Go neither is evaluated, since Expo Go has none of their
+ * native code. They load inside `try`, so a missing native module turns into `loadFailed` instead
+ * of a crash. Without a valid app key (`EXPO_PUBLIC_LEVELPLAY_APP_KEY`) ads are off
+ * (`notConfigured`). Nothing here requests an ad: the controller does that, once consent allows it.
  */
-export function loadMobileAds(): MobileAdsLoad {
+export function loadMobileAds(env: AdsEnv): MobileAdsLoad {
   if (isRunningInExpoGo()) {
     return { native: null, reason: 'expoGo' };
   }
+  const appKey = resolveAppKey(env);
+  if (appKey === null) {
+    return { native: null, reason: 'notConfigured' };
+  }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded lazily so Expo Go never evaluates it, and a load failure is caught
-    const lib = require('react-native-google-mobile-ads') as Lib;
-    return { native: createAdapter(lib), reason: null };
+    /* eslint-disable @typescript-eslint/no-require-imports -- loaded lazily so Expo Go never evaluates them, and a load failure is caught */
+    const lib = require('unity-levelplay-mediation') as Lib;
+    const consent = require('react-native-google-mobile-ads') as Consent;
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    return { native: createAdapter(lib, consent, appKey), reason: null };
   } catch {
     return { native: null, reason: 'loadFailed' };
   }

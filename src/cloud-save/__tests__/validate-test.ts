@@ -16,6 +16,7 @@ const ALL_FIELDS = [
   'piggyCoins',
   'prompts',
   'rewards',
+  'freeUndosUsed',
   'createdAt',
   'updatedAt',
 ];
@@ -54,17 +55,17 @@ describe('readCloudPlayerData: document and scalar fields', () => {
 
   it.each([null, undefined, [], 'x', 42])('V2: falls back to local for %p', (raw) => {
     const result = readOk(raw);
-    expect(result.data).toEqual({ ...L, schemaVersion: 3 });
+    expect(result.data).toEqual({ ...L, schemaVersion: 4 });
     expect(result.ignoredFields).toEqual(ALL_FIELDS);
   });
 
-  it.each([4, 3.5])('V3: reports schemaVersion %p as newer', (schemaVersion) => {
+  it.each([5, 4.5])('V3: reports schemaVersion %p as newer', (schemaVersion) => {
     expect(read(withField('schemaVersion', schemaVersion))).toEqual({ status: 'newer' });
   });
 
-  it.each(['4', undefined, Infinity])('V4: reads schemaVersion %p as version 3', (version) => {
+  it.each(['5', undefined, Infinity])('V4: reads schemaVersion %p as version 4', (version) => {
     const result = readOk(withField('schemaVersion', version));
-    expect(result.data.schemaVersion).toBe(3);
+    expect(result.data.schemaVersion).toBe(4);
     expect(result.ignoredFields).toEqual([]);
   });
 
@@ -261,7 +262,7 @@ describe('readCloudPlayerData: prompts (schema 2)', () => {
     raw.schemaVersion = 1;
     const result = readOk(raw);
     expect(result.data.prompts).toBe(L.prompts);
-    expect(result.data.schemaVersion).toBe(3);
+    expect(result.data.schemaVersion).toBe(4);
     expect(result.ignoredFields).toEqual([]);
   });
 
@@ -275,6 +276,28 @@ describe('readCloudPlayerData: prompts (schema 2)', () => {
     const result = readOk(withField('prompts', { ...C.prompts, extra: 1 }));
     expect(result.data.prompts).toEqual(C.prompts);
     expect(result.data.prompts).not.toHaveProperty('extra');
+    expect(result.ignoredFields).toEqual([]);
+  });
+});
+
+describe('readCloudPlayerData: free undos used (schema 4)', () => {
+  it('reads a valid count', () => {
+    const result = readOk(withField('freeUndosUsed', 2));
+    expect(result.data.freeUndosUsed).toBe(2);
+    expect(result.ignoredFields).toEqual([]);
+  });
+
+  it.each([-1, 11, '2', null, undefined])("ignores %p and takes local's value", (value) => {
+    const result = readOk(withField('freeUndosUsed', value));
+    expect(result.data.freeUndosUsed).toBe(L.freeUndosUsed);
+    expect(result.ignoredFields).toEqual(['freeUndosUsed']);
+  });
+
+  it("a schema 3 copy without one takes local's value without listing it", () => {
+    const raw = withField('freeUndosUsed', undefined);
+    raw.schemaVersion = 3;
+    const result = readOk(raw);
+    expect(result.data.freeUndosUsed).toBe(L.freeUndosUsed);
     expect(result.ignoredFields).toEqual([]);
   });
 });

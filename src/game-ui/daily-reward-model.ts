@@ -1,5 +1,5 @@
 /**
- * What the DAILY REWARD panel, its Home button and the auto-open show and decide. Pure: no React,
+ * What the daily reward popup, its Home card and the auto-open show and decide. Pure: no React,
  * React Native, player store, remote settings store or analytics, so every row of the panel's
  * tables is unit-tested. Nothing here mentions a missed day: after one, the track simply starts
  * again at Day 1.
@@ -9,10 +9,7 @@ import { type DailyRewardSettings, getDailyRewardStatus } from '@/rewards/daily-
 import { formatCoins, groupThousands } from '@/utils/format';
 import { isLocalDateString } from '@/utils/local-date';
 
-export const DAILY_REWARD_TITLE = 'DAILY REWARD';
-/** The caption on the Home calendar button's pill. */
-export const DAILY_REWARD_BUTTON_CAPTION = 'DAILY';
-export const DAILY_REWARD_CLAIM_LABEL = 'CLAIM';
+export const DAILY_REWARD_TITLE = 'Daily reward';
 export const DAILY_REWARD_OK_LABEL = 'OK';
 
 /** `claimed`: paid in this run; `today`: claimable now; `next`: tomorrow's; `upcoming`: later. */
@@ -35,11 +32,13 @@ export type DailyRewardTile = Readonly<{
   accessibilityLabel: string;
 }>;
 
-/** The panel's one button: CLAIM while today's reward can be claimed, otherwise OK. */
+/**
+ * The panel's one button: "Claim 50 coins" while today's reward can be claimed, otherwise OK. The
+ * kit's Button reads its text aloud, so the text says what it pays.
+ */
 export type DailyRewardAction = Readonly<{
   kind: 'claim' | 'ok';
   label: string;
-  accessibilityLabel: string;
 }>;
 
 export type DailyRewardView = Readonly<{
@@ -61,8 +60,8 @@ const TREASURE_DAY_INDEX = DAILY_REWARD_DAYS - 1;
 
 const TAGS: Readonly<Record<DailyRewardTileState, string | null>> = {
   claimed: null,
-  today: 'TODAY',
-  next: 'NEXT',
+  today: 'Today',
+  next: 'Next',
   upcoming: null,
 };
 
@@ -82,7 +81,7 @@ function dayNumber(dayIndex: number): number {
   return dayIndex + 1;
 }
 
-/** The Home calendar button's label, which carries whether a reward is waiting. */
+/** The Home card's gift button's label, which carries whether a reward is waiting. */
 export function dailyRewardButtonLabel(canClaim: boolean): string {
   return canClaim ? 'Daily reward, ready to claim' : 'Daily reward, come back tomorrow';
 }
@@ -120,7 +119,7 @@ function tileState(
 function buildTile(dayIndex: number, coins: number, state: DailyRewardTileState): DailyRewardTile {
   return {
     dayIndex,
-    dayLabel: `DAY ${dayNumber(dayIndex)}`,
+    dayLabel: `Day ${dayNumber(dayIndex)}`,
     coins,
     amountText: formatCoins(coins),
     state,
@@ -145,14 +144,10 @@ function viewMessage(
     : `Come back tomorrow for Day ${dayNumber(dayIndex)}!`;
 }
 
-function viewAction(canClaim: boolean, dayIndex: number, coins: number): DailyRewardAction {
+function viewAction(canClaim: boolean, coins: number): DailyRewardAction {
   return canClaim
-    ? {
-        kind: 'claim',
-        label: DAILY_REWARD_CLAIM_LABEL,
-        accessibilityLabel: `Claim Day ${dayNumber(dayIndex)}: ${coinsWords(coins)}`,
-      }
-    : { kind: 'ok', label: DAILY_REWARD_OK_LABEL, accessibilityLabel: DAILY_REWARD_OK_LABEL };
+    ? { kind: 'claim', label: `Claim ${coinsWords(coins)}` }
+    : { kind: 'ok', label: DAILY_REWARD_OK_LABEL };
 }
 
 /**
@@ -182,7 +177,7 @@ export function getDailyRewardView(
     coins,
     message: viewMessage(position, hasClaimed),
     tiles,
-    action: viewAction(canClaim, dayIndex, coins),
+    action: viewAction(canClaim, coins),
   };
 }
 
@@ -203,15 +198,19 @@ export type DailyRewardAutoOpenInput = Readonly<{
   today: string;
   /** The date the panel last opened in this app session, or null. */
   shownOn: string | null;
+  /** The player has won the first level; until then Home teaches the game instead. */
+  hasWonFirstLevel: boolean;
 }>;
 
 /**
  * Whether DAILY REWARD should open by itself: only on a free, focused Home in the foreground,
- * with no consent form, while today's reward is claimable, on a valid date, and at most once per
- * date in the session.
+ * with no consent form, while today's reward is claimable, on a valid date, at most once per date
+ * in the session, and only once the first level is won, so a new player's first sight of Home is
+ * the game rather than a popup. Until then the Home card opens it.
  */
 export function shouldAutoOpenDailyReward(input: DailyRewardAutoOpenInput): boolean {
   return (
+    input.hasWonFirstLevel &&
     input.isFocused &&
     input.isAppActive &&
     input.canClaim &&

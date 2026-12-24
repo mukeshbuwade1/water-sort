@@ -1,86 +1,87 @@
+import { EMPTY_ENV, FULL_ENV } from '@/ads/__fixtures__/ads-harness';
+import { type AdsEnv } from '@/ads/env';
 import type * as LoaderModule from '@/ads/load-mobile-ads.android';
 import { type FullScreenAdEvent, type NativeMobileAds } from '@/ads/types';
 
-/** How often the package mock factory ran, and whether requiring it fails. */
+/** How often the package mock factories ran, and whether requiring LevelPlay fails. */
 const mockPackage = { runs: 0, fail: false };
 
 jest.mock('expo', () => ({ isRunningInExpoGo: jest.fn() }));
 
-/** A fake ad object of the package's classic API: listeners by event type, then `fire`. */
+const ENV: AdsEnv = { ...FULL_ENV, EXPO_PUBLIC_LEVELPLAY_APP_KEY: '85460dcd' };
+
+/** A fake LevelPlay interstitial or rewarded ad: its one listener, and the calls made to it. */
 class MockAd {
-  readonly listeners = new Map<string, ((payload?: unknown) => void)[]>();
-  readonly load = jest.fn();
-  readonly show = jest.fn(() => Promise.resolve());
+  static instances: MockAd[] = [];
 
-  constructor(readonly rejectsLoadedEvent: boolean) {}
-
-  addAdEventListener(type: string, listener: (payload?: unknown) => void): () => void {
-    if (this.rejectsLoadedEvent && type === 'loaded') {
-      throw new Error('use RewardedAdEventType.LOADED');
+  static first(): MockAd {
+    const [first] = MockAd.instances;
+    if (first === undefined) {
+      throw new Error('no ad was created');
     }
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-    return () => {
-      this.listeners.set(
-        type,
-        (this.listeners.get(type) ?? []).filter((candidate) => candidate !== listener),
-      );
-    };
+    return first;
   }
 
-  fire(type: string, payload?: unknown): void {
-    for (const listener of this.listeners.get(type) ?? []) {
-      listener(payload);
-    }
+  listener: Record<string, (...args: unknown[]) => void> = {};
+  ready = true;
+  readonly loadAd = jest.fn(() => Promise.resolve());
+  readonly showAd = jest.fn(() => Promise.resolve());
+  readonly isAdReady = jest.fn(() => Promise.resolve(this.ready));
+
+  constructor(readonly adUnitId: string) {
+    MockAd.instances.push(this);
+  }
+
+  setListener(listener: Record<string, (...args: unknown[]) => void>) {
+    this.listener = listener;
   }
 }
 
-jest.mock('react-native-google-mobile-ads', () => {
+jest.mock('unity-levelplay-mediation', () => {
   mockPackage.runs += 1;
   if (mockPackage.fail) {
-    throw new Error("TurboModuleRegistry.getEnforcing(...): 'RNGoogleMobileAdsModule' not found");
+    throw new Error("TurboModuleRegistry.getEnforcing(...): 'LevelPlayMediation' not found");
   }
-  const mobileAds = { initialize: jest.fn(() => Promise.resolve([])) };
   return {
-    AdsConsent: {
-      gatherConsent: jest.fn(),
-      getConsentInfo: jest.fn(),
-      showPrivacyOptionsForm: jest.fn(),
-    },
-    AdsConsentDebugGeography: { DISABLED: 0, EEA: 1, NOT_EEA: 2, REGULATED_US_STATE: 3, OTHER: 4 },
-    AdsConsentPrivacyOptionsRequirementStatus: {
-      UNKNOWN: 'UNKNOWN',
-      REQUIRED: 'REQUIRED',
-      NOT_REQUIRED: 'NOT_REQUIRED',
-    },
-    AdEventType: { LOADED: 'loaded', ERROR: 'error', OPENED: 'opened', CLOSED: 'closed' },
-    RewardedAdEventType: { LOADED: 'rewarded_loaded', EARNED_REWARD: 'rewarded_earned_reward' },
-    BannerAdSize: { BANNER: 'BANNER' },
-    BannerAd: function BannerAd() {
+    LevelPlay: { init: jest.fn() },
+    LevelPlayInitRequest: { builder: (appKey: string) => ({ build: () => ({ appKey }) }) },
+    LevelPlayPrivacySettings: { setGDPRConsent: jest.fn(() => Promise.resolve()) },
+    LevelPlayInterstitialAd: class extends MockAd {},
+    LevelPlayRewardedAd: class extends MockAd {},
+    LevelPlayAdSize: { BANNER: { width: 320, height: 50 } },
+    LevelPlayBannerAdView: function LevelPlayBannerAdView() {
       return null;
     },
-    TestIds: {
-      BANNER: 'test/banner',
-      INTERSTITIAL: 'test/interstitial',
-      REWARDED: 'test/rewarded',
-    },
-    MobileAds: jest.fn(() => mobileAds),
-    InterstitialAd: { createForAdRequest: jest.fn() },
-    RewardedAd: { createForAdRequest: jest.fn() },
   };
 });
 
+jest.mock('react-native-google-mobile-ads', () => ({
+  AdsConsent: {
+    gatherConsent: jest.fn(),
+    getConsentInfo: jest.fn(),
+    showPrivacyOptionsForm: jest.fn(),
+  },
+  AdsConsentDebugGeography: { DISABLED: 0, EEA: 1, NOT_EEA: 2, REGULATED_US_STATE: 3, OTHER: 4 },
+  AdsConsentPrivacyOptionsRequirementStatus: {
+    UNKNOWN: 'UNKNOWN',
+    REQUIRED: 'REQUIRED',
+    NOT_REQUIRED: 'NOT_REQUIRED',
+  },
+}));
+
 type PackageMock = {
+  LevelPlay: { init: jest.Mock };
+  LevelPlayPrivacySettings: { setGDPRConsent: jest.Mock };
+};
+type ConsentMock = {
   AdsConsent: Record<'gatherConsent' | 'getConsentInfo' | 'showPrivacyOptionsForm', jest.Mock>;
-  MobileAds: jest.Mock<{ initialize: jest.Mock }>;
-  InterstitialAd: { createForAdRequest: jest.Mock };
-  RewardedAd: { createForAdRequest: jest.Mock };
 };
 
-/** A fresh Android loader with a fresh package mock; `mockPackage.runs` counts from here. */
 function setup({ expoGo = false, fail = false } = {}) {
   jest.resetModules();
   mockPackage.runs = 0;
   mockPackage.fail = fail;
+  MockAd.instances = [];
   jest
     .requireMock<{ isRunningInExpoGo: jest.Mock }>('expo')
     .isRunningInExpoGo.mockReturnValue(expoGo);
@@ -90,56 +91,60 @@ function setup({ expoGo = false, fail = false } = {}) {
   return { loadMobileAds };
 }
 
-function loadAdapter(): { native: NativeMobileAds; lib: PackageMock } {
+function loadAdapter() {
   const { loadMobileAds } = setup();
-  const result = loadMobileAds();
+  const result = loadMobileAds(ENV);
   if (result.native === null) {
     throw new Error(`expected an adapter, got ${result.reason}`);
   }
   return {
     native: result.native,
-    lib: jest.requireMock<PackageMock>('react-native-google-mobile-ads'),
+    lib: jest.requireMock<PackageMock>('unity-levelplay-mediation'),
+    consent: jest.requireMock<ConsentMock>('react-native-google-mobile-ads'),
   };
 }
 
+const REQUIRED = { canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' };
+
 describe('loadMobileAds on Android (AC-5)', () => {
-  it('is expoGo in Expo Go, without evaluating the package', () => {
+  it('is expoGo in Expo Go, without evaluating the packages', () => {
     const { loadMobileAds } = setup({ expoGo: true });
-    expect(loadMobileAds()).toEqual({ native: null, reason: 'expoGo' });
+    expect(loadMobileAds(ENV)).toEqual({ native: null, reason: 'expoGo' });
     expect(mockPackage.runs).toBe(0);
   });
 
-  it('is loadFailed when requiring the package throws', () => {
-    const { loadMobileAds } = setup({ fail: true });
-    expect(loadMobileAds()).toEqual({ native: null, reason: 'loadFailed' });
+  it('is notConfigured without a valid app key, without evaluating the packages', () => {
+    const { loadMobileAds } = setup();
+    expect(loadMobileAds(EMPTY_ENV)).toEqual({ native: null, reason: 'notConfigured' });
+    expect(loadMobileAds({ ...ENV, EXPO_PUBLIC_LEVELPLAY_APP_KEY: 'x' })).toEqual({
+      native: null,
+      reason: 'notConfigured',
+    });
+    expect(mockPackage.runs).toBe(0);
   });
 
-  it('builds the adapter without requesting anything', () => {
-    const { native, lib } = loadAdapter();
-    expect(mockPackage.runs).toBe(1);
-    expect(native.testUnitIds).toEqual({
-      banner: 'test/banner',
-      interstitial: 'test/interstitial',
-      rewarded: 'test/rewarded',
-    });
+  it('is loadFailed when requiring LevelPlay throws', () => {
+    const { loadMobileAds } = setup({ fail: true });
+    expect(loadMobileAds(ENV)).toEqual({ native: null, reason: 'loadFailed' });
+  });
+
+  it('builds the adapter without starting the SDK or requesting anything', () => {
+    const { native, lib, consent } = loadAdapter();
     expect(native.banner.size).toBe('BANNER');
-    expect(lib.MobileAds).not.toHaveBeenCalled();
-    expect(lib.AdsConsent.gatherConsent).not.toHaveBeenCalled();
-    expect(lib.InterstitialAd.createForAdRequest).not.toHaveBeenCalled();
+    expect(lib.LevelPlay.init).not.toHaveBeenCalled();
+    expect(consent.AdsConsent.gatherConsent).not.toHaveBeenCalled();
+    expect(MockAd.instances).toHaveLength(0);
   });
 });
 
 describe('the consent adapter (T8)', () => {
   it('passes the debug geography only when there is one', async () => {
-    const { native, lib } = loadAdapter();
-    lib.AdsConsent.gatherConsent.mockResolvedValue({
-      canRequestAds: true,
-      privacyOptionsRequirementStatus: 'REQUIRED',
-    });
+    const { native, consent } = loadAdapter();
+    consent.AdsConsent.gatherConsent.mockResolvedValue(REQUIRED);
     await native.gatherConsent('EEA');
     await native.gatherConsent('REGULATED_US_STATE');
     await native.gatherConsent(null);
-    expect(lib.AdsConsent.gatherConsent.mock.calls).toEqual([
+    expect(consent.AdsConsent.gatherConsent.mock.calls).toEqual([
       [{ debugGeography: 1 }],
       [{ debugGeography: 3 }],
       [{}],
@@ -151,30 +156,75 @@ describe('the consent adapter (T8)', () => {
     ['NOT_REQUIRED', false],
     ['UNKNOWN', false],
   ])('maps privacyOptionsRequirementStatus %p to %p', async (status, required) => {
-    const { native, lib } = loadAdapter();
+    const { native, consent } = loadAdapter();
     const info = { canRequestAds: true, privacyOptionsRequirementStatus: status };
-    lib.AdsConsent.gatherConsent.mockResolvedValue(info);
-    lib.AdsConsent.getConsentInfo.mockResolvedValue(info);
-    lib.AdsConsent.showPrivacyOptionsForm.mockResolvedValue({ ...info, canRequestAds: false });
-    const expected = { canRequestAds: true, privacyOptionsRequired: required };
-    await expect(native.gatherConsent(null)).resolves.toEqual(expected);
-    await expect(native.getConsentInfo()).resolves.toEqual(expected);
+    consent.AdsConsent.gatherConsent.mockResolvedValue(info);
+    consent.AdsConsent.getConsentInfo.mockResolvedValue(info);
+    consent.AdsConsent.showPrivacyOptionsForm.mockResolvedValue({ ...info, canRequestAds: false });
+    await expect(native.gatherConsent(null)).resolves.toEqual({
+      canRequestAds: true,
+      privacyOptionsRequired: required,
+    });
+    await expect(native.getConsentInfo()).resolves.toEqual({
+      canRequestAds: true,
+      privacyOptionsRequired: required,
+    });
     await expect(native.showPrivacyOptionsForm()).resolves.toEqual({
       canRequestAds: false,
       privacyOptionsRequired: required,
     });
   });
 
-  it('forwards rejections', async () => {
-    const { native, lib } = loadAdapter();
-    lib.AdsConsent.gatherConsent.mockRejectedValue(new Error('offline'));
-    await expect(native.gatherConsent(null)).rejects.toThrow('offline');
+  it('passes the consent on to LevelPlay as the GDPR consent', async () => {
+    const { native, lib, consent } = loadAdapter();
+    consent.AdsConsent.gatherConsent.mockResolvedValue(REQUIRED);
+    await native.gatherConsent(null);
+    expect(lib.LevelPlayPrivacySettings.setGDPRConsent).toHaveBeenLastCalledWith(true);
+    consent.AdsConsent.showPrivacyOptionsForm.mockResolvedValue({
+      ...REQUIRED,
+      canRequestAds: false,
+    });
+    await native.showPrivacyOptionsForm();
+    expect(lib.LevelPlayPrivacySettings.setGDPRConsent).toHaveBeenLastCalledWith(false);
   });
 
-  it('initializes through mobileAds().initialize(), resolving to nothing', async () => {
+  it('forwards rejections', async () => {
+    const { native, consent } = loadAdapter();
+    consent.AdsConsent.gatherConsent.mockRejectedValue(new Error('offline'));
+    await expect(native.gatherConsent(null)).rejects.toThrow('offline');
+  });
+});
+
+describe('starting the SDK', () => {
+  it('starts LevelPlay once with the app key and resolves on success', async () => {
     const { native, lib } = loadAdapter();
-    await expect(native.initialize()).resolves.toBeUndefined();
-    expect(lib.MobileAds).toHaveBeenCalledTimes(1);
+    lib.LevelPlay.init.mockImplementation(
+      (_request: unknown, listener: { onInitSuccess: () => void }) => {
+        listener.onInitSuccess();
+        return Promise.resolve();
+      },
+    );
+    await native.initialize();
+    await native.initialize();
+    expect(lib.LevelPlay.init).toHaveBeenCalledTimes(1);
+    expect(lib.LevelPlay.init.mock.calls[0]?.[0]).toEqual({ appKey: '85460dcd' });
+  });
+
+  it('rejects when LevelPlay reports an init failure', async () => {
+    const { native, lib } = loadAdapter();
+    lib.LevelPlay.init.mockImplementation(
+      (_request: unknown, listener: { onInitFailed: (error: unknown) => void }) => {
+        listener.onInitFailed({ errorCode: 601, errorMessage: 'bad key' });
+        return Promise.resolve();
+      },
+    );
+    await expect(native.initialize()).rejects.toThrow('601');
+  });
+
+  it('rejects when init itself throws', async () => {
+    const { native, lib } = loadAdapter();
+    lib.LevelPlay.init.mockRejectedValue(new Error('no module'));
+    await expect(native.initialize()).rejects.toThrow('no module');
   });
 });
 
@@ -185,74 +235,77 @@ describe('the full-screen ad adapters', () => {
     return seen;
   }
 
-  it('creates an interstitial with no request options and maps its events', () => {
-    const { native, lib } = loadAdapter();
-    const mockAd = new MockAd(false);
-    lib.InterstitialAd.createForAdRequest.mockReturnValue(mockAd);
-    const ad = native.createInterstitial('unit/1');
-    expect(lib.InterstitialAd.createForAdRequest).toHaveBeenCalledWith('unit/1');
+  it('loads an interstitial with its unit ID and maps its events', () => {
+    const { native } = loadAdapter();
+    const ad = native.createInterstitial('unit-a');
+    const mock = MockAd.first();
+    expect(mock.adUnitId).toBe('unit-a');
     const seen = events(ad);
     ad.load();
-    expect(mockAd.load).toHaveBeenCalledTimes(1);
-    mockAd.fire('loaded');
-    mockAd.fire('opened');
-    mockAd.fire('closed');
-    mockAd.fire('error', { reason: 'no-fill', phase: 'load', message: 'secret details' });
+    expect(mock.loadAd).toHaveBeenCalledTimes(1);
+    mock.listener.onAdLoaded?.({});
+    mock.listener.onAdDisplayed?.({});
+    mock.listener.onAdClosed?.({});
+    mock.listener.onAdLoadFailed?.({ errorCode: 509, errorMessage: 'secret details' });
+    mock.listener.onAdDisplayFailed?.({ errorCode: 520 }, {});
     expect(seen).toEqual([
       { type: 'loaded' },
       { type: 'opened' },
       { type: 'closed' },
       { type: 'error', phase: 'load', reason: 'no-fill' },
+      { type: 'error', phase: 'show', reason: 'network-error' },
     ]);
   });
 
-  it('creates a rewarded ad with the rewarded LOADED and EARNED_REWARD events', () => {
-    const { native, lib } = loadAdapter();
-    const mockAd = new MockAd(true);
-    lib.RewardedAd.createForAdRequest.mockReturnValue(mockAd);
-    const ad = native.createRewarded('unit/2');
-    expect(lib.RewardedAd.createForAdRequest).toHaveBeenCalledWith('unit/2');
+  it('maps a timeout message and leaves other codes as their number', () => {
+    const { native } = loadAdapter();
+    const seen = events(native.createInterstitial('unit-a'));
+    const mock = MockAd.first();
+    mock.listener.onAdLoadFailed?.({ errorCode: 1, errorMessage: 'Request timed out' });
+    mock.listener.onAdLoadFailed?.({ errorCode: 5, errorMessage: 'other' });
+    expect(seen).toEqual([
+      { type: 'error', phase: 'load', reason: 'timeout' },
+      { type: 'error', phase: 'load', reason: '5' },
+    ]);
+  });
+
+  it('reports a load that rejects as a load error', async () => {
+    const { native } = loadAdapter();
+    const ad = native.createInterstitial('unit-a');
     const seen = events(ad);
-    mockAd.fire('rewarded_loaded', { type: 'reward', amount: 1 });
-    mockAd.fire('rewarded_earned_reward', { type: 'reward', amount: 1 });
+    MockAd.first().loadAd.mockRejectedValue({ errorCode: 509 });
+    ad.load();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(seen).toEqual([{ type: 'error', phase: 'load', reason: 'no-fill' }]);
+  });
+
+  it('reports the reward from a rewarded ad', () => {
+    const { native } = loadAdapter();
+    const seen = events(native.createRewarded('unit-r'));
+    const mock = MockAd.first();
+    mock.listener.onAdLoaded?.({});
+    mock.listener.onAdRewarded?.({}, {});
     expect(seen).toEqual([{ type: 'loaded' }, { type: 'earnedReward' }]);
   });
 
-  it('takes an ERROR without a phase as a show failure only while a show is pending', async () => {
-    const { native, lib } = loadAdapter();
-    const mockAd = new MockAd(false);
-    lib.InterstitialAd.createForAdRequest.mockReturnValue(mockAd);
-    const ad = native.createInterstitial('unit/1');
-    const seen = events(ad);
-    mockAd.fire('error', {});
+  it('shows only a ready ad, and rejects otherwise', async () => {
+    const { native } = loadAdapter();
+    const ad = native.createRewarded('unit-r');
+    const mock = MockAd.first();
     await ad.show();
-    mockAd.fire('error', { reason: 'internal-error' });
-    mockAd.fire('error', {});
-    expect(seen).toEqual([
-      { type: 'error', phase: 'load', reason: undefined },
-      { type: 'error', phase: 'show', reason: 'internal-error' },
-      { type: 'error', phase: 'load', reason: undefined },
-    ]);
-  });
-
-  it('turns a throwing show() into a rejection', async () => {
-    const { native, lib } = loadAdapter();
-    const mockAd = new MockAd(false);
-    mockAd.show.mockImplementation(() => {
-      throw new Error('destroyed');
-    });
-    lib.InterstitialAd.createForAdRequest.mockReturnValue(mockAd);
-    await expect(native.createInterstitial('unit/1').show()).rejects.toThrow('destroyed');
+    expect(mock.showAd).toHaveBeenCalledTimes(1);
+    mock.ready = false;
+    await expect(ad.show()).rejects.toMatchObject({ reason: 'not-ready' });
+    expect(mock.showAd).toHaveBeenCalledTimes(1);
   });
 
   it('stops reporting after unsubscribing', () => {
-    const { native, lib } = loadAdapter();
-    const mockAd = new MockAd(false);
-    lib.InterstitialAd.createForAdRequest.mockReturnValue(mockAd);
+    const { native } = loadAdapter();
     const listener = jest.fn();
-    const unsubscribe = native.createInterstitial('unit/1').addListener(listener);
+    const unsubscribe = native.createInterstitial('unit-a').addListener(listener);
     unsubscribe();
-    mockAd.fire('loaded');
+    MockAd.first().listener.onAdLoaded?.({});
     expect(listener).not.toHaveBeenCalled();
   });
 });

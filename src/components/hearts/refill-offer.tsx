@@ -1,11 +1,10 @@
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { Button, Text } from '@mukeshbuwade1/game-ui';
+import { AccessibilityInfo } from 'react-native';
 
 import { logEvent } from '@/analytics';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
 import {
   REFILL_DONE_ANNOUNCEMENT,
-  refillAccessibilityLabel,
+  refillButtonLabel,
   type RefillState,
 } from '@/game-ui/hearts-model';
 import { buyLivesRefill } from '@/player/actions';
@@ -34,31 +33,22 @@ type RefillOfferProps = {
 };
 
 /**
- * REFILL with its price. It is enabled only when the player can afford it; when they are short,
- * it is dimmed and their balance shows under it.
+ * Refill with its price, "Refill for 150 coins". It is enabled only when the player can afford it;
+ * when they are short, it is dimmed and their balance shows under it.
  */
 export function RefillOffer({ refillState, coins, onRefill }: RefillOfferProps) {
   return (
     <>
-      <PillButton
-        size="md"
-        icon="heart-plus"
-        label={`REFILL ${groupThousands(getRemoteSettings().refillLivesCostCoins)}`}
-        accessibilityLabel={refillAccessibilityLabel(refillState)}
+      <Button
+        label={refillButtonLabel()}
+        icon="heart"
+        accessibilityHint={refillState === 'short' ? 'Not enough coins' : undefined}
         disabled={refillState !== 'affordable'}
         onPress={onRefill}
       />
       {refillState === 'short' ? (
-        <GameText tone="dark" style={styles.centered}>
-          You have {groupThousands(coins)} coins.
-        </GameText>
+        <Text tone="muted" align="center">{`You have ${groupThousands(coins)} coins.`}</Text>
       ) : null}
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  centered: {
-    textAlign: 'center',
-  },
-});

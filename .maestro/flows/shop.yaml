@@ -1,15 +1,15 @@
-# The Shop tab: the title, the balance, the four coin packs and RESTORE PURCHASES. Whether the packs
+# The Shop, opened from Home's coin pill: the title, the balance, the four coin packs and Restore purchases. Whether the packs
 # show prices or "unavailable" depends on Google Play on the device, so only their names are checked.
 # No purchase is made.
 appId: com.water.sort.game.puzzle
 name: Shop lists the coin packs
 ---
 - runFlow: ../subflows/launch-fresh.yaml
-- tapOn: 'Shop'
+- tapOn: 'Get more coins'
 - extendedWaitUntil:
     visible: '500 coins.*'
     timeout: 10000
-- assertVisible: 'Coins: 220'
+- assertVisible: '220 coins'
 - assertVisible: '1,200 coins.*'
 - assertVisible: '2,500 coins.*'
 - assertVisible: '6,500 coins.*'
@@ -17,9 +17,10 @@ name: Shop lists the coin packs
     element: 'Restore purchases'
     direction: DOWN
 # This build has no ads, so there is nothing to remove.
-- assertNotVisible: 'NO ADS'
+- assertNotVisible: 'No Ads'
 
-- tapOn: 'Home'
+# Back leaves the Shop for Home.
+- tapOn: 'Back'
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 10000

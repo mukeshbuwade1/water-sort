@@ -7,9 +7,9 @@ import type { Tier } from '@/game';
 
 /** The game, ad, pop-up and reward values the Firebase console can tune. Fixed for an app session. */
 export type RemoteSettings = Readonly<{
-  freeUndosPerAttempt: number;
+  /** Free undos per player, in total across every level (not per level or attempt). */
+  freeUndosPerPlayer: number;
   undoCostCoins: number;
-  addBottleCostCoins: number;
   refillLivesCostCoins: number;
   levelRewardCoins: Readonly<Record<Tier, number>>;
   bonusLevelExtraCoins: number;
@@ -17,10 +17,6 @@ export type RemoteSettings = Readonly<{
   firstInterstitialLevel: number;
   interstitialMinSeconds: number;
   rewardedCoinMultiplier: number;
-  signInPromptFirstLevel: number;
-  signInPromptEveryLevels: number;
-  /** 0 turns the sign-in pop-up off. */
-  signInPromptMaxShows: number;
   ratePromptDelayWins: number;
   ratePromptRetryWins: number;
   /** 0 turns the rate pop-up off. */

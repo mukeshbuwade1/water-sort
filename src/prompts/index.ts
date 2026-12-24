@@ -1,6 +1,6 @@
 /**
- * The between-level pop-ups (SAVE YOUR PROGRESS and RATE WATER SORT) and the Play Store link. The
- * timings come from remote settings, and the counters live in the player document.
+ * The between-level RATE WATER SORT pop-up and the Play Store link. The timings come from remote
+ * settings, and the counters live in the player document.
  */
 export {
   openPlayStoreListing,
@@ -8,10 +8,4 @@ export {
   PLAY_STORE_WEB_URL,
 } from '@/prompts/play-store';
 export { type BetweenLevelPrompt } from '@/prompts/prompt-policy';
-export {
-  answerRatePrompt,
-  answerSignInPrompt,
-  type RatePromptAnswer,
-  type SignInPromptAnswer,
-  takeBetweenLevelPrompt,
-} from '@/prompts/prompts';
+export { answerRatePrompt, type RatePromptAnswer, takeBetweenLevelPrompt } from '@/prompts/prompts';

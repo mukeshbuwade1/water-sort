@@ -1,5 +1,5 @@
 import { createAdsController } from '@/ads/ads-controller';
-import { readAdsEnabled, readAdsEnv } from '@/ads/env';
+import { type AdsEnv, readAdsEnabled, readAdsEnv } from '@/ads/env';
 import { loadMobileAds } from '@/ads/load-mobile-ads';
 import {
   type AdsState,
@@ -18,7 +18,7 @@ import { getRemoteSettings } from '@/remote-settings';
  */
 export const ADS_ENABLED = readAdsEnabled();
 
-function loadAdsSwitchedOff(): MobileAdsLoad {
+function loadAdsSwitchedOff(_env: AdsEnv): MobileAdsLoad {
   return { native: null, reason: 'disabled' };
 }
 
@@ -40,8 +40,8 @@ const controller = createAdsController({
 });
 
 /**
- * Starts ads in the background, once: gathers consent (Google's UMP form, when required), then
- * starts the Mobile Ads SDK if consent allows ads. It returns at once, never throws, and nothing
+ * Starts ads in the background, once: gathers consent (Google's consent form, when required),
+ * then starts the ads SDK if consent allows ads. It returns at once, never throws, and nothing
  * waits on it. In Expo Go, on iOS and on web, ads stay off.
  */
 export function startAds(): void {
@@ -74,7 +74,7 @@ export function showRewarded(request: RewardedRequest): boolean {
   return controller.showRewarded(request);
 }
 
-/** Opens Google's privacy options form and applies the new consent. Never rejects. */
+/** Opens the privacy options (consent) form and applies the new consent. Never rejects. */
 export function showPrivacyOptions(): Promise<void> {
   return controller.showPrivacyOptions();
 }
@@ -95,12 +95,15 @@ export function getBanner(): BannerAdHandle | null {
   return controller.getBanner();
 }
 
-/** Logs the banner's `ad_shown`; the banner hook calls it once per game-screen mount. */
+/** Logs the banner's `ad_shown`; the banner hook calls it on each banner view's first load. */
 export function reportBannerLoaded(): void {
   controller.reportBannerLoaded();
 }
 
-/** Logs the banner's `ad_failed`; the banner hook calls it at most once per game-screen mount. */
+/**
+ * Logs the banner's `ad_failed`, and warns once per session with the reason; the banner hook calls
+ * it when a banner view fails before anything loaded.
+ */
 export function reportBannerFailed(reason: string | undefined): void {
   controller.reportBannerFailed(reason);
 }

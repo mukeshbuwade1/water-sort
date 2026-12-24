@@ -1,27 +1,47 @@
+import { type Theme, useThemedStyles } from '@mukeshbuwade1/game-ui';
 import { type PropsWithChildren } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PANEL_FRAME_BORDER } from '@/components/ui/game-panel';
-import { GameText } from '@/components/ui/game-text';
-import { GameColors, Layout, Motion, Radius, Shadows, Spacing } from '@/constants/theme';
+import { Motion } from '@/constants/theme';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { RESULT_BUTTONS_DELAY_MS } from '@/game-ui/use-result-focus';
 
-/** The title pops in from this scale. */
-const TITLE_POP_FROM = 0.6;
-const TITLE_MIN_FONT_SCALE = 0.5;
+const CARD_MAX_WIDTH = 360;
+/** The space kept between the card and the screen's edges and safe areas. */
+const SCREEN_MARGIN = 32;
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    card: {
+      borderRadius: t.radius.card + 8,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.colors.line,
+      backgroundColor: t.colors.surface,
+      overflow: 'hidden',
+    },
+    content: {
+      alignItems: 'center',
+      gap: t.space.md,
+      paddingHorizontal: t.space.xl,
+      paddingTop: t.space.lg,
+      paddingBottom: t.space.xl,
+    },
+    buttons: { alignSelf: 'stretch', gap: t.space.md },
+  });
 
 /**
- * The card of a result overlay (COMPLETED!, FAILED!): the gold-rimmed violet frame the game panels
- * use, as wide as a panel and no taller than the space between the safe areas. It pops in like a
- * panel, and appears at once under Reduce Motion.
+ * The card of a result popup (level complete, level failed) in the house style: as wide as a
+ * popup, no taller than the space between the safe areas (its content scrolls past that), and it
+ * pops in, appearing at once under Reduce Motion. Render it inside `DarkKitTheme`, as every game
+ * draws its results dark.
  */
 export function ResultCard({
   reduceMotion,
   children,
 }: PropsWithChildren<{ reduceMotion: boolean }>) {
+  const styles = useThemedStyles(makeStyles);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const entrance = useEntrance({
@@ -30,48 +50,25 @@ export function ResultCard({
     durationMs: Motion.panelFadeMs,
   });
   const sizeStyle = {
-    width: Math.min(width - 2 * Spacing.three, Layout.panelMaxWidth),
-    maxHeight: height - insets.top - insets.bottom,
+    width: Math.min(width - SCREEN_MARGIN, CARD_MAX_WIDTH),
+    maxHeight: height - insets.top - insets.bottom - SCREEN_MARGIN,
   };
 
-  return <Animated.View style={[styles.card, sizeStyle, entrance]}>{children}</Animated.View>;
-}
-
-type ResultTitleProps = {
-  text: string;
-  /** Gold for COMPLETED!, red for FAILED!; both keep the ink hard shadow. */
-  tone: 'gold' | 'red';
-  reduceMotion: boolean;
-};
-
-/** The big one-line result title, which shrinks to fit and pops in. A screen-reader header. */
-export function ResultTitle({ text, tone, reduceMotion }: ResultTitleProps) {
-  const entrance = useEntrance({
-    reduceMotion,
-    popFrom: TITLE_POP_FROM,
-    durationMs: Motion.panelFadeMs,
-  });
-
   return (
-    <Animated.View style={[styles.titleBox, entrance]}>
-      <GameText
-        variant="title"
-        accessibilityRole="header"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={TITLE_MIN_FONT_SCALE}
-        style={[styles.title, tone === 'gold' ? styles.gold : styles.red]}>
-        {text}
-      </GameText>
+    <Animated.View accessibilityViewIsModal style={[styles.card, sizeStyle, entrance]}>
+      <ScrollView bounces={false} contentContainerStyle={styles.content}>
+        {children}
+      </ScrollView>
     </Animated.View>
   );
 }
 
-/** The centred row of result buttons, which fades in after the rest of the overlay. */
+/** The result's actions, stretched across the card, which fade in after the rest of it. */
 export function ResultButtons({
   reduceMotion,
   children,
 }: PropsWithChildren<{ reduceMotion: boolean }>) {
+  const styles = useThemedStyles(makeStyles);
   const entrance = useEntrance({
     reduceMotion,
     delayMs: RESULT_BUTTONS_DELAY_MS,
@@ -80,35 +77,3 @@ export function ResultButtons({
 
   return <Animated.View style={[styles.buttons, entrance]}>{children}</Animated.View>;
 }
-
-const styles = StyleSheet.create({
-  card: {
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingVertical: Spacing.four,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.xl,
-    borderWidth: PANEL_FRAME_BORDER,
-    borderColor: GameColors.gold,
-    backgroundColor: GameColors.panel,
-    boxShadow: Shadows.panel,
-  },
-  titleBox: {
-    alignSelf: 'stretch',
-  },
-  title: {
-    textAlign: 'center',
-  },
-  gold: {
-    color: GameColors.gold,
-  },
-  red: {
-    color: GameColors.redTop,
-  },
-  buttons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-  },
-});

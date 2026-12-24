@@ -1,16 +1,20 @@
+import { Confetti } from '@mukeshbuwade1/game-ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CompletedOverlay } from '@/components/game/completed-overlay';
 import { FailedOverlay } from '@/components/game/failed-overlay';
+import { useLevelFadeStyle } from '@/components/game/level-fade';
 import { NoMovesPanel } from '@/components/game/no-moves-panel';
 import { OUT_OF_HEARTS_TITLE, OutOfHeartsContent } from '@/components/hearts/out-of-hearts-content';
-import { GamePanelFrame } from '@/components/ui/game-panel';
 import { GameColors, Motion } from '@/constants/theme';
 import { type GameSession } from '@/game-ui/use-game-session';
 import { type LevelOutcome, type OutcomeContent } from '@/game-ui/use-level-outcome';
+import { DarkKitTheme } from '@/kit/dark-kit-theme';
+import { KitPanel } from '@/kit/kit-popup';
 
 type OutcomeLayerProps = {
   outcome: LevelOutcome;
@@ -57,13 +61,16 @@ export function OutcomeLayer({ outcome, session, reduceMotion }: OutcomeLayerPro
       navigationBarTranslucent
       visible={outcome.content !== null && isFocused}
       onRequestClose={outcome.requestClose}>
+      {/* The Modal covers the whole window, banner included, so it measures the window's insets. */}
       {shown === null ? null : (
-        <OutcomeStage
-          shown={shown}
-          outcome={outcome}
-          session={session}
-          reduceMotion={reduceMotion}
-        />
+        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+          <OutcomeStage
+            shown={shown}
+            outcome={outcome}
+            session={session}
+            reduceMotion={reduceMotion}
+          />
+        </SafeAreaProvider>
       )}
     </Modal>
   );
@@ -97,12 +104,16 @@ type OutcomeStageProps = {
   reduceMotion: boolean;
 };
 
-/** The Modal's contents, mounted only while it shows, so each presentation fades in afresh. */
+/**
+ * The Modal's contents, mounted only while it shows, so each presentation fades in afresh. It fades
+ * out with the level when Next level leaves it.
+ */
 function OutcomeStage({ shown, outcome, session, reduceMotion }: OutcomeStageProps) {
   const backdropStyle = useBackdropStyle(shown.isRevealed, reduceMotion);
+  const levelFadeStyle = useLevelFadeStyle();
 
   return (
-    <View style={styles.fill}>
+    <Animated.View style={[styles.fill, levelFadeStyle]}>
       <Animated.View style={[styles.backdrop, backdropStyle]} />
       <View style={styles.centre}>
         {shown.isRevealed ? (
@@ -114,7 +125,7 @@ function OutcomeStage({ shown, outcome, session, reduceMotion }: OutcomeStagePro
           />
         ) : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -129,35 +140,43 @@ function OutcomeBody({ content, outcome, session, reduceMotion }: OutcomeBodyPro
   switch (content) {
     case 'outOfHearts':
       return (
-        <GamePanelFrame title={OUT_OF_HEARTS_TITLE} onClose={outcome.closeOutOfHearts}>
-          <OutOfHeartsContent continueLabel="TRY AGAIN" onContinue={outcome.continueAfterHearts} />
-        </GamePanelFrame>
+        <KitPanel title={OUT_OF_HEARTS_TITLE} onClose={outcome.closeOutOfHearts}>
+          <OutOfHeartsContent continueLabel="Try again" onContinue={outcome.continueAfterHearts} />
+        </KitPanel>
       );
     case 'failed':
       return outcome.failReason === null ? null : (
-        <FailedOverlay
-          reason={outcome.failReason}
-          saver={outcome.saver}
-          reduceMotion={reduceMotion}
-          onHome={outcome.goHome}
-          onTryAgain={outcome.tryAgain}
-          onKeepStreak={outcome.keepStreak}
-          onGetCoins={outcome.getCoins}
-          onShown={outcome.onResultShown}
-        />
+        <DarkKitTheme>
+          <FailedOverlay
+            reason={outcome.failReason}
+            saver={outcome.saver}
+            reduceMotion={reduceMotion}
+            onHome={outcome.goHome}
+            onTryAgain={outcome.tryAgain}
+            onKeepStreak={outcome.keepStreak}
+            onGetCoins={outcome.getCoins}
+            onShown={outcome.onResultShown}
+          />
+        </DarkKitTheme>
       );
     case 'completed':
       return outcome.won === null ? null : (
-        <CompletedOverlay
-          level={session.level.level}
-          stars={outcome.won.stars}
-          coins={outcome.won.coins}
-          streakBonus={outcome.won.streakBonus}
-          chest={outcome.won.chest}
-          reduceMotion={reduceMotion}
-          onContinue={outcome.continueToNext}
-          onShown={outcome.onResultShown}
-        />
+        <DarkKitTheme>
+          <Confetti play />
+          <CompletedOverlay
+            level={session.level.level}
+            stars={outcome.won.stars}
+            coins={outcome.won.coins}
+            moves={session.history.length}
+            helperUses={session.helperUses}
+            streakBonus={outcome.won.streakBonus}
+            chest={outcome.won.chest}
+            reduceMotion={reduceMotion}
+            onContinue={outcome.continueToNext}
+            onHome={outcome.goHome}
+            onShown={outcome.onResultShown}
+          />
+        </DarkKitTheme>
       );
     case 'stuck':
       return (

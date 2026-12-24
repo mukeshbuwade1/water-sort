@@ -1,22 +1,23 @@
+import { Coin, Text, type Theme, useThemedStyles } from '@mukeshbuwade1/game-ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { StreakBonusLine } from '@/components/game/streak-bonus-line';
-import { CoinIcon } from '@/components/ui/coin-icon';
-import { GameText } from '@/components/ui/game-text';
-import { GameColors, Motion, Spacing } from '@/constants/theme';
+import { Motion } from '@/constants/theme';
+import { coinsTotalText } from '@/game-ui/completed-model';
 import { REWARD_REVEAL_DELAY_MS, STREAK_BONUS_DELAY_MS } from '@/game-ui/constants';
 import { chestTimeline } from '@/game-ui/level-chest-model';
 import { rewardAccessibilityLabel } from '@/game-ui/level-outcome';
 import { useEntrance } from '@/game-ui/use-entrance';
 import { type StreakBonus } from '@/game-ui/win-streak-model';
 import { useCoinCount } from '@/hooks/use-coin-count';
+import { useCoins } from '@/hooks/use-player';
 import { type LevelChest } from '@/rewards/level-chest';
 import { groupThousands } from '@/utils/format';
 
 type CompletedRewardProps = {
-  /** The level reward as shown: the win's coins, plus the x2 COINS extra once earned. */
+  /** The level reward as shown: the win's coins, plus the doubled extra once its ad pays. */
   coins: number;
   /** The win streak bonus paid on top, or null for none. */
   streakBonus: StreakBonus | null;
@@ -25,23 +26,26 @@ type CompletedRewardProps = {
   reduceMotion: boolean;
 };
 
-/** Coin ids by pile row, top to bottom: rows of 1, 2 and 3 coins. */
-const PILE_ROWS = [['c1'], ['c2', 'c3'], ['c4', 'c5', 'c6']] as const;
-const PILE_COIN_SIZE = 32;
-const PILE_ROW_OVERLAP = 12;
-const PILE_COIN_OVERLAP = 8;
-
-/** The coin pile and reward rise this far into place, after `REWARD_REVEAL_DELAY_MS`. */
+/** The reward rises this far into place, after `REWARD_REVEAL_DELAY_MS`. */
 const REWARD_RISE = 16;
+const COIN_SIZE = 32;
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    reward: { alignSelf: 'stretch', alignItems: 'center', gap: t.space.sm },
+    amount: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  });
 
 /**
- * COMPLETED!'s reward: a decorative coin pile and the amount, rising in after
- * `REWARD_REVEAL_DELAY_MS`. Hidden when the win paid nothing (a replay). With a streak bonus, the
- * streak line sits under the amount and the amount counts up to include the bonus; with a level
- * chest, the pile is left out (the chest under the reward is the card's art) and the amount counts
- * up by the chest coins as it opens. Without either, the amount is a plain number.
+ * The level complete popup's reward: a coin and the amount in gold, then the player's coins in
+ * total, rising in after `REWARD_REVEAL_DELAY_MS`. Hidden when the win paid nothing (a replay).
+ * With a streak bonus, the streak line sits under it and the amount counts up to include the bonus;
+ * with a level chest, the amount counts up by the chest coins as it opens. Without either, the
+ * amount is a plain number. Screen readers hear what was paid in all: "You earned 25 coins".
  */
 export function CompletedReward({ coins, streakBonus, chest, reduceMotion }: CompletedRewardProps) {
+  const styles = useThemedStyles(makeStyles);
+  const total = useCoins();
   const entrance = useEntrance({
     reduceMotion,
     delayMs: REWARD_REVEAL_DELAY_MS,
@@ -56,22 +60,26 @@ export function CompletedReward({ coins, streakBonus, chest, reduceMotion }: Com
 
   return (
     <Animated.View style={[styles.reward, entrance]}>
-      {chest === null ? <CoinPile /> : null}
-      {streakBonus === null && chest === null ? (
-        <GameText
-          variant="heading"
-          accessibilityLabel={rewardAccessibilityLabel(coins)}
-          style={styles.rewardText}>
-          +{groupThousands(coins)}
-        </GameText>
-      ) : (
-        <CountedReward
-          coins={coins}
-          streakCoins={streakCoins}
-          chestCoins={chestCoins}
-          reduceMotion={reduceMotion}
-        />
-      )}
+      <View
+        accessible
+        accessibilityRole="text"
+        accessibilityLabel={rewardAccessibilityLabel(coins + streakCoins + chestCoins)}
+        style={styles.amount}>
+        <Coin size={COIN_SIZE} />
+        {streakBonus === null && chest === null ? (
+          <Text variant="display" tone="gold">{`+${groupThousands(coins)}`}</Text>
+        ) : (
+          <CountedReward
+            coins={coins}
+            streakCoins={streakCoins}
+            chestCoins={chestCoins}
+            reduceMotion={reduceMotion}
+          />
+        )}
+      </View>
+      <Text variant="label" tone="muted" align="center">
+        {coinsTotalText(total)}
+      </Text>
       {streakBonus === null ? null : (
         <StreakBonusLine bonus={streakBonus} reduceMotion={reduceMotion} />
       )}
@@ -123,8 +131,7 @@ type CountedRewardProps = {
 /**
  * The reward amount with a streak bonus or a level chest: it starts at `coins`, counts up by the
  * streak bonus `STREAK_BONUS_DELAY_MS` after it mounts, and by the chest coins as the chest opens,
- * each with the coin counter's pulse. Under Reduce Motion it shows the total at once. Screen
- * readers always hear the total.
+ * each with the coin counter's pulse. Under Reduce Motion it shows the total at once.
  */
 function CountedReward({ coins, streakCoins, chestCoins, reduceMotion }: CountedRewardProps) {
   const { isStreakAdded, isChestAdded } = useAddedExtras(streakCoins, chestCoins, reduceMotion);
@@ -134,53 +141,7 @@ function CountedReward({ coins, streakCoins, chestCoins, reduceMotion }: Counted
 
   return (
     <Animated.View style={pulseStyle}>
-      <GameText
-        variant="heading"
-        accessibilityLabel={rewardAccessibilityLabel(total)}
-        style={styles.rewardText}>
-        +{groupThousands(shown)}
-      </GameText>
+      <Text variant="display" tone="gold">{`+${groupThousands(shown)}`}</Text>
     </Animated.View>
   );
 }
-
-/** Six coins in rows of 3, 2 and 1, bottom to top. Decorative: hidden from screen readers. */
-function CoinPile() {
-  return (
-    <View aria-hidden style={styles.pile}>
-      {PILE_ROWS.map((row, rowIndex) => (
-        <View key={row[0]} style={[styles.pileRow, rowIndex > 0 ? styles.pileRowOverlap : null]}>
-          {row.map((id, coinIndex) => (
-            <View key={id} style={coinIndex > 0 ? styles.coinOverlap : null}>
-              <CoinIcon size={PILE_COIN_SIZE} />
-            </View>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  reward: {
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  rewardText: {
-    color: GameColors.gold,
-    textAlign: 'center',
-  },
-  pile: {
-    alignItems: 'center',
-    pointerEvents: 'none',
-  },
-  pileRow: {
-    flexDirection: 'row',
-  },
-  pileRowOverlap: {
-    marginTop: -PILE_ROW_OVERLAP,
-  },
-  coinOverlap: {
-    marginLeft: -PILE_COIN_OVERLAP,
-  },
-});

@@ -13,9 +13,8 @@ import {
 
 /** Table R: key, field, default and range. */
 const TABLE_R = [
-  ['free_undos_per_attempt', 'freeUndosPerAttempt', economy.FREE_UNDOS_PER_ATTEMPT, 0, 10],
+  ['free_undos_per_player', 'freeUndosPerPlayer', economy.FREE_UNDOS_PER_PLAYER, 0, 10],
   ['undo_cost_coins', 'undoCostCoins', economy.UNDO_COST_COINS, 1, 1000],
-  ['add_bottle_cost_coins', 'addBottleCostCoins', economy.ADD_BOTTLE_COST_COINS, 1, 10000],
   ['refill_lives_cost_coins', 'refillLivesCostCoins', economy.REFILL_LIVES_COST_COINS, 1, 10000],
   ['level_reward_easy', 'levelRewardCoins.easy', economy.LEVEL_REWARD_COINS.easy, 0, 1000],
   ['level_reward_medium', 'levelRewardCoins.medium', economy.LEVEL_REWARD_COINS.medium, 0, 1000],
@@ -32,21 +31,6 @@ const TABLE_R = [
   ['first_interstitial_level', 'firstInterstitialLevel', economy.FIRST_INTERSTITIAL_LEVEL, 1, 9999],
   ['interstitial_min_seconds', 'interstitialMinSeconds', economy.INTERSTITIAL_MIN_SECONDS, 0, 3600],
   ['rewarded_coin_multiplier', 'rewardedCoinMultiplier', economy.REWARDED_COIN_MULTIPLIER, 1, 10],
-  [
-    'sign_in_prompt_first_level',
-    'signInPromptFirstLevel',
-    economy.SIGN_IN_PROMPT_FIRST_LEVEL,
-    1,
-    9999,
-  ],
-  [
-    'sign_in_prompt_every_levels',
-    'signInPromptEveryLevels',
-    economy.SIGN_IN_PROMPT_EVERY_LEVELS,
-    1,
-    1000,
-  ],
-  ['sign_in_prompt_max_shows', 'signInPromptMaxShows', economy.SIGN_IN_PROMPT_MAX_SHOWS, 0, 10],
   ['rate_prompt_delay_wins', 'ratePromptDelayWins', economy.RATE_PROMPT_DELAY_WINS, 1, 1000],
   ['rate_prompt_retry_wins', 'ratePromptRetryWins', economy.RATE_PROMPT_RETRY_WINS, 1, 1000],
   ['rate_prompt_max_shows', 'ratePromptMaxShows', economy.RATE_PROMPT_MAX_SHOWS, 0, 10],
@@ -99,23 +83,19 @@ describe('remote setting definitions (T8)', () => {
 
   it('keep the economy defaults', () => {
     expect(REMOTE_SETTING_DEFAULTS).toEqual({
-      free_undos_per_attempt: 3,
-      undo_cost_coins: 10,
-      add_bottle_cost_coins: 100,
+      free_undos_per_player: 3,
+      undo_cost_coins: 50,
       refill_lives_cost_coins: 150,
       level_reward_easy: 10,
       level_reward_medium: 15,
       level_reward_hard: 25,
       level_reward_pro: 40,
       bonus_level_extra_coins: 10,
-      interstitial_every_n_levels: 3,
+      interstitial_every_n_levels: 2,
       first_interstitial_level: 6,
-      interstitial_min_seconds: 180,
+      interstitial_min_seconds: 90,
       rewarded_coin_multiplier: 2,
-      sign_in_prompt_first_level: 5,
-      sign_in_prompt_every_levels: 10,
-      sign_in_prompt_max_shows: 3,
-      rate_prompt_delay_wins: 3,
+      rate_prompt_delay_wins: 5,
       rate_prompt_retry_wins: 10,
       rate_prompt_max_shows: 2,
       daily_reward_day_1: 20,
@@ -136,15 +116,15 @@ describe('remote setting definitions (T8)', () => {
       streak_saver_cost_coins: 60,
       streak_saver_min_streak: 3,
     });
-    expect(economy.INTERSTITIAL_EVERY_N_LEVELS).toBe(3);
+    expect(economy.INTERSTITIAL_EVERY_N_LEVELS).toBe(2);
     expect(economy.FIRST_INTERSTITIAL_LEVEL).toBe(6);
-    expect(economy.INTERSTITIAL_MIN_SECONDS).toBe(180);
+    expect(economy.INTERSTITIAL_MIN_SECONDS).toBe(90);
     expect(economy.REWARDED_COIN_MULTIPLIER).toBe(2);
   });
 
-  it('have 36 unique keys', () => {
-    expect(REMOTE_SETTING_KEYS).toHaveLength(36);
-    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(36);
+  it('have 32 unique keys', () => {
+    expect(REMOTE_SETTING_KEYS).toHaveLength(32);
+    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(32);
     expect(Object.keys(REMOTE_SETTING_DEFAULTS)).toEqual(REMOTE_SETTING_KEYS);
   });
 
@@ -170,9 +150,8 @@ describe('remote setting definitions (T8)', () => {
 describe('remote setting defaults (T8)', () => {
   it('give deeply frozen defaults with the economy values', () => {
     expect(DEFAULT_REMOTE_SETTINGS).toEqual({
-      freeUndosPerAttempt: economy.FREE_UNDOS_PER_ATTEMPT,
+      freeUndosPerPlayer: economy.FREE_UNDOS_PER_PLAYER,
       undoCostCoins: economy.UNDO_COST_COINS,
-      addBottleCostCoins: economy.ADD_BOTTLE_COST_COINS,
       refillLivesCostCoins: economy.REFILL_LIVES_COST_COINS,
       levelRewardCoins: economy.LEVEL_REWARD_COINS,
       bonusLevelExtraCoins: economy.BONUS_LEVEL_EXTRA_COINS,
@@ -180,9 +159,6 @@ describe('remote setting defaults (T8)', () => {
       firstInterstitialLevel: economy.FIRST_INTERSTITIAL_LEVEL,
       interstitialMinSeconds: economy.INTERSTITIAL_MIN_SECONDS,
       rewardedCoinMultiplier: economy.REWARDED_COIN_MULTIPLIER,
-      signInPromptFirstLevel: economy.SIGN_IN_PROMPT_FIRST_LEVEL,
-      signInPromptEveryLevels: economy.SIGN_IN_PROMPT_EVERY_LEVELS,
-      signInPromptMaxShows: economy.SIGN_IN_PROMPT_MAX_SHOWS,
       ratePromptDelayWins: economy.RATE_PROMPT_DELAY_WINS,
       ratePromptRetryWins: economy.RATE_PROMPT_RETRY_WINS,
       ratePromptMaxShows: economy.RATE_PROMPT_MAX_SHOWS,

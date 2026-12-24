@@ -33,6 +33,25 @@ export const GameColors = {
   backdrop: 'rgba(18, 6, 46, 0.72)',
 } as const;
 
+/**
+ * Home's Play button: gold, the violet's opposite, so the one main action stands out from the violet
+ * cards and pills around it, with the deep ink for its label and a darker gold edge under it.
+ */
+export const PlayButtonColors = {
+  face: GameColors.gold,
+  edge: GameColors.goldEdge,
+  label: GameColors.ink,
+} as const;
+
+/** The error fallback screen, which draws without the kit's theme: the gold button on the violet. */
+export const ErrorFallbackColors = {
+  text: GameColors.white,
+  textMuted: GameColors.violetLight,
+  button: GameColors.gold,
+  buttonEdge: GameColors.goldEdge,
+  buttonLabel: GameColors.ink,
+} as const;
+
 /** Two-stop vertical gradients, ordered top then bottom. */
 export const Gradients = {
   background: [GameColors.backgroundTop, GameColors.backgroundBottom],
@@ -42,24 +61,14 @@ export const Gradients = {
   gold: ['#FFD976', '#F2A91F'],
 } as const;
 
-/** The Candy Glass Shop: card faces (top, bottom, edge below), the badge, and the quiet states. */
+/** The quiet states of the candy pill buttons. */
 export const ShopColors = {
-  violetCard: { top: '#9B6BFF', bottom: '#6A35E0', edge: '#33118A' },
-  pinkCard: { top: '#FF7DB6', bottom: '#E63E86', edge: '#9C1C55' },
-  /** The thin light line along the top of a card. */
-  cardGloss: 'rgba(255, 255, 255, 0.35)',
-  /** The ring around the best-value card. */
-  bestValueRing: '#FFC83D',
-  badge: '#FF5FA2',
-  badgeEdge: '#B0245F',
   /** The edge under a gold (pending) price button. */
   goldEdge: '#A86A08',
   /** An unavailable price button: a clear face with a light outline and faded text. */
   mutedFace: 'rgba(255, 255, 255, 0.14)',
   mutedBorder: 'rgba(255, 255, 255, 0.3)',
   mutedText: 'rgba(255, 255, 255, 0.72)',
-  /** The RESTORE PURCHASES link. */
-  link: '#E6D9FF',
 } as const;
 
 /**
@@ -76,15 +85,16 @@ export const GlassColors = {
   /** The thin reflection line on the right. */
   highlightFaint: 'rgba(255, 255, 255, 0.28)',
   /**
-   * The gloss across the flask: light on the left, clear in the middle, shaded on the right. These
+   * The gloss across the tube: light on the left, clear in the middle, shaded on the right. These
    * are opaque, with the strength set as stop opacity, because react-native-svg on Android ignores
    * the alpha of an `rgba()` stop colour.
    */
   glossLight: '#FFFFFF',
   glossShade: '#12062E',
-  /** The lip's gradient, top to bottom. */
-  lipTop: '#FFFFFF',
-  lipBottom: '#D9CCFF',
+  /** The ring lip's gradient, top to bottom, and the dark opening across its middle. */
+  lipTop: '#C9F5F6',
+  lipBottom: '#5DBDC7',
+  lipOpening: '#2C7F8A',
   /** The glow around a selected bottle. */
   selectedGlow: 'rgba(255, 226, 122, 0.45)',
   /** The gold stopper of a completed bottle: its gradient, top to bottom, and its edge. */
@@ -128,42 +138,11 @@ export const ChestColors = {
   edge: '#5A2C0E',
 } as const;
 
-/**
- * The win streak's candy flame: the outer flame's gradient (top, bottom), the darker edge drawn
- * under it, and the inner flame's gradient (top, bottom).
- */
-export const FlameColors = {
-  outerTop: '#FFB23E',
-  outerBottom: '#F2552C',
-  edge: '#A3321A',
-  innerTop: '#FFF6B0',
-  innerBottom: '#FFC83D',
-} as const;
-
 /** The candy heart: top and bottom of its gradient and the edge drawn under it. */
 export const HeartColors = {
   top: '#FF8A7E',
   bottom: '#D9281E',
   edge: '#8E1C16',
-} as const;
-
-/** The Home PLAY button: a lime face in a cream frame, with a dark green outline on the label. */
-export const PlayButtonColors = {
-  faceTop: '#A9E86C',
-  faceMid: '#72C840',
-  faceBottom: '#4FA52B',
-  frame: '#F8E8C6',
-  frameEdge: '#C69C62',
-  labelOutline: '#1F5A12',
-  gloss: 'rgba(255, 255, 255, 0.2)',
-} as const;
-
-/** The HUD counters: the cream pill and its plum value, and the outline on the hearts number. */
-export const CounterColors = {
-  pill: '#FBEAD4',
-  pillEdge: 'rgba(120, 72, 40, 0.28)',
-  value: '#4A1D5E',
-  heartNumberOutline: '#8E1C16',
 } as const;
 
 /** The Home profile tile: a pink frame round a lavender square with a white figure. */
@@ -246,13 +225,9 @@ export const LiquidColors = [
   { name: 'Purple', color: '#C29BFF' },
 ] as const;
 
-/**
- * Lighter shades of each liquid colour, by `ColourId`: `band` for the light band along the top of
- * each colour in a bottle, `surface` for the top of the liquid.
- */
+/** A lighter shade of each liquid colour, by `ColourId`, for the oval on the liquid's surface. */
 export const LiquidShades = LiquidColors.map(({ color }) => ({
-  band: lightenHex(color, 0.38),
-  surface: lightenHex(color, 0.45),
+  surface: lightenHex(color, 0.3),
 }));
 
 export const Spacing = {
@@ -328,6 +303,8 @@ export const Layout = {
   gutter: 16,
   gutterCompact: 12,
   compactBreakpoint: 360,
+  /** Below this window height (points) the game screen's hint card and helper bar shrink. */
+  shortScreenHeight: 700,
   wideBreakpoint: 600,
   maxContentWidth: 560,
   panelMaxWidth: 360,
@@ -343,6 +320,9 @@ export const Motion = {
   pressInMs: 80,
   panelFromScale: 0.85,
   panelFadeMs: 180,
+  /** Next level: the finished level and its popup fade out, then the next level fades in. */
+  levelFadeOutMs: 200,
+  levelFadeInMs: 250,
   /** Gap between the entrances of neighbouring result stars. */
   overlayStepMs: 150,
   /** Rise-and-fade entrance of result overlay elements. */
@@ -353,4 +333,7 @@ export const Motion = {
   coinPulseScale: 1.1,
   coinPulseUpMs: 120,
   coinPulseDownMs: 180,
+  /** The banner slot opening once an ad has loaded, and closing when the banner goes. */
+  bannerExpandMs: 300,
+  bannerCollapseMs: 220,
 } as const;

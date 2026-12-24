@@ -1,69 +1,65 @@
-import { EMPTY_ENV, TEST_UNIT_IDS } from '@/ads/__fixtures__/ads-harness';
-import { parseConsentDebugGeography, resolveAdUnitIds } from '@/ads/ad-units';
+import { EMPTY_ENV, FULL_ENV, UNIT_IDS } from '@/ads/__fixtures__/ads-harness';
+import { parseConsentDebugGeography, resolveAdUnitIds, resolveAppKey } from '@/ads/ad-units';
 import { type AdsEnv } from '@/ads/env';
 
-const VALID_ENV: AdsEnv = {
-  ...EMPTY_ENV,
-  EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID: ' ca-app-pub-1234567890123456/1111111111 ',
-  EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID: 'ca-app-pub-1234567890123456/2222222222',
-  EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID: 'ca-app-pub-1234567890123456/3333333333',
-};
+const APP_KEY = '85460dcd';
 
 describe('resolveAdUnitIds (T7, AC-8)', () => {
-  it('gives development builds the test IDs, even with env values set', () => {
-    expect(resolveAdUnitIds({ isDev: true, env: VALID_ENV, testUnitIds: TEST_UNIT_IDS })).toEqual({
-      ids: TEST_UNIT_IDS,
-      invalidVariables: [],
-    });
-    expect(resolveAdUnitIds({ isDev: true, env: EMPTY_ENV, testUnitIds: TEST_UNIT_IDS })).toEqual({
-      ids: TEST_UNIT_IDS,
-      invalidVariables: [],
-    });
+  it('gives every build the valid, trimmed env values', () => {
+    const env: AdsEnv = { ...FULL_ENV, EXPO_PUBLIC_LEVELPLAY_BANNER_ID: ` ${UNIT_IDS.banner} ` };
+    expect(resolveAdUnitIds(env)).toEqual({ ids: UNIT_IDS, invalidVariables: [] });
   });
 
-  it('gives release builds the valid, trimmed env values', () => {
-    expect(resolveAdUnitIds({ isDev: false, env: VALID_ENV, testUnitIds: TEST_UNIT_IDS })).toEqual({
-      ids: {
-        banner: 'ca-app-pub-1234567890123456/1111111111',
-        interstitial: 'ca-app-pub-1234567890123456/2222222222',
-        rewarded: 'ca-app-pub-1234567890123456/3333333333',
-      },
-      invalidVariables: [],
-    });
+  it('accepts upper and lower case letters and digits', () => {
+    const env: AdsEnv = { ...FULL_ENV, EXPO_PUBLIC_LEVELPLAY_BANNER_ID: 'ABcdEF0123456789' };
+    expect(resolveAdUnitIds(env).ids.banner).toBe('ABcdEF0123456789');
   });
 
-  it('turns a missing or malformed ID off in a release build, never using a test ID', () => {
+  it('turns a missing or malformed ID off, never inventing one', () => {
     const env: AdsEnv = {
-      ...VALID_ENV,
-      EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID: undefined,
-      EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID: 'ca-app-pub-3940256099942544~3347511713',
+      ...FULL_ENV,
+      EXPO_PUBLIC_LEVELPLAY_BANNER_ID: undefined,
+      EXPO_PUBLIC_LEVELPLAY_REWARDED_ID: 'ca-app-pub-3940256099942544~3347511713',
     };
-    expect(resolveAdUnitIds({ isDev: false, env, testUnitIds: TEST_UNIT_IDS })).toEqual({
-      ids: {
-        banner: null,
-        interstitial: 'ca-app-pub-1234567890123456/2222222222',
-        rewarded: null,
-      },
-      invalidVariables: [
-        'EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID',
-        'EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID',
-      ],
+    expect(resolveAdUnitIds(env)).toEqual({
+      ids: { banner: null, interstitial: UNIT_IDS.interstitial, rewarded: null },
+      invalidVariables: ['EXPO_PUBLIC_LEVELPLAY_BANNER_ID', 'EXPO_PUBLIC_LEVELPLAY_REWARDED_ID'],
     });
   });
 
-  it.each(['', '   ', 'ca-app-pub-123/456', 'abc', 'ca-app-pub-1234567890123456/12345678901'])(
-    'rejects %p',
-    (value) => {
-      const env = { ...VALID_ENV, EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID: value };
-      const { ids, invalidVariables } = resolveAdUnitIds({
-        isDev: false,
-        env,
-        testUnitIds: TEST_UNIT_IDS,
-      });
-      expect(ids.interstitial).toBeNull();
-      expect(invalidVariables).toEqual(['EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID']);
-    },
-  );
+  it('turns every format off with an empty env', () => {
+    expect(resolveAdUnitIds(EMPTY_ENV).ids).toEqual({
+      banner: null,
+      interstitial: null,
+      rewarded: null,
+    });
+  });
+
+  it.each([
+    '',
+    '   ',
+    'abc',
+    'a'.repeat(33),
+    'has space1',
+    'ca-app-pub-1234567890123456/1234567890',
+  ])('rejects %p', (value) => {
+    const env = { ...FULL_ENV, EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID: value };
+    const { ids, invalidVariables } = resolveAdUnitIds(env);
+    expect(ids.interstitial).toBeNull();
+    expect(invalidVariables).toEqual(['EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID']);
+  });
+});
+
+describe('resolveAppKey', () => {
+  it('returns a long enough key, trimmed', () => {
+    expect(resolveAppKey({ ...EMPTY_ENV, EXPO_PUBLIC_LEVELPLAY_APP_KEY: ` ${APP_KEY} ` })).toBe(
+      APP_KEY,
+    );
+  });
+
+  it.each([undefined, '', '  ', 'short', 'has spaces', 'a$b$c$d$'])('rejects %p', (raw) => {
+    expect(resolveAppKey({ ...EMPTY_ENV, EXPO_PUBLIC_LEVELPLAY_APP_KEY: raw })).toBeNull();
+  });
 });
 
 describe('parseConsentDebugGeography (T7, AC-9)', () => {

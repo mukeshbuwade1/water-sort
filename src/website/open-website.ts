@@ -8,7 +8,7 @@ import { getPlayerSnapshot } from '@/player/store';
 import { type LinkDetails, type WebsitePage, websiteUrl } from '@/website/links';
 
 /** Where in the game a website link was opened from, saved with what the player sends. */
-export type LinkScreen = 'settings' | 'profile';
+export type LinkScreen = 'settings' | 'profile' | 'game';
 
 /** The signed-in Firebase uid (the player ID the website shows), or null. */
 function playerId(): string | null {

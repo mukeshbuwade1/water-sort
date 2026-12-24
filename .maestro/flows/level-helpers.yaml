@@ -4,7 +4,7 @@ appId: com.water.sort.game.puzzle
 name: Undo, reset and add bottle work on a level
 ---
 - runFlow: ../subflows/launch-fresh.yaml
-- tapOn: 'Play level 1'
+- tapOn: 'Play'
 - extendedWaitUntil:
     visible: 'Bottle 5: empty'
     timeout: 15000
@@ -38,7 +38,7 @@ name: Undo, reset and add bottle work on a level
 - extendedWaitUntil:
     visible: 'Start this level again.*'
     timeout: 5000
-- tapOn: 'Reset level'
+- tapOn: 'Reset'
 - extendedWaitUntil:
     notVisible: 'Start this level again.*'
     timeout: 5000
@@ -46,10 +46,10 @@ name: Undo, reset and add bottle work on a level
 - assertVisible: 'Bottle 4: empty'
 
 # ADD BOTTLE spends 100 of the 220 coins for a sixth, empty bottle.
-- assertVisible: 'Coins: 220'
+- assertVisible: '220 coins'
 - tapOn: 'Add Bottle, 100 coins'
 - extendedWaitUntil:
     visible: 'Bottle 6: empty'
     timeout: 5000
-- assertVisible: 'Coins: 120'
+- assertVisible: '120 coins'
 - assertVisible: 'Add Bottle, used'

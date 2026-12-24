@@ -47,6 +47,19 @@ describe('showRewarded: the show and its reward (T3, AC-22)', () => {
     expect(onClosed).not.toHaveBeenCalled();
   });
 
+  it('grants no bottle for an ad closed without the reward, and logs the placement', async () => {
+    const harness = await ready();
+    const { onEarned, onClosed } = watch(harness, 'add_bottle', 1);
+    harness.rewarded().emit({ type: 'opened' });
+    expect(loggedParams(harness, 'ad_shown')).toEqual([
+      { format: 'rewarded', placement: 'add_bottle' },
+    ]);
+    harness.rewarded().emit({ type: 'closed' });
+    expect(onEarned).not.toHaveBeenCalled();
+    expect(onClosed).toHaveBeenCalledWith(false);
+    expect(loggedParams(harness, 'ad_reward_earned')).toEqual([]);
+  });
+
   it('grants once for a duplicate EARNED_REWARD, then closes with the reward', async () => {
     const harness = await ready();
     const { onEarned, onClosed } = watch(harness, 'double_coins', 25);

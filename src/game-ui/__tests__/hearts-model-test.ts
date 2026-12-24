@@ -1,18 +1,13 @@
 import {
-  ALL_HEARTS_FULL_TEXT,
   getRefillState,
-  HEARTS_PANEL_TITLE,
   HEARTS_READY_ANNOUNCEMENT,
   hasLifeToPlay,
-  heartsCountText,
   heartsPillAccessibilityLabel,
   heartsReadyAccessibilityLabel,
-  heartsStatusAccessibilityLabel,
   nextHeartAccessibilityLabel,
   REFILL_DONE_ANNOUNCEMENT,
-  refillAccessibilityLabel,
+  refillButtonLabel,
   type RefillState,
-  secondsUntilFull,
 } from '@/game-ui/hearts-model';
 import { requestOutOfHeartsPanel, takeOutOfHeartsRequest } from '@/game-ui/out-of-hearts-request';
 import { LIFE_REGEN_MS, type LivesState, type LivesStatus } from '@/player/lives';
@@ -42,8 +37,7 @@ describe('getRefillState (Table L)', () => {
 describe('hearts strings (Table A)', () => {
   it.each<[string, string]>([
     [nextHeartAccessibilityLabel(754), 'No hearts left. Next heart in 12 minutes 34 seconds'],
-    [refillAccessibilityLabel('affordable'), 'Refill all hearts for 150 coins'],
-    [refillAccessibilityLabel('short'), 'Refill all hearts for 150 coins, not enough coins'],
+    [refillButtonLabel(), 'Refill for 150 coins'],
     [heartsReadyAccessibilityLabel(1), 'Hearts: 1. You can play again'],
     [HEARTS_READY_ANNOUNCEMENT, 'You have a heart. You can play again.'],
     [REFILL_DONE_ANNOUNCEMENT, 'Hearts refilled.'],
@@ -62,37 +56,6 @@ describe('heartsPillAccessibilityLabel (Table P)', () => {
     [4, 59, 'Hearts: 4 of 5, next heart in less than a minute'],
   ])('%i hearts, next in %p: %s', (lives, nextLifeInSeconds, expected) => {
     expect(heartsPillAccessibilityLabel(lives, nextLifeInSeconds)).toBe(expected);
-  });
-});
-
-describe('secondsUntilFull (Table H)', () => {
-  it.each<[number, number | null, number | null]>([
-    [5, null, null],
-    [4, 30, 30],
-    [3, 754, 1954],
-    [1, 1200, 4800],
-    [0, 1200, 6000],
-  ])('%i hearts, next in %p: %p', (lives, nextLifeInSeconds, expected) => {
-    expect(secondsUntilFull(lives, nextLifeInSeconds)).toBe(expected);
-  });
-});
-
-describe('HEARTS panel strings (Table H)', () => {
-  it.each<[string, string]>([
-    [heartsCountText(3), '3 OF 5 HEARTS'],
-    [heartsStatusAccessibilityLabel(5, null), 'Hearts: 5 of 5. All hearts are full'],
-    [
-      heartsStatusAccessibilityLabel(3, 754),
-      'Hearts: 3 of 5. Next heart in 12 minutes 34 seconds. All hearts full in 32 minutes 34 seconds',
-    ],
-    [
-      heartsStatusAccessibilityLabel(4, 30),
-      'Hearts: 4 of 5. Next heart in 0 minutes 30 seconds. All hearts full in 0 minutes 30 seconds',
-    ],
-    [HEARTS_PANEL_TITLE, 'HEARTS'],
-    [ALL_HEARTS_FULL_TEXT, 'All hearts are full'],
-  ])('%s', (actual, expected) => {
-    expect(actual).toBe(expected);
   });
 });
 

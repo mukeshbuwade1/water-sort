@@ -200,6 +200,34 @@ module.exports = defineConfig([
   },
 
   {
+    // Screens built on the shared game kit make their styles from its theme inside a function
+    // (useThemedStyles), which this rule cannot follow. Once every screen is on the kit, turn it
+    // off everywhere, as the kit's own lint config does.
+    files: [
+      'src/kit/**',
+      'src/components/me/**',
+      'src/components/settings/**',
+      'src/components/prompts/**',
+      'src/components/home/**',
+      'src/components/shop/**',
+      'src/components/daily-reward/**',
+      'src/components/play/**',
+      'src/components/game/completed-*.tsx',
+      'src/components/game/failed-overlay.tsx',
+      'src/components/game/first-level-hint.tsx',
+      'src/components/game/helper-bar.tsx',
+      'src/components/game/no-moves-panel.tsx',
+      'src/components/game/result-overlay-parts.tsx',
+      'src/components/game/streak-saver-row.tsx',
+      'src/components/game/streak-bonus-line.tsx',
+      'src/components/game/win-stars.tsx',
+    ],
+    rules: {
+      'react-native/no-unused-styles': 'off',
+    },
+  },
+
+  {
     // Node scripts and config files run outside the app
     files: [...JS_FILES.map((p) => `scripts/${p}`), '*.config.js'],
     rules: {

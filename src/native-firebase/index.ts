@@ -12,3 +12,4 @@ export {
   type NativeRemoteValue,
   type RemoteValueSource,
 } from '@/native-firebase/types';
+export { reportError } from '@/native-firebase/report-error';

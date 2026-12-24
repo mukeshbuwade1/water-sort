@@ -1,5 +1,6 @@
-# SETTINGS from Home: Sound, Music and Vibration switch off, stay off after a restart, and switch
-# back on. The website links are listed (not opened: they leave the app).
+# Settings from Home's gear: How to play opens its steps, Sound, Music and Vibration switch off,
+# stay off after a restart, and switch back on. The website links are listed (not opened: they leave
+# the app).
 appId: com.water.sort.game.puzzle
 name: Settings toggles persist
 ---
@@ -12,25 +13,35 @@ name: Settings toggles persist
 - assertVisible: 'Report a bug'
 - assertVisible: 'Feedback'
 
-- tapOn:
-    text: 'Sound'
-    checked: true
-- tapOn:
-    text: 'Music'
-    checked: true
-- tapOn:
-    text: 'Vibration'
-    checked: true
-- assertVisible:
-    text: 'Sound'
-    checked: false
-- assertVisible:
-    text: 'Music'
-    checked: false
-- assertVisible:
-    text: 'Vibration'
-    checked: false
+- tapOn: 'How to play'
+- extendedWaitUntil:
+    visible: 'Step 1: Tap a bottle to pick it up.'
+    timeout: 5000
+- assertVisible: 'Step 3: Fill each bottle with one colour to win.'
 - tapOn: 'Close'
+- extendedWaitUntil:
+    notVisible: 'Step 1: Tap a bottle to pick it up.'
+    timeout: 5000
+
+- tapOn:
+    text: 'Sound'
+    checked: true
+- tapOn:
+    text: 'Music'
+    checked: true
+- tapOn:
+    text: 'Vibration'
+    checked: true
+- assertVisible:
+    text: 'Sound'
+    checked: false
+- assertVisible:
+    text: 'Music'
+    checked: false
+- assertVisible:
+    text: 'Vibration'
+    checked: false
+- tapOn: 'Back'
 - extendedWaitUntil:
     notVisible: 'Privacy policy'
     timeout: 5000
@@ -39,7 +50,7 @@ name: Settings toggles persist
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 60000
 - tapOn: 'Settings'
 - extendedWaitUntil:

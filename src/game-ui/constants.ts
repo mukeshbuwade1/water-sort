@@ -2,16 +2,25 @@
  * Board layout and motion constants for the game screen. Pure values only: no React Native, so the
  * layout and pour maths can be unit-tested in Node.
  */
-import { Motion, Spacing } from '@/constants/theme';
+import { Layout, Motion, Spacing } from '@/constants/theme';
 
 /** Most bottles in one row. The bottle width always assumes a full row, so sizes stay steady. */
 export const MAX_BOTTLES_PER_ROW = 5;
 
-/** Bottle height divided by bottle width. */
-export const BOTTLE_ASPECT = 2.7;
+/** Bottle height divided by bottle width for the tall test tube, wherever the board fits it. */
+export const BOTTLE_ASPECT = 3.7;
+
+/** The shortest the tube gets, as height divided by width, on a board too short for the tall one. */
+export const MIN_BOTTLE_ASPECT = 2.7;
 
 /** Horizontal gap between bottles, as a fraction of the bottle width (split across both sides). */
 export const BOTTLE_GAP_RATIO = 0.3;
+
+/**
+ * The narrowest bottle whose cell (the bottle plus its gaps) is still a full touch target wide.
+ * Below this the tube gets shorter instead of narrower, until it reaches `MIN_BOTTLE_ASPECT`.
+ */
+export const MIN_TOUCH_BOTTLE_WIDTH = Math.ceil(Layout.minTouchTarget / (1 + BOTTLE_GAP_RATIO));
 
 /** Widest a bottle gets, in points, so tablets and wide web windows do not show giant bottles. */
 export const MAX_BOTTLE_WIDTH = 72;

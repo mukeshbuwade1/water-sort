@@ -5,14 +5,11 @@ import Svg, { Path } from 'react-native-svg';
 import { BottleCap } from '@/components/game/bottle-cap';
 import { BottleGlass, type LiquidTransfer } from '@/components/game/bottle-glass';
 import { CompletionSparkle } from '@/components/game/completion-sparkle';
+import { HintMarker } from '@/components/game/hint-marker';
 import { GameColors } from '@/constants/theme';
 import { type Bottle } from '@/game';
-import {
-  type BottleGeometry,
-  FLASK_HEIGHT,
-  FLASK_OUTER_PATH,
-  FLASK_WIDTH,
-} from '@/game-ui/bottle-geometry';
+import { type BottleGeometry } from '@/game-ui/bottle-geometry';
+import { type HintRole } from '@/game-ui/hint';
 import { type PourPose } from '@/game-ui/pour-pose';
 import { useBottleMotion } from '@/game-ui/use-bottle-motion';
 
@@ -26,6 +23,8 @@ type BottleButtonProps = {
   frame: { x: number; y: number; width: number; height: number };
   geometry: BottleGeometry;
   isSelected: boolean;
+  /** This bottle's part in a shown hint (pour from it, or into it), or null. */
+  hintRole: HintRole | null;
   pour: BottlePour | null;
   shakeToken: number | null;
   celebrateToken: number | null;
@@ -40,7 +39,7 @@ type BottleButtonProps = {
 
 /** The selected bottle and the pouring source draw above every other bottle. */
 const RAISED_Z_INDEX = 1;
-/** Width of the red invalid-move outline, in flask units. */
+/** Width of the red invalid-move outline, in tube units. */
 const FLASH_STROKE_UNITS = 4;
 
 /**
@@ -55,6 +54,7 @@ export function BottleButton({
   frame,
   geometry,
   isSelected,
+  hintRole,
   pour,
   shakeToken,
   celebrateToken,
@@ -99,14 +99,12 @@ export function BottleButton({
             bottle={bottle}
             transfer={pour}
             isSelected={isSelected}
+            isComplete={isComplete}
           />
           <Animated.View pointerEvents="none" aria-hidden style={[styles.flash, flashStyle]}>
-            <Svg
-              width={geometry.width}
-              height={geometry.height}
-              viewBox={`0 0 ${FLASK_WIDTH} ${FLASK_HEIGHT}`}>
+            <Svg width={geometry.width} height={geometry.height} viewBox={geometry.shape.viewBox}>
               <Path
-                d={FLASK_OUTER_PATH}
+                d={geometry.shape.outerPath}
                 fill="none"
                 stroke={GameColors.redTop}
                 strokeWidth={FLASH_STROKE_UNITS}
@@ -115,6 +113,9 @@ export function BottleButton({
             </Svg>
           </Animated.View>
           {isComplete ? <BottleCap geometry={geometry} /> : null}
+          {hintRole === null ? null : (
+            <HintMarker role={hintRole} geometry={geometry} reduceMotion={reduceMotion} />
+          )}
           {isComplete ? (
             <CompletionSparkle
               token={celebrateToken}

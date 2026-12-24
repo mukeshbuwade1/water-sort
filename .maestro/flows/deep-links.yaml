@@ -7,17 +7,19 @@ name: Level links open only unlocked levels
 
 - openLink: 'watersort://play/5'
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 10000
+- assertVisible: 'Level 1'
 - assertNotVisible: 'Level 5'
 
 - openLink: 'watersort://play/not-a-level'
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 10000
 
+# Home's level card also reads "Level 1", so wait for the board itself.
 - openLink: 'watersort://play/1'
 - extendedWaitUntil:
-    visible: 'Level 1'
+    visible: 'Bottle 5: empty'
     timeout: 10000
-- assertVisible: 'Bottle 5: empty'
+- assertVisible: 'Level 1'

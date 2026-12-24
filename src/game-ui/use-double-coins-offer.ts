@@ -58,7 +58,7 @@ export function useDoubleCoinsOffer(winCoins: number): {
     shownCoins: isEarned ? winCoins + extra : winCoins,
     offer: isOffered
       ? {
-          label: doubleCoinsLabel(multiplier),
+          label: doubleCoinsLabel(multiplier, winCoins),
           accessibilityLabel: doubleCoinsAccessibilityLabel(extra),
           disabled: status === 'showing',
           onPress: watchAd,

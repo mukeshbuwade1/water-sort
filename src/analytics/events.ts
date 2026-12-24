@@ -8,9 +8,9 @@ import type { PaidHelper } from '@/game-ui/helper-bar-model';
 import type { FailReason } from '@/game-ui/level-outcome';
 import type { SettingKey, StarRating } from '@/player/types';
 
-export type HelperKindParam = 'undo' | 'add_bottle' | 'reset';
+export type HelperKindParam = 'undo' | 'add_bottle' | 'reset' | 'hint';
 
-export type CoinSpendItem = 'undo' | 'add_bottle' | 'refill';
+export type CoinSpendItem = 'undo' | 'add_bottle' | 'refill' | 'hint';
 
 export type FailReasonParam = 'gave_up' | 'timeout';
 
@@ -19,9 +19,17 @@ export type SettingValueParam = 'on' | 'off';
 export type AdFormatParam = 'banner' | 'interstitial' | 'rewarded';
 
 export type AdPlacementParam =
-  'game_banner' | 'level_complete' | 'double_coins' | 'free_heart' | 'shop_coins';
+  | 'app_banner'
+  | 'level_complete'
+  | 'double_coins'
+  | 'free_heart'
+  | 'shop_coins'
+  | 'add_bottle'
+  | 'undo'
+  | 'hint';
 
-export type RewardedPlacementParam = 'double_coins' | 'free_heart' | 'shop_coins';
+export type RewardedPlacementParam =
+  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo' | 'hint';
 
 export type AdStageParam = 'load' | 'show';
 
@@ -45,8 +53,6 @@ export type SignInResultParam = 'linked' | 'switched';
 export type SignInFailReasonParam =
   'cancelled' | 'no_account' | 'network' | 'unavailable' | 'other';
 
-export type SignInPromptResultParam = 'signed_in' | 'not_now';
-
 export type RatePromptResultParam = 'rate' | 'later';
 
 /** Each event's parameters, all required; `null` for an event that takes none. */
@@ -67,13 +73,11 @@ export type AnalyticsEvents = {
   setting_changed: { key: SettingKey; value: SettingValueParam };
   ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
-  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`. */
+  /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
   purchase_started: { product: ShopProductParam };
   purchase_completed: { product: ShopProductParam };
   purchase_failed: { product: ShopProductParam; reason: PurchaseFailReasonParam };
-  sign_in_prompt_shown: { level: number };
-  sign_in_prompt_result: { result: SignInPromptResultParam };
   sign_in_success: {
     method: SignInMethodParam;
     result: SignInResultParam;
@@ -114,7 +118,7 @@ export type AnalyticsEventArgs<N extends AnalyticsEventName> = AnalyticsEvents[N
   ? []
   : [params: AnalyticsEvents[N]];
 
-export type AnalyticsScreen = 'home' | 'shop' | 'leaderboard' | 'game';
+export type AnalyticsScreen = 'home' | 'shop' | 'me' | 'settings' | 'leaderboard' | 'game';
 
 const FAIL_REASON_PARAMS = { gaveUp: 'gave_up', timeout: 'timeout' } as const satisfies Record<
   FailReason,
@@ -125,6 +129,7 @@ const HELPER_KIND_PARAMS = {
   undo: 'undo',
   addBottle: 'add_bottle',
   reset: 'reset',
+  hint: 'hint',
 } as const satisfies Record<PaidHelper | 'reset', HelperKindParam>;
 
 /** The ad error reasons that are not `other` (Table E). */
@@ -140,7 +145,7 @@ export function failReasonParam(reason: FailReason): FailReasonParam {
   return FAIL_REASON_PARAMS[reason];
 }
 
-/** `addBottle` is sent as `add_bottle`; `undo` and `reset` stay as they are. */
+/** `addBottle` is sent as `add_bottle`; `undo`, `reset` and `hint` stay as they are. */
 export function helperKindParam<H extends PaidHelper | 'reset'>(
   helper: H,
 ): (typeof HELPER_KIND_PARAMS)[H] {

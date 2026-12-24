@@ -1,75 +1,46 @@
+import { Card, Text, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
 import { StyleSheet, View } from 'react-native';
 
-import { CandyCard } from '@/components/shop/candy-card';
 import { CoinPile } from '@/components/shop/coin-pile';
 import { PriceButton } from '@/components/shop/price-button';
 import { ShopBadge } from '@/components/shop/shop-badge';
-import { GameText } from '@/components/ui/game-text';
-import { Spacing, Typography } from '@/constants/theme';
 import { type CoinPackView } from '@/game-ui/shop-model';
-
-/** How far "Purchase pending" may shrink to stay on one line in a narrow card or at large text. */
-const STATUS_MIN_FONT_SCALE = 0.6;
 
 type CoinPackCardProps = {
   view: CoinPackView;
   onBuy: () => void;
 };
 
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
+    info: { flex: 1, gap: 2 },
+  });
+
 /**
- * One coin pack on a violet candy card (with a gold ring for best value): its badge (if any), a
- * coin pile, the amount and COINS, a status line ("Purchase pending", otherwise empty with its
- * height kept so every card is the same height) and the price button.
+ * One coin pack as a row: a coin pile that grows with the pack, the coins with the pack's badge
+ * (if any) and "Purchase pending" while Google Play holds it, then the price button. Best value
+ * sits on the tinted card so it stands out from the others.
  */
 export function CoinPackCard({ view, onBuy }: CoinPackCardProps) {
+  const styles = useThemedStyles(makeStyles);
   const { badge, badgeText, pileCoins, amountText, statusText, button } = view;
 
   return (
-    <CandyCard tone="violet" highlighted={badge === 'bestValue'} style={styles.card}>
-      {badge !== null && badgeText !== null ? <ShopBadge text={badgeText} /> : null}
-      <CoinPile count={pileCoins} />
-      <View aria-hidden style={styles.amount}>
-        <GameText variant="heading" numberOfLines={1} adjustsFontSizeToFit>
-          {amountText}
-        </GameText>
-        <GameText variant="label" numberOfLines={1} style={styles.unit}>
-          COINS
-        </GameText>
-      </View>
-      <GameText
-        variant="label"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={STATUS_MIN_FONT_SCALE}
-        style={styles.status}>
-        {statusText ?? ''}
-      </GameText>
-      <View style={styles.button}>
+    <Card variant={badge === 'bestValue' ? 'soft' : 'surface'}>
+      <View style={styles.row}>
+        <CoinPile count={pileCoins} />
+        <View style={styles.info}>
+          <Text variant="headline" numberOfLines={1}>{`${amountText} coins`}</Text>
+          {badgeText === null ? null : <ShopBadge text={badgeText} />}
+          {statusText === null ? null : (
+            <Text variant="caption" tone="accent">
+              {statusText}
+            </Text>
+          )}
+        </View>
         <PriceButton button={button} onPress={onBuy} />
       </View>
-    </CandyCard>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    alignItems: 'center',
-    gap: Spacing.one,
-    paddingTop: Spacing.four,
-    paddingHorizontal: Spacing.two,
-    paddingBottom: Spacing.two,
-  },
-  amount: {
-    alignItems: 'center',
-  },
-  unit: {
-    marginTop: -Spacing.one,
-  },
-  status: {
-    minHeight: Typography.label.lineHeight,
-  },
-  button: {
-    alignSelf: 'stretch',
-  },
-});

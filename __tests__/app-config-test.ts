@@ -3,7 +3,9 @@ import { type ExpoConfig } from 'expo/config';
 import {
   AD_ID_PERMISSION,
   AD_SERVICES_PERMISSIONS,
+  LEVELPLAY_PLUGIN,
   ADMOB_SAMPLE_ANDROID_APP_ID,
+  isSentryBuild,
   createAppConfig,
   isAdsBuild,
   NO_DEVICE_TRANSFER_PLUGIN,
@@ -72,6 +74,7 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
       'react-native-google-mobile-ads',
       { androidAppId: 'ca-app-pub-3940256099942544~3347511713', delayAppMeasurementInit: true },
     ],
+    './plugins/with-levelplay',
     [
       'expo-build-properties',
       {
@@ -103,7 +106,7 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
     admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
   });
 
-  it('keeps every app.json value and adds only the AdMob plugin', () => {
+  it('keeps every app.json value and adds only the AdMob and LevelPlay plugins', () => {
     expect(config).toEqual(CONFIG_WITHOUT_GOOGLE_SERVICES);
   });
 
@@ -112,6 +115,7 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
       'expo-router',
       'expo-splash-screen',
       'react-native-google-mobile-ads',
+      LEVELPLAY_PLUGIN,
       'expo-build-properties',
       NO_DEVICE_TRANSFER_PLUGIN,
     ]);
@@ -292,5 +296,30 @@ describe('createAppConfig and the ads switch', () => {
     for (const raw of [undefined, '', ' ', 'true', 'TRUE', ' True ', 'false', '1', 'yes']) {
       expect(isAdsBuild(raw)).toBe(areAdsEnabled(raw));
     }
+  });
+});
+
+describe('createAppConfig and the Sentry switch', () => {
+  it('has no Sentry plugin by default', () => {
+    expect(JSON.stringify(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins)).not.toContain('sentry');
+  });
+
+  it('adds the Sentry plugin last when the build has a DSN', () => {
+    const config = createAppConfig({
+      hasGoogleServicesFile: true,
+      admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+      sentryEnabled: true,
+    });
+    expect(config.plugins?.at(-1)).toBe('@sentry/react-native/expo');
+  });
+});
+
+describe('isSentryBuild (the same rule as the app uses)', () => {
+  it('is true only for a well-formed DSN', () => {
+    expect(isSentryBuild('https://abc@o1.ingest.sentry.io/42')).toBe(true);
+    expect(isSentryBuild(' https://abc@o1.ingest.sentry.io/42 ')).toBe(true);
+    expect(isSentryBuild(undefined)).toBe(false);
+    expect(isSentryBuild('')).toBe(false);
+    expect(isSentryBuild('https://o1.ingest.sentry.io/42')).toBe(false);
   });
 });

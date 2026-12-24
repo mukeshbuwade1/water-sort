@@ -14,7 +14,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  initialWindowMetrics,
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { GameText } from '@/components/ui/game-text';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
@@ -70,11 +74,14 @@ export function GamePanel({
       navigationBarTranslucent
       visible={visible}
       onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" enabled={avoidKeyboard} style={styles.backdrop}>
-        <GamePanelFrame title={title} scrollable={scrollable} onClose={onClose}>
-          {children}
-        </GamePanelFrame>
-      </KeyboardAvoidingView>
+      {/* The Modal covers the whole window, banner included, so it measures the window's insets. */}
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <KeyboardAvoidingView behavior="padding" enabled={avoidKeyboard} style={styles.backdrop}>
+          <GamePanelFrame title={title} scrollable={scrollable} onClose={onClose}>
+            {children}
+          </GamePanelFrame>
+        </KeyboardAvoidingView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

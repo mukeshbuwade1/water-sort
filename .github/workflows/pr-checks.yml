@@ -15,6 +15,8 @@ concurrency:
 
 permissions:
   contents: read
+  # The shared game kit is a private package on GitHub Packages.
+  packages: read
 
 jobs:
   checks:
@@ -31,14 +33,20 @@ jobs:
         with:
           version: 12.21.0
 
+      # registry-url writes a user-level .npmrc that reads NODE_AUTH_TOKEN; pnpm reads tokens only
+      # from there. The kit's packages must grant this repository read access (docs/game-kit.md).
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: '@mukeshbuwade1'
 
       - name: Install dependencies
         id: install
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # expo-env.d.ts is git-ignored (Expo writes it on `expo start`), but tsconfig needs it.
       - name: Write the Expo types file

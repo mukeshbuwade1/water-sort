@@ -63,12 +63,12 @@ function readRewards(rewards: unknown): PlayerRewards {
 }
 
 describe('schema 3 defaults (AC-1)', () => {
-  it('is schema 3, with rewards after prompts and before createdAt', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(3);
+  it('is schema 4, with rewards after prompts and before freeUndosUsed', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(4);
     const data = createDefaultPlayerData(NOW, random);
     const keys = Object.keys(data);
     expect(keys.indexOf('rewards')).toBe(keys.indexOf('prompts') + 1);
-    expect(keys.indexOf('createdAt')).toBe(keys.indexOf('rewards') + 1);
+    expect(keys.indexOf('freeUndosUsed')).toBe(keys.indexOf('rewards') + 1);
   });
 
   it('starts with a copy of the frozen default rewards', () => {
@@ -102,32 +102,38 @@ describe('schema 3 defaults (AC-1)', () => {
 });
 
 describe('local migration of rewards (AC-2)', () => {
-  it('repairs a schema 2 document into schema 3, keeping every other field', () => {
+  it('repairs a schema 2 document into schema 4, keeping every other field', () => {
     const { data, status } = parse(SCHEMA_2);
     expect(status).toBe('repaired');
-    expect(data).toEqual({ ...SCHEMA_2, schemaVersion: 3, rewards: DEFAULT_REWARDS });
+    expect(data).toEqual({
+      ...SCHEMA_2,
+      schemaVersion: 4,
+      rewards: DEFAULT_REWARDS,
+      freeUndosUsed: 0,
+    });
     expect(data.rewards).not.toBe(DEFAULT_REWARDS);
   });
 
-  it('repairs a schema 1 document into schema 3, with default prompts and rewards', () => {
+  it('repairs a schema 1 document into schema 4, with default prompts and rewards', () => {
     const { data, status } = parse(SCHEMA_1);
     expect(status).toBe('repaired');
     expect(data).toEqual({
       ...SCHEMA_1,
-      schemaVersion: 3,
+      schemaVersion: 4,
       prompts: DEFAULT_PROMPTS,
       rewards: DEFAULT_REWARDS,
+      freeUndosUsed: 0,
     });
   });
 
-  it('reads a clean schema 3 document as current', () => {
+  it('reads a clean schema 4 document as current', () => {
     const stored = { ...createDefaultPlayerData(NOW, random), rewards: VALID_REWARDS };
     const json = JSON.stringify(stored);
     expect(parseStoredPlayerData(json, NOW, random)).toEqual({ data: stored, status: 'current' });
   });
 
   it('reads a document from a newer schema as newer', () => {
-    expect(parse({ ...withRewards(VALID_REWARDS), schemaVersion: 4 }).status).toBe('newer');
+    expect(parse({ ...withRewards(VALID_REWARDS), schemaVersion: 5 }).status).toBe('newer');
   });
 
   it('floors and clamps each number like the other counts', () => {

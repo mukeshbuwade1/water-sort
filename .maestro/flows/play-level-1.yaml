@@ -1,37 +1,49 @@
-# The core loop: PLAY opens level 1, ten pours win it, COMPLETED! shows the stars and the coins,
-# CONTINUE opens level 2, and the progress survives a restart.
+# The core loop: Play opens level 1, whose coach hint teaches the two taps of a pour, ten pours win
+# it, the level complete popup shows the stars, the moves and the coins, Next level opens level 2
+# without the hint, and the progress survives a restart. Home's level card and the level's header
+# both read "Level 1", so the flow waits for text only the board shows.
 appId: com.water.sort.game.puzzle
 name: Winning level 1 unlocks level 2
 tags:
   - smoke
 ---
 - runFlow: ../subflows/launch-fresh.yaml
-- tapOn: 'Play level 1'
+- tapOn: 'Play'
 - extendedWaitUntil:
-    visible: 'Level 1'
+    visible: 'Difficulty: Easy'
     timeout: 15000
-- assertVisible: 'Difficulty: Easy'
+- assertVisible: 'Level 1'
+- assertVisible: 'Tap a bottle to pick it up.'
+- tapOn: 'Bottle 1:.*'
+- assertVisible: 'Now tap another bottle to pour into it.*'
+- tapOn: 'Bottle 1:.*'
+- assertVisible: 'Tap a bottle to pick it up.'
 - runFlow: ../subflows/solve-level-1.yaml
 
 - extendedWaitUntil:
-    visible: 'COMPLETED!'
+    visible: 'Level 1 complete!'
     timeout: 15000
 - assertVisible: '3 of 3 stars'
+- assertVisible: '10 moves'
+- assertVisible: 'No helpers'
 - assertVisible: 'You earned 10 coins'
-- tapOn: 'Continue to level 2'
+- tapOn: 'Next level'
 - extendedWaitUntil:
     visible: 'Level 2'
     timeout: 15000
 - assertVisible: 'Win streak: 1 win'
-- assertVisible: 'Coins: 230'
+- assertVisible: '230 coins'
+- assertNotVisible: 'Tap a bottle to pick it up.'
 
 # Home now offers level 2, also after a restart.
 - tapOn: 'Home'
 - extendedWaitUntil:
-    visible: 'Play level 2'
+    visible: 'Play'
     timeout: 10000
+- assertVisible: 'Level 2'
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: 'Play level 2'
+    visible: 'Play'
     timeout: 60000
+- assertVisible: 'Level 2'

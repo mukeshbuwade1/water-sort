@@ -1,6 +1,6 @@
-# Opens the name editor from PROFILE and clears the field, ready for `inputText`. The field focuses
+# Opens the name editor on Me and clears the field, ready for `inputText`. The field focuses
 # itself, so the flow never taps it. On a new emulator Gboard may first cover the screen with its
-# one-time "Try out your stylus" tour; CANCEL closes it.
+# one-time "Try out your stylus" tour; its Cancel closes it.
 appId: com.water.sort.game.puzzle
 ---
 - tapOn: 'Edit name'
@@ -10,6 +10,6 @@ appId: com.water.sort.game.puzzle
     commands:
       - tapOn: 'Cancel'
 - extendedWaitUntil:
-    visible: 'Save name'
+    visible: 'Save'
     timeout: 5000
 - eraseText: 30

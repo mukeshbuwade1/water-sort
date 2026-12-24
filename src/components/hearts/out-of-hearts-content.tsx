@@ -1,14 +1,11 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Button, Icon, Text } from '@mukeshbuwade1/game-ui';
 import { type RefObject, useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { ensureFullScreenAdsLoaded, showRewarded, useRewardedStatus } from '@/ads';
 import { logEvent } from '@/analytics';
 import { buyRefillAndAnnounce, RefillOffer } from '@/components/hearts/refill-offer';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
 import { LIVES_NEEDED_TO_PLAY } from '@/constants/economy';
-import { GameColors } from '@/constants/theme';
 import {
   FREE_HEART_ACCESSIBILITY_LABEL,
   FREE_HEART_ANNOUNCEMENT,
@@ -28,13 +25,13 @@ import { useCoins } from '@/hooks/use-player';
 import { addLife } from '@/player/actions';
 import { formatCountdown } from '@/utils/format';
 
-/** The title of the panel this content fills, on Home and on the game screen. */
-export const OUT_OF_HEARTS_TITLE = 'OUT OF HEARTS';
+/** The title of the popup this content fills, on Home and on the game screen. */
+export const OUT_OF_HEARTS_TITLE = 'Out of hearts';
 
-type ContinueLabel = 'PLAY' | 'TRY AGAIN';
+type ContinueLabel = 'Play' | 'Try again';
 
 type OutOfHeartsContentProps = {
-  /** PLAY on Home, TRY AGAIN on the game screen. */
+  /** Play on Home, Try again on the game screen. */
   continueLabel: ContinueLabel;
   /** What the player was blocked on: start the current level (Home) or restart this one. */
   onContinue: () => void;
@@ -43,10 +40,7 @@ type OutOfHeartsContentProps = {
 const HEART_SIZE = 72;
 const MS_PER_SECOND = 1000;
 
-const CONTINUE_BUTTON = {
-  PLAY: { icon: 'play', accessibilityLabel: 'Play' },
-  'TRY AGAIN': { icon: 'restart', accessibilityLabel: 'Try again' },
-} as const;
+const CONTINUE_ICON = { Play: 'play', 'Try again': 'restart' } as const;
 
 /**
  * Announces once that a heart is back, when the count rises from none while the content is open.
@@ -142,11 +136,11 @@ function useFreeHeartOffer({ refilledRef, actOnce, onContinue }: FreeHeartInput)
 }
 
 /**
- * The body of the OUT OF HEARTS panel. With no hearts it shows the live countdown to the next one
- * and REFILL (always with its price; dimmed, with the balance under it, when the player is short),
- * then FREE HEART while a rewarded ad is loaded. Once a heart is back it offers PLAY or TRY AGAIN
- * instead. A successful REFILL, a rewarded FREE HEART, or that button, runs `onContinue`. Every
- * button but FREE HEART acts at most once while the content is shown.
+ * The body of the Out of hearts popup. With no hearts it shows the live countdown to the next one
+ * and Refill (always with its price; dimmed, with the balance under it, when the player is short),
+ * then Free heart while a rewarded ad is loaded. Once a heart is back it offers Play or Try again
+ * instead. A successful Refill, a rewarded Free heart, or that button, runs `onContinue`. Every
+ * button but Free heart acts at most once while the content is shown.
  */
 export function OutOfHeartsContent({ continueLabel, onContinue }: OutOfHeartsContentProps) {
   const { lives, nextLifeInSeconds } = useLivesStatus();
@@ -195,11 +189,11 @@ export function OutOfHeartsContent({ continueLabel, onContinue }: OutOfHeartsCon
 function HeartCount({ count }: { count: number }) {
   return (
     <View style={styles.heart}>
-      <MaterialCommunityIcons name="heart" size={HEART_SIZE} color={GameColors.redBottom} />
+      <Icon name="heart" size={HEART_SIZE} color="danger" filled />
       <View style={styles.count}>
-        <GameText variant="heading" numberOfLines={1}>
-          {count}
-        </GameText>
+        <Text variant="title" tone="onAccent" numberOfLines={1}>
+          {String(count)}
+        </Text>
       </View>
     </View>
   );
@@ -222,21 +216,20 @@ function NoHearts({ seconds, coins, refillState, onRefill, freeHeart }: NoHearts
         accessibilityLabel={nextHeartAccessibilityLabel(seconds)}
         style={styles.status}>
         <HeartCount count={0} />
-        <GameText tone="dark" style={styles.centered}>
-          NEXT HEART IN
-        </GameText>
-        <GameText variant="heading" tone="dark" style={styles.centered}>
+        <Text tone="muted" align="center">
+          Next heart in
+        </Text>
+        <Text variant="title" align="center">
           {formatCountdown(seconds)}
-        </GameText>
+        </Text>
       </View>
       <RefillOffer refillState={refillState} coins={coins} onRefill={onRefill} />
       {freeHeart === null ? null : (
-        <PillButton
-          size="md"
-          variant="violet"
-          icon="movie-open-play"
+        <Button
+          variant="secondary"
+          icon="video"
           label={freeHeart.label}
-          accessibilityLabel={freeHeart.accessibilityLabel}
+          accessibilityHint={freeHeart.accessibilityLabel}
           disabled={freeHeart.disabled}
           onPress={freeHeart.onPress}
         />
@@ -252,8 +245,6 @@ type HeartsReadyProps = {
 };
 
 function HeartsReady({ lives, continueLabel, onContinue }: HeartsReadyProps) {
-  const button = CONTINUE_BUTTON[continueLabel];
-
   return (
     <>
       <View
@@ -262,17 +253,11 @@ function HeartsReady({ lives, continueLabel, onContinue }: HeartsReadyProps) {
         accessibilityLabel={heartsReadyAccessibilityLabel(lives)}
         style={styles.status}>
         <HeartCount count={lives} />
-        <GameText tone="dark" style={styles.centered}>
+        <Text tone="muted" align="center">
           You can play again!
-        </GameText>
+        </Text>
       </View>
-      <PillButton
-        size="md"
-        icon={button.icon}
-        label={continueLabel}
-        accessibilityLabel={button.accessibilityLabel}
-        onPress={onContinue}
-      />
+      <Button label={continueLabel} icon={CONTINUE_ICON[continueLabel]} onPress={onContinue} />
     </>
   );
 }
@@ -280,6 +265,7 @@ function HeartsReady({ lives, continueLabel, onContinue }: HeartsReadyProps) {
 const styles = StyleSheet.create({
   status: {
     alignItems: 'center',
+    gap: 4,
   },
   heart: {
     width: HEART_SIZE,
@@ -289,8 +275,5 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  centered: {
-    textAlign: 'center',
   },
 });

@@ -25,8 +25,9 @@ Not included:
   Firebase CLI). Add them later as a second job if the rules change often.
 - Native builds: EAS builds them (see [play-store-release.md](play-store-release.md)).
 
-The workflow uses no secrets. Pull requests from forks don't get repository secrets, so keep it that way
-unless the job only runs for branches in this repository.
+The workflow uses no secrets. It installs the private game kit with the workflow's own `GITHUB_TOKEN`
+and `packages: read`, which works once each kit package grants this repository read access (see
+[game-kit.md](game-kit.md)). Pull requests from forks can't read the kit, so their install fails.
 
 ## Make the check required (one-time, on GitHub)
 

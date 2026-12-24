@@ -6,7 +6,7 @@ import {
   freeCoinsView,
 } from '@/game-ui/free-coins-model';
 
-describe('the FREE COINS card', () => {
+describe('the Free coins card', () => {
   it('is hidden without rewarded ads', () => {
     expect(freeCoinsView('unavailable')).toBeNull();
   });
@@ -22,10 +22,10 @@ describe('the FREE COINS card', () => {
     });
   });
 
-  it('offers WATCH while a video is loaded', () => {
+  it('offers Watch while a video is loaded', () => {
     expect(freeCoinsView('ready')).toEqual({
       button: {
-        label: 'WATCH',
+        label: 'Watch',
         disabled: false,
         accessibilityLabel: 'Watch a video to get 30 free coins',
         tone: 'ready',
@@ -33,7 +33,7 @@ describe('the FREE COINS card', () => {
     });
   });
 
-  it('disables WATCH while the video is on screen', () => {
+  it('disables Watch while the video is on screen', () => {
     expect(freeCoinsView('showing')?.button.disabled).toBe(true);
   });
 

@@ -2,7 +2,7 @@
  * The 17 reward settings of Table R (Table R2 in the reward spec): the daily reward days, the
  * win-streak bonuses, the level chests and the streak saver, each with its in-code default (the
  * matching `@/constants/economy` constant) and range. `definitions.ts` appends them after the other
- * 19 keys. Pure: constants and a small builder only.
+ * 15 keys. Pure: constants and a small builder only.
  */
 import {
   BIG_CHEST_COINS,

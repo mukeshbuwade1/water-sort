@@ -18,9 +18,9 @@ function typeChecks() {
   // @ts-expect-error out_of_hearts takes no parameters
   logEvent('out_of_hearts', {});
   // @ts-expect-error unknown screen
-  logScreenView('settings');
+  logScreenView('profile');
   // @ts-expect-error unknown ad format
-  logEvent('ad_shown', { format: 'native', placement: 'game_banner' });
+  logEvent('ad_shown', { format: 'native', placement: 'app_banner' });
   // @ts-expect-error amount must be a number, not a string
   logEvent('ad_reward_earned', { placement: 'double_coins', amount: '10' });
   // @ts-expect-error unknown product: only the Shop's product ids
@@ -44,8 +44,6 @@ function typeChecks() {
   logEvent('sign_out', { uid: 'abc' });
   // @ts-expect-error unknown rate pop-up result
   logEvent('rate_prompt_result', { result: 'dismissed' });
-  // @ts-expect-error level must be a number
-  logEvent('sign_in_prompt_shown', { level: '5' });
   // @ts-expect-error missing parameter: daily_reward_claimed needs the coins
   logEvent('daily_reward_claimed', { day: 4 });
   // @ts-expect-error day must be a number, not a string
@@ -70,7 +68,7 @@ function validCalls() {
   logEvent('hearts_refill');
   logEvent('coin_spend', { item: 'refill', amount: 150 });
   logEvent('setting_changed', { key: 'music', value: 'off' });
-  logEvent('ad_shown', { format: 'banner', placement: 'game_banner' });
+  logEvent('ad_shown', { format: 'banner', placement: 'app_banner' });
   logEvent('ad_shown', { format: 'interstitial', placement: 'level_complete' });
   logEvent('ad_shown', { format: 'rewarded', placement: 'free_heart' });
   logEvent('ad_failed', { format: 'rewarded', stage: 'show', reason: 'no_fill' });
@@ -81,9 +79,6 @@ function validCalls() {
   logEvent('purchase_completed', { product: 'no_ads' });
   logEvent('purchase_failed', { product: 'coins_6500', reason: 'already_owned' });
   logEvent('purchase_failed', { product: 'coins_1200', reason: 'verification' });
-  logEvent('sign_in_prompt_shown', { level: 5 });
-  logEvent('sign_in_prompt_result', { result: 'not_now' });
-  logEvent('sign_in_prompt_result', { result: 'signed_in' });
   logEvent('sign_in_success', { method: 'google', result: 'linked', placement: 'prompt' });
   logEvent('sign_in_success', { method: 'google', result: 'switched', placement: 'profile' });
   logEvent('sign_in_failed', { method: 'google', reason: 'cancelled', placement: 'settings' });

@@ -38,7 +38,7 @@ const getServices = setupAccountEmulators();
 
 /** The account's cloud copy: changed later than LOCAL, with its own pop-up counters and rewards. */
 const ACCOUNT_DOC: PlayerData = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   displayName: 'Account Name',
   coins: 900,
   currentLevel: 8,
@@ -63,6 +63,7 @@ const ACCOUNT_DOC: PlayerData = {
     bestWinStreak: 8,
     chestLevel: 0,
   },
+  freeUndosUsed: 2,
   createdAt: 500,
   updatedAt: 6000,
 };

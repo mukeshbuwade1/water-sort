@@ -9,16 +9,19 @@
  */
 import type { Tier } from '@/game';
 
-/** Undos in each attempt that cost nothing. */
-export const FREE_UNDOS_PER_ATTEMPT = 3;
+/**
+ * Undos that cost nothing, per player: in total, across every level and attempt, not per level.
+ * After them every undo costs `UNDO_COST_COINS`, or a rewarded ad when the player is short.
+ */
+export const FREE_UNDOS_PER_PLAYER = 3;
 
-/** Price of each undo after the free ones. */
-export const UNDO_COST_COINS = 10;
+/** Price of each undo after the player's free ones. */
+export const UNDO_COST_COINS = 50;
 
-/** Price of one extra empty bottle. */
-export const ADD_BOTTLE_COST_COINS = 100;
+/** Price of one hint (the next move to make), when the player can pay it; else an ad pays. */
+export const HINT_COST_COINS = 90;
 
-/** Most bottles a player can add in one attempt. */
+/** Most bottles a player can add to a board, kept through Reset. Each one costs a rewarded ad, never coins. */
 export const MAX_ADDED_BOTTLES_PER_ATTEMPT = 1;
 
 /** Coins paid for solving a level, by the tier its badge shows. */
@@ -44,29 +47,29 @@ export const THREE_STAR_MAX_HELPER_USES = 0;
 /** Most helper uses in an attempt that still earn 2 stars; more earn 1. */
 export const TWO_STAR_MAX_HELPER_USES = 2;
 
-/** Levels between two interstitial ads (used by the AdMob feature). */
-export const INTERSTITIAL_EVERY_N_LEVELS = 3;
+/**
+ * Levels between two interstitial ads: from the first interstitial level, every other level (6, 8,
+ * 10, ...). A level whose ad did not load leaves the count due, so the next level may show one.
+ */
+export const INTERSTITIAL_EVERY_N_LEVELS = 2;
 
 /** The first level after which an interstitial ad may show (used by the AdMob feature). */
 export const FIRST_INTERSTITIAL_LEVEL = 6;
 
-/** Fewest seconds between two interstitial ads (used by the AdMob feature). */
-export const INTERSTITIAL_MIN_SECONDS = 180;
+/**
+ * Fewest seconds between an interstitial and the last full-screen ad (interstitial or rewarded), so
+ * a fast player never sees one more often than about every minute and a half.
+ */
+export const INTERSTITIAL_MIN_SECONDS = 90;
 
 /** How many times the reward a rewarded ad pays in total; 2 doubles it (used by the AdMob feature). */
 export const REWARDED_COIN_MULTIPLIER = 2;
 
-/** The first completed level after which the SAVE YOUR PROGRESS pop-up may show. */
-export const SIGN_IN_PROMPT_FIRST_LEVEL = 5;
-
-/** Levels after the last SAVE YOUR PROGRESS pop-up before it may show again. */
-export const SIGN_IN_PROMPT_EVERY_LEVELS = 10;
-
-/** Most times the SAVE YOUR PROGRESS pop-up shows; 0 turns it off. */
-export const SIGN_IN_PROMPT_MAX_SHOWS = 3;
-
-/** Won levels after the sign-in pop-up is answered (or a sign-in) before the rate pop-up is due. */
-export const RATE_PROMPT_DELAY_WINS = 3;
+/**
+ * Won levels, counted from the first one, before the rate pop-up is due: a new player who continues
+ * after every level sees it after level 5, before the first interstitial (level 6).
+ */
+export const RATE_PROMPT_DELAY_WINS = 5;
 
 /** Won levels after a rate pop-up before it is due again. */
 export const RATE_PROMPT_RETRY_WINS = 10;

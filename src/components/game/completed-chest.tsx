@@ -1,3 +1,4 @@
+import { Coin, Icon, Text, type Theme, useThemedStyles } from '@mukeshbuwade1/game-ui';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -9,10 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { LevelChestArt } from '@/components/level-chest/level-chest-art';
-import { CoinIcon } from '@/components/ui/coin-icon';
-import { GameText } from '@/components/ui/game-text';
-import { HeartIcon } from '@/components/ui/heart-icon';
-import { GameColors, Motion, Spacing } from '@/constants/theme';
+import { Motion } from '@/constants/theme';
 import { CHEST_LID_OPEN_MS } from '@/game-ui/constants';
 import {
   chestTimeline,
@@ -36,8 +34,7 @@ const ART_SIZE = { level: 84, big: 100 } as const;
 const CHEST_POP_FROM = 0.6;
 /** The payout row rises this far into place as the chest opens. */
 const PAYOUT_RISE = 12;
-const PAYOUT_ICON_SIZE = 24;
-const TEXT_MIN_FONT_SCALE = 0.6;
+const PAYOUT_ICON_SIZE = 22;
 /** The body's pulse as the chest opens: up to this scale and back, over the lid's opening. */
 const BODY_PULSE_SCALE = 1.06;
 const OPEN_EASING = Easing.out(Easing.cubic);
@@ -68,13 +65,14 @@ function useChestOpening(openAtMs: number, reduceMotion: boolean) {
 }
 
 /**
- * COMPLETED!'s level chest under the reward: the chest art with a payout row under it, read as one
+ * The level complete popup's level chest under the reward: the chest art with a payout row under it, read as one
  * element (`Level chest: 50 coins`). It is laid out at full size from the first frame and stays
  * transparent until the closed chest pops in at `revealAtMs`; at `openAtMs` the lid lifts, the
  * glow blooms, the body pulses and the payout row rises in (Table T). Under Reduce Motion the first
  * frame shows it open, with the payout row.
  */
 export function CompletedChest({ chest, hasStreakBonus, reduceMotion }: CompletedChestProps) {
+  const styles = useThemedStyles(makeStyles);
   const { revealAtMs, openAtMs } = chestTimeline(hasStreakBonus);
   const pop = useEntrance({
     reduceMotion,
@@ -107,27 +105,17 @@ export function CompletedChest({ chest, hasStreakBonus, reduceMotion }: Complete
       </Animated.View>
       <Animated.View aria-hidden style={[styles.payout, payout]}>
         <View style={styles.item}>
-          <CoinIcon size={PAYOUT_ICON_SIZE} />
-          <GameText
-            variant="body"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={TEXT_MIN_FONT_SCALE}
-            style={[styles.text, styles.coins]}>
+          <Coin size={PAYOUT_ICON_SIZE} />
+          <Text variant="headline" tone="gold" numberOfLines={1} style={styles.text}>
             {levelChestCoinsText(chest)}
-          </GameText>
+          </Text>
         </View>
         {heartsText === null ? null : (
           <View style={styles.item}>
-            <HeartIcon size={PAYOUT_ICON_SIZE} />
-            <GameText
-              variant="body"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={TEXT_MIN_FONT_SCALE}
-              style={styles.text}>
+            <Icon name="heart" size={PAYOUT_ICON_SIZE} color="danger" filled />
+            <Text variant="headline" numberOfLines={1} style={styles.text}>
               {heartsText}
-            </GameText>
+            </Text>
           </View>
         )}
       </Animated.View>
@@ -135,29 +123,16 @@ export function CompletedChest({ chest, hasStreakBonus, reduceMotion }: Complete
   );
 }
 
-const styles = StyleSheet.create({
-  block: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  payout: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-  },
-  item: {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  text: {
-    flexShrink: 1,
-  },
-  coins: {
-    color: GameColors.gold,
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    block: { alignSelf: 'stretch', alignItems: 'center', gap: t.space.sm },
+    payout: {
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: t.space.lg,
+    },
+    item: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
+    text: { flexShrink: 1 },
+  });

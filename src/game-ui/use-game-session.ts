@@ -30,9 +30,9 @@ export type GameSession = {
   attempt: number;
   /** Undos in this attempt, free and paid. */
   undosUsed: number;
-  /** Bottles added in this attempt. */
+  /** Bottles added to this board; a reset keeps them. */
   bottlesAdded: number;
-  /** Undos plus added bottles in this attempt; a reset sets it back to 0. */
+  /** Undos plus added bottles; a reset clears the undos and keeps the bottles. */
   helperUses: number;
   canUndo: boolean;
   canAddBottle: boolean;

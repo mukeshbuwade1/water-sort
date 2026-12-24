@@ -15,6 +15,7 @@ const CANONICAL_KEYS = [
   'piggyCoins',
   'prompts',
   'rewards',
+  'freeUndosUsed',
   'createdAt',
   'updatedAt',
 ];
@@ -56,7 +57,15 @@ describe('mergePlayerData', () => {
     expect(result.piggyCoins).toBe(10);
     expect(result.createdAt).toBe(500);
     expect(result.updatedAt).toBe(5000);
-    expect(result.schemaVersion).toBe(3);
+    expect(result.schemaVersion).toBe(4);
+  });
+
+  it('keeps the larger free undos used, whichever copy is newer, so none come back', () => {
+    expect(mergePlayerData(L, C).freeUndosUsed).toBe(3);
+    expect(
+      mergePlayerData({ ...L, freeUndosUsed: 3 }, { ...C, freeUndosUsed: 1 }).freeUndosUsed,
+    ).toBe(3);
+    expect(mergePlayerData(L, C, 'accountSwitch').freeUndosUsed).toBe(3);
   });
 
   it('M2: takes the balances, lives, settings and name from a newer cloud copy', () => {

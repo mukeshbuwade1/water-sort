@@ -1,15 +1,15 @@
+import { Coin } from '@mukeshbuwade1/game-ui';
 import { StyleSheet, View } from 'react-native';
 
-import { CoinIcon } from '@/components/ui/coin-icon';
 import { type CoinPack } from '@/constants/shop';
 
 type CoinPileProps = {
   count: CoinPack['pileCoins'];
 };
 
-const COIN_SIZE = 28;
-const PILE_WIDTH = 68;
-const PILE_HEIGHT = 44;
+const COIN_SIZE = 26;
+const PILE_WIDTH = 66;
+const PILE_HEIGHT = 42;
 
 type CoinPosition = Readonly<{ left: number; top: number }>;
 
@@ -39,13 +39,16 @@ const PILE_LAYOUTS: Readonly<Record<CoinPack['pileCoins'], readonly CoinPosition
   ],
 };
 
-/** A small pile of 2 to 5 gold coins in a fixed box. Decorative: hidden from screen readers. */
+/**
+ * A small pile of 2 to 5 of the kit's coins in a fixed box, so bigger packs look bigger.
+ * Decorative: hidden from screen readers.
+ */
 export function CoinPile({ count }: CoinPileProps) {
   return (
     <View aria-hidden style={styles.pile}>
       {PILE_LAYOUTS[count].map((position) => (
         <View key={`${position.left}-${position.top}`} style={[styles.coin, position]}>
-          <CoinIcon size={COIN_SIZE} />
+          <Coin size={COIN_SIZE} />
         </View>
       ))}
     </View>

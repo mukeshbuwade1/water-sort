@@ -1,5 +1,5 @@
 /**
- * The text of the PROFILE panel: its title, the name field's hint and messages, and the stat rows.
+ * The text of the Me screen: the name field's hint and messages, and the stats.
  * Pure: no React or React Native, so every string is unit-tested. The length numbers come from the
  * display-name module.
  */
@@ -10,8 +10,6 @@ import {
 } from '@/player/display-name';
 import { type PlayerStats } from '@/player/stats';
 import { groupThousands } from '@/utils/format';
-
-export const PROFILE_PANEL_TITLE = 'PROFILE';
 
 /**
  * The name field's input cap, in UTF-16 units. Twice the name limit, so surrounding spaces,
@@ -49,45 +47,31 @@ export type ProfileStatKey = keyof PlayerStats;
 
 export type ProfileStatRow = {
   key: ProfileStatKey;
-  /** Shown on the left of the row. */
-  caption: string;
-  /** Shown on the right of the row. */
+  /** The stat's name, such as "Levels completed". A screen reader hears "<label>: <value>". */
+  label: string;
   value: string;
-  /** Read for the whole row: "<Label>: <value>". */
-  accessibilityLabel: string;
 };
 
 type StatDefinition = {
   key: ProfileStatKey;
-  caption: string;
-  /** The spoken name, before ": <value>". */
   label: string;
   format: (value: number) => string;
 };
 
-/** Table S order. The level shows ungrouped, as in "LEVEL 1234"; coins are never abbreviated. */
+/** Table S order. The level shows ungrouped, as in "Level 1234"; coins are never abbreviated. */
 const STAT_DEFINITIONS: readonly StatDefinition[] = [
-  { key: 'currentLevel', caption: 'CURRENT LEVEL', label: 'Current level', format: String },
-  {
-    key: 'levelsCompleted',
-    caption: 'LEVELS COMPLETED',
-    label: 'Levels completed',
-    format: groupThousands,
-  },
-  { key: 'totalStars', caption: 'TOTAL STARS', label: 'Total stars', format: groupThousands },
-  {
-    key: 'threeStarLevels',
-    caption: '3-STAR LEVELS',
-    label: '3-star levels',
-    format: groupThousands,
-  },
-  { key: 'coins', caption: 'COINS', label: 'Coins', format: groupThousands },
+  { key: 'currentLevel', label: 'Current level', format: String },
+  { key: 'levelsCompleted', label: 'Levels completed', format: groupThousands },
+  { key: 'totalStars', label: 'Total stars', format: groupThousands },
+  { key: 'threeStarLevels', label: '3-star levels', format: groupThousands },
+  { key: 'coins', label: 'Coins', format: groupThousands },
 ];
 
-/** The five stat rows, in Table S order. */
+/** The five stats, in Table S order. */
 export function profileStatRows(stats: PlayerStats): readonly ProfileStatRow[] {
-  return STAT_DEFINITIONS.map(({ key, caption, label, format }) => {
-    const value = format(stats[key]);
-    return { key, caption, value, accessibilityLabel: `${label}: ${value}` };
-  });
+  return STAT_DEFINITIONS.map(({ key, label, format }) => ({
+    key,
+    label,
+    value: format(stats[key]),
+  }));
 }

@@ -18,9 +18,8 @@ describe('parseRemoteSettings (T9)', () => {
 describe('parseRemoteSettings: every key (T9)', () => {
   it('applies valid remote values', () => {
     const { settings, invalidKeys } = parseRemoteSettings({
-      free_undos_per_attempt: remote('0'),
+      free_undos_per_player: remote('0'),
       undo_cost_coins: remote('25'),
-      add_bottle_cost_coins: remote('250'),
       refill_lives_cost_coins: remote('10000'),
       level_reward_easy: remote('0'),
       level_reward_medium: remote('20'),
@@ -31,9 +30,6 @@ describe('parseRemoteSettings: every key (T9)', () => {
       first_interstitial_level: remote('9999'),
       interstitial_min_seconds: remote('0'),
       rewarded_coin_multiplier: remote('10'),
-      sign_in_prompt_first_level: remote('9999'),
-      sign_in_prompt_every_levels: remote('1000'),
-      sign_in_prompt_max_shows: remote('0'),
       rate_prompt_delay_wins: remote('1'),
       rate_prompt_retry_wins: remote('1000'),
       rate_prompt_max_shows: remote('10'),
@@ -57,9 +53,8 @@ describe('parseRemoteSettings: every key (T9)', () => {
     });
     expect(invalidKeys).toEqual([]);
     expect(settings).toEqual({
-      freeUndosPerAttempt: 0,
+      freeUndosPerPlayer: 0,
       undoCostCoins: 25,
-      addBottleCostCoins: 250,
       refillLivesCostCoins: 10000,
       levelRewardCoins: { easy: 0, medium: 20, hard: 30, pro: 1000 },
       bonusLevelExtraCoins: 5,
@@ -67,9 +62,6 @@ describe('parseRemoteSettings: every key (T9)', () => {
       firstInterstitialLevel: 9999,
       interstitialMinSeconds: 0,
       rewardedCoinMultiplier: 10,
-      signInPromptFirstLevel: 9999,
-      signInPromptEveryLevels: 1000,
-      signInPromptMaxShows: 0,
       ratePromptDelayWins: 1,
       ratePromptRetryWins: 1000,
       ratePromptMaxShows: 10,
@@ -107,10 +99,10 @@ describe('parseRemoteSettings: every key (T9)', () => {
     (value) => {
       const { settings, invalidKeys } = parseRemoteSettings({
         undo_cost_coins: remote(value),
-        add_bottle_cost_coins: remote('200'),
+        refill_lives_cost_coins: remote('200'),
       });
       expect(settings.undoCostCoins).toBe(DEFAULT_REMOTE_SETTINGS.undoCostCoins);
-      expect(settings.addBottleCostCoins).toBe(200);
+      expect(settings.refillLivesCostCoins).toBe(200);
       expect(invalidKeys).toEqual(['undo_cost_coins']);
     },
   );
@@ -121,13 +113,13 @@ describe('parseRemoteSettings: invalid values (T9)', () => {
     const { settings, invalidKeys } = parseRemoteSettings({
       undo_cost_coins: remote('0'),
       refill_lives_cost_coins: remote('10001'),
-      free_undos_per_attempt: remote('11'),
+      free_undos_per_player: remote('11'),
       level_reward_hard: remote('1001'),
       rewarded_coin_multiplier: remote('3'),
     });
     expect(settings).toEqual({ ...DEFAULT_REMOTE_SETTINGS, rewardedCoinMultiplier: 3 });
     expect(invalidKeys).toEqual([
-      'free_undos_per_attempt',
+      'free_undos_per_player',
       'undo_cost_coins',
       'refill_lives_cost_coins',
       'level_reward_hard',
@@ -154,21 +146,12 @@ describe('parseRemoteSettings: invalid values (T9)', () => {
 describe('parseRemoteSettings: the pop-up keys (AC-34)', () => {
   it("checks the pop-up keys' ranges, where 0 shows is allowed", () => {
     const { settings, invalidKeys } = parseRemoteSettings({
-      sign_in_prompt_first_level: remote('0'),
-      sign_in_prompt_every_levels: remote('1001'),
-      sign_in_prompt_max_shows: remote('11'),
       rate_prompt_delay_wins: remote('0'),
       rate_prompt_retry_wins: remote('1001'),
       rate_prompt_max_shows: remote('0'),
     });
     expect(settings).toEqual({ ...DEFAULT_REMOTE_SETTINGS, ratePromptMaxShows: 0 });
-    expect(invalidKeys).toEqual([
-      'sign_in_prompt_first_level',
-      'sign_in_prompt_every_levels',
-      'sign_in_prompt_max_shows',
-      'rate_prompt_delay_wins',
-      'rate_prompt_retry_wins',
-    ]);
+    expect(invalidKeys).toEqual(['rate_prompt_delay_wins', 'rate_prompt_retry_wins']);
   });
 });
 

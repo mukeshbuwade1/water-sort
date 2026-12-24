@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 
+import { LINK_DETAIL_KEYS, MAX_DETAIL_LENGTH } from '../../src/website/links';
 import {
   BUG_CATEGORIES,
   FEEDBACK_CATEGORIES,
   LAUNCH_DETAIL_KEYS,
   LIMITS,
 } from '../../web/assets/js/config.js';
-import { LINK_DETAIL_KEYS, MAX_DETAIL_LENGTH } from '../../src/website/links';
 
 const rules = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8');
 

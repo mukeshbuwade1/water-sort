@@ -4,7 +4,6 @@ import {
   emailAccessibilityLabel,
   SIGN_IN_CONNECTING_TEXT,
   SIGN_IN_PITCH_TEXT,
-  SIGN_IN_PROMPT_SUCCESS_TEXT,
   SIGN_IN_UNAVAILABLE_TEXT,
   signInFailureText,
   signInNoteText,
@@ -18,9 +17,6 @@ describe('account texts (Table T)', () => {
     expect(SIGN_IN_CONNECTING_TEXT).toBe('Not connected yet. Try again in a moment.');
     expect(SIGN_IN_PITCH_TEXT).toBe(
       'Sign in with Google to keep your progress safe and play on another phone.',
-    );
-    expect(SIGN_IN_PROMPT_SUCCESS_TEXT).toBe(
-      "You're signed in. Your progress is saved to your Google account.",
     );
     expect(SIGNING_IN_LABEL).toBe('SIGNING IN…');
     expect(RATE_PROMPT_BODY_TEXT).toBe('Take a moment to rate Water Sort on Google Play.');

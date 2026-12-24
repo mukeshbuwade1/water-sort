@@ -6,6 +6,7 @@ import {
   levelChestHeartsText,
   levelChestLabel,
   nextChestHint,
+  nextChestProgress,
 } from '@/game-ui/level-chest-model';
 import { MAX_LIVES } from '@/player/lives';
 import { type LevelChest } from '@/rewards/level-chest';
@@ -36,7 +37,7 @@ describe('the COMPLETED! chest strings (Table L)', () => {
   });
 
   it('shows FULL HEARTS for a big chest only', () => {
-    expect(levelChestHeartsText(bigChest(200))).toBe('FULL HEARTS');
+    expect(levelChestHeartsText(bigChest(200))).toBe('Full hearts');
     expect(levelChestHeartsText(levelChest(50))).toBeNull();
   });
 });
@@ -58,6 +59,30 @@ describe('nextChestHint (Table L)', () => {
 
   it('is null when no chest is left', () => {
     expect(nextChestHint(null)).toBeNull();
+  });
+});
+
+describe('nextChestProgress', () => {
+  const settings = { levelChestEveryLevels: 10, bigChestEveryLevels: 50 };
+
+  it('is empty on the first level of a stretch and almost full one level before the chest', () => {
+    expect(nextChestProgress({ level: 10, kind: 'level', levelsLeft: 10 }, settings)).toBe(0);
+    expect(nextChestProgress({ level: 10, kind: 'level', levelsLeft: 1 }, settings)).toBe(0.9);
+    expect(nextChestProgress({ level: 20, kind: 'level', levelsLeft: 4 }, settings)).toBe(0.6);
+  });
+
+  it('counts a big chest from the level chest before it', () => {
+    expect(nextChestProgress({ level: 50, kind: 'big', levelsLeft: 5 }, settings)).toBe(0.5);
+  });
+
+  it('counts from the start when a chest interval is not valid', () => {
+    const levelOnly = { levelChestEveryLevels: 0, bigChestEveryLevels: 25 };
+    expect(nextChestProgress({ level: 25, kind: 'big', levelsLeft: 5 }, levelOnly)).toBe(0.8);
+  });
+
+  it('stays between 0 and 1', () => {
+    expect(nextChestProgress({ level: 10, kind: 'level', levelsLeft: 30 }, settings)).toBe(0);
+    expect(nextChestProgress({ level: 10, kind: 'level', levelsLeft: -3 }, settings)).toBe(1);
   });
 });
 

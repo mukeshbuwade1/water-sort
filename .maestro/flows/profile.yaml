@@ -1,9 +1,10 @@
-# PROFILE: a new player's stats, a rejected short name, a saved new name, and the name after a
-# restart.
+# Me, opened from Settings' Profile row: a new player's stats, no sign-in card, a rejected short
+# name, a saved new name, Back to Settings and Home, and the name after a restart.
 appId: com.water.sort.game.puzzle
 name: Profile renames the player
 ---
 - runFlow: ../subflows/launch-fresh.yaml
+- tapOn: 'Settings'
 - tapOn: 'Profile'
 - extendedWaitUntil:
     visible: 'Edit name'
@@ -12,27 +13,39 @@ name: Profile renames the player
 - assertVisible: 'Current level: 1'
 - assertVisible: 'Levels completed: 0'
 - assertVisible: 'Total stars: 0'
+- assertNotVisible: 'Keep your progress safe'
 
 # Too short: the editor stays open with the rule.
 - runFlow: ../subflows/edit-name.yaml
 - inputText: 'ab'
-- tapOn: 'Save name'
+- tapOn: 'Save'
 - assertVisible: 'Use at least 3 characters.'
 - tapOn: 'Cancel'
 - assertVisible: 'Name: Player .*'
 
 - runFlow: ../subflows/edit-name.yaml
 - inputText: 'E2E Tester'
-- tapOn: 'Save name'
+- tapOn: 'Save'
 - extendedWaitUntil:
     visible: 'Name: E2E Tester'
+    timeout: 5000
+
+# Back leaves Me for Settings, then Settings for Home.
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'Profile'
+    timeout: 5000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'Play'
     timeout: 5000
 
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: 'Play level 1'
+    visible: 'Play'
     timeout: 60000
+- tapOn: 'Settings'
 - tapOn: 'Profile'
 - extendedWaitUntil:
     visible: 'Name: E2E Tester'

@@ -26,7 +26,7 @@ import {
 type AccountConfirmPanelProps = {
   visible: boolean;
   mode: AccountConfirmMode;
-  /** CANCEL, the close button and Android back while not busy: back to Profile. */
+  /** CANCEL, the close button and Android back while not busy: back to Me. */
   onCancel: () => void;
   /** OK after a success, the close button and back: every panel closes. */
   onDone: () => void;

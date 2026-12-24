@@ -1,7 +1,7 @@
 import { type ComponentType } from 'react';
 
 /**
- * The adapter over `react-native-google-mobile-ads` that the ads controller uses, and the ads
+ * The adapter over the ad network SDK (Unity LevelPlay) that the ads controller uses, and the ads
  * state. Only the Android loader builds an adapter; everything else sees `null` and a reason.
  */
 
@@ -10,7 +10,7 @@ export type AdFormat = 'banner' | 'interstitial' | 'rewarded';
 /** A full-screen format: the two the controller loads, shows and paces. */
 export type FullScreenFormat = Exclude<AdFormat, 'banner'>;
 
-/** A consent geography the UMP SDK can be told to pretend, in development builds only. */
+/** A consent geography the consent flow can be told to pretend, in development builds only. */
 export type ConsentDebugGeography = 'EEA' | 'REGULATED_US_STATE' | 'OTHER';
 
 export type NativeConsentInfo = { canRequestAds: boolean; privacyOptionsRequired: boolean };
@@ -44,18 +44,17 @@ export type NativeMobileAds = {
   initialize(): Promise<void>;
   createInterstitial(unitId: string): NativeFullScreenAd;
   createRewarded(unitId: string): NativeFullScreenAd;
-  /** The package's BannerAd component and BannerAdSize.BANNER. */
+  /** The package's banner component and its size name. */
   banner: { Component: ComponentType<NativeBannerProps>; size: string };
-  testUnitIds: Readonly<Record<AdFormat, string>>;
 };
 
-/** Why ads are off for the session: Expo Go, not Android, or loading the package failed. */
 /**
- * Why there is no ads adapter: switched off for this build (`disabled`, see `areAdsEnabled`), Expo
- * Go, not Android, or the package failed to load.
+ * Why there is no ads adapter: switched off for this build (`disabled`, see `areAdsEnabled`), no
+ * valid app key in this build (`notConfigured`), Expo Go, not Android, or the package failed to
+ * load.
  */
 export type MobileAdsUnavailableReason =
-  'disabled' | 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
+  'disabled' | 'notConfigured' | 'expoGo' | 'unsupportedPlatform' | 'loadFailed';
 
 export type MobileAdsLoad =
   { native: NativeMobileAds; reason: null } | { native: null; reason: MobileAdsUnavailableReason };
@@ -78,19 +77,23 @@ export type AdsState = Readonly<{
   isFullScreenAdShowing: boolean;
 }>;
 
-/** The banner the game screen renders: the package's component, its size and the unit ID. */
+/** The banner under every screen: the package's component, its size and the unit ID. */
 export type BannerAdHandle = Readonly<{
   Component: ComponentType<NativeBannerProps>;
   size: string;
   unitId: string;
 }>;
 
-/** Where a rewarded ad was offered: x2 COINS, FREE HEART, or the Shop's FREE COINS card. */
-export type RewardedPlacement = 'double_coins' | 'free_heart' | 'shop_coins';
+/**
+ * Where a rewarded ad was offered: x2 COINS, FREE HEART, the Shop's FREE COINS card, or the game
+ * screen's Add Bottle, Undo and Hint.
+ */
+export type RewardedPlacement =
+  'double_coins' | 'free_heart' | 'shop_coins' | 'add_bottle' | 'undo' | 'hint';
 
 export type RewardedRequest = {
   placement: RewardedPlacement;
-  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`. */
+  /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   amount: number;
   /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
   onEarned: () => void;

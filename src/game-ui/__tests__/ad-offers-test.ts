@@ -16,9 +16,10 @@ describe('x2 COINS (T9, AC-23, AC-24)', () => {
     expect(doubleCoinsExtra(0, 2)).toBe(0);
   });
 
-  it('labels the button with the multiplier', () => {
-    expect(doubleCoinsLabel(2)).toBe('x2 COINS');
-    expect(doubleCoinsLabel(3)).toBe('x3 COINS');
+  it('labels the button with the reward it would make', () => {
+    expect(doubleCoinsLabel(2, 10)).toBe('Watch ad · double to 20');
+    expect(doubleCoinsLabel(3, 10)).toBe('Watch ad · x3 to 30');
+    expect(doubleCoinsLabel(2, 5000)).toBe('Watch ad · double to 10,000');
   });
 
   it('describes and announces the extra, with thousands grouped', () => {
@@ -31,7 +32,7 @@ describe('x2 COINS (T9, AC-23, AC-24)', () => {
 
 describe('FREE HEART (T9, AC-25, AC-26)', () => {
   it('has its label, accessibility label and announcement', () => {
-    expect(FREE_HEART_LABEL).toBe('FREE HEART');
+    expect(FREE_HEART_LABEL).toBe('Free heart');
     expect(FREE_HEART_ACCESSIBILITY_LABEL).toBe('Watch an ad for a free heart');
     expect(FREE_HEART_ANNOUNCEMENT).toBe('You got a free heart.');
   });

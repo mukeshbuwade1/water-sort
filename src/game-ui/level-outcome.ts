@@ -90,37 +90,45 @@ function stuckOption(
   };
 }
 
-/** The Undo option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). */
+/**
+ * The Undo option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N), from the
+ * player's free undos used (across every level). While a rewarded ad pays for it (`viaAd`, when the
+ * player is short of coins), it costs no coins.
+ */
 export function stuckUndoOption(input: {
   canUndo: boolean;
-  undosUsed: number;
+  freeUndosUsed: number;
   coins: number;
+  viaAd?: boolean;
 }): StuckOption {
+  const viaAd = input.viaAd ?? false;
   return stuckOption(
     {
-      badge: undoBadge(input.undosUsed),
-      accessibilityLabel: undoAccessibilityLabel(input.undosUsed),
-      cost: getUndoCost(input.undosUsed),
+      badge: undoBadge(input.freeUndosUsed, viaAd),
+      accessibilityLabel: undoAccessibilityLabel(input.freeUndosUsed, viaAd),
+      cost: viaAd ? 0 : getUndoCost(input.freeUndosUsed),
     },
     input.canUndo,
     input.coins,
   );
 }
 
-/** The Add Bottle option on NO MOVES LEFT, with the helper bar's badge, label and price (Table N). */
+/**
+ * The Add Bottle option on NO MOVES LEFT, with the helper bar's badge and label (Table N). A
+ * rewarded ad always pays for it, so it never costs coins.
+ */
 export function stuckAddBottleOption(input: {
   canAddBottle: boolean;
   bottlesAdded: number;
-  coins: number;
 }): StuckOption {
   return stuckOption(
     {
       badge: addBottleBadge(input.bottlesAdded),
       accessibilityLabel: addBottleAccessibilityLabel(input.bottlesAdded),
-      cost: getRemoteSettings().addBottleCostCoins,
+      cost: 0,
     },
     input.canAddBottle,
-    input.coins,
+    0,
   );
 }
 

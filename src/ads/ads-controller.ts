@@ -28,8 +28,9 @@ import { adFailReasonParam } from '@/analytics/events';
 import { describeErrorCode } from '@/remote-settings/warnings';
 
 export type AdsControllerDeps = {
-  load: () => MobileAdsLoad;
-  /** `__DEV__`: test ad unit IDs, and the consent debug geography is honoured. */
+  /** Builds the adapter from the build's ads environment (the SDK key). */
+  load: (env: AdsEnv) => MobileAdsLoad;
+  /** `__DEV__`: the consent debug geography is honoured. */
   isDev: boolean;
   /** The raw strings from `src/ads/env.ts`. */
   env: AdsEnv;
@@ -166,7 +167,7 @@ class AdsMachine implements AdsController {
   }
 
   reportBannerLoaded(): void {
-    this.deps.logEvent('ad_shown', { format: 'banner', placement: 'game_banner' });
+    this.deps.logEvent('ad_shown', { format: 'banner', placement: 'app_banner' });
   }
 
   reportBannerFailed(reason: string | undefined): void {
@@ -175,6 +176,7 @@ class AdsMachine implements AdsController {
       stage: 'load',
       reason: adFailReasonParam(reason),
     });
+    this.warnOnce('bannerFailed', reason ?? 'unknown');
   }
 
   /** AC-28 and AC-30: the form's consent replaces the state, and may start the SDK. */
@@ -209,11 +211,11 @@ class AdsMachine implements AdsController {
     }
   }
 
-  /** Step 1, plus the ad unit IDs (AD4), which need the adapter's test IDs. */
+  /** Step 1, plus the ad unit IDs (AD4). */
   private loadAdapter(): NativeMobileAds | null {
     let result: MobileAdsLoad;
     try {
-      result = this.deps.load();
+      result = this.deps.load(this.deps.env);
     } catch {
       result = { native: null, reason: 'loadFailed' };
     }
@@ -225,11 +227,7 @@ class AdsMachine implements AdsController {
     }
     const { native } = result;
     this.native = native;
-    const { ids, invalidVariables } = resolveAdUnitIds({
-      isDev: this.deps.isDev,
-      env: this.deps.env,
-      testUnitIds: native.testUnitIds,
-    });
+    const { ids, invalidVariables } = resolveAdUnitIds(this.deps.env);
     this.unitIds = ids;
     this.banner = createBannerHandle(native.banner, ids.banner);
     if (invalidVariables.length > 0) {
@@ -242,7 +240,7 @@ class AdsMachine implements AdsController {
   /** Steps 2 and 3, with the debug geography in development builds only. */
   private gatherConsent(native: NativeMobileAds): Promise<NativeConsentInfo> {
     const debugGeography = this.deps.isDev
-      ? parseConsentDebugGeography(this.deps.env.EXPO_PUBLIC_ADMOB_CONSENT_DEBUG_GEOGRAPHY)
+      ? parseConsentDebugGeography(this.deps.env.EXPO_PUBLIC_ADS_CONSENT_DEBUG_GEOGRAPHY)
       : null;
     return gatherSessionConsent(native, debugGeography, (error) =>
       this.warnOnce('consentFailed', describeErrorCode(error)),

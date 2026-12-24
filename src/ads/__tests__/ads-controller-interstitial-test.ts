@@ -120,14 +120,15 @@ describe('showing the interstitial (T2, AC-20)', () => {
     harness.interstitial().emit({ type: 'closed' });
     harness.interstitial().emit({ type: 'loaded' });
 
+    // One level since the ad: not due yet.
     harness.advanceClock(60_000);
     expect(tapContinue(harness, 7)).toHaveBeenCalledTimes(1);
-    harness.advanceClock(60_000);
+    // Two levels, but only 80 s since the ad: too soon, so the count stays due.
+    harness.advanceClock(20_000);
     expect(tapContinue(harness, 8)).toHaveBeenCalledTimes(1);
-    harness.advanceClock(50_000);
-    expect(tapContinue(harness, 9)).toHaveBeenCalledTimes(1);
-    harness.advanceClock(60_000);
-    expect(tapContinue(harness, 10)).not.toHaveBeenCalled();
+    // 100 s: it shows.
+    harness.advanceClock(20_000);
+    expect(tapContinue(harness, 9)).not.toHaveBeenCalled();
     expect(harness.interstitial().showCalls).toBe(2);
   });
 
@@ -270,5 +271,28 @@ describe('No Ads (T4, AC-11, AC-13, AC-18)', () => {
     expect(harness.controller.getBanner()).not.toBeNull();
     harness.setNoAds(true);
     expect(harness.controller.getBanner()).toBeNull();
+  });
+});
+
+describe('the banner reports', () => {
+  it('logs ad_shown for a banner load', async () => {
+    const harness = await ready();
+    harness.controller.reportBannerLoaded();
+    expect(loggedParams(harness, 'ad_shown')).toEqual([
+      { format: 'banner', placement: 'app_banner' },
+    ]);
+  });
+
+  it('logs every banner failure, and warns AD6 with the reason once per session', async () => {
+    const harness = await ready();
+    harness.warn.mockClear();
+    harness.controller.reportBannerFailed('no-fill');
+    harness.controller.reportBannerFailed('626');
+    expect(loggedParams(harness, 'ad_failed')).toEqual([
+      { format: 'banner', stage: 'load', reason: 'no_fill' },
+      { format: 'banner', stage: 'load', reason: 'other' },
+    ]);
+    expect(harness.warn).toHaveBeenCalledTimes(1);
+    expect(harness.warn).toHaveBeenCalledWith(expect.stringContaining('banner'), 'no-fill');
   });
 });

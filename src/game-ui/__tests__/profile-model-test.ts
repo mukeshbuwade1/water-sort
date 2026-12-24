@@ -5,7 +5,6 @@ import {
   NAME_SAVE_FAILED_TEXT,
   NAME_SAVED_ANNOUNCEMENT,
   nameAccessibilityLabel,
-  PROFILE_PANEL_TITLE,
   profileStatRows,
 } from '@/game-ui/profile-model';
 import { type DisplayNameError } from '@/player/display-name';
@@ -20,31 +19,11 @@ describe('profileStatRows (Table S)', () => {
       coins: 12345,
     });
     expect(rows).toEqual([
-      {
-        key: 'currentLevel',
-        caption: 'CURRENT LEVEL',
-        value: '1234',
-        accessibilityLabel: 'Current level: 1234',
-      },
-      {
-        key: 'levelsCompleted',
-        caption: 'LEVELS COMPLETED',
-        value: '1,233',
-        accessibilityLabel: 'Levels completed: 1,233',
-      },
-      {
-        key: 'totalStars',
-        caption: 'TOTAL STARS',
-        value: '3,001',
-        accessibilityLabel: 'Total stars: 3,001',
-      },
-      {
-        key: 'threeStarLevels',
-        caption: '3-STAR LEVELS',
-        value: '7',
-        accessibilityLabel: '3-star levels: 7',
-      },
-      { key: 'coins', caption: 'COINS', value: '12,345', accessibilityLabel: 'Coins: 12,345' },
+      { key: 'currentLevel', label: 'Current level', value: '1234' },
+      { key: 'levelsCompleted', label: 'Levels completed', value: '1,233' },
+      { key: 'totalStars', label: 'Total stars', value: '3,001' },
+      { key: 'threeStarLevels', label: '3-star levels', value: '7' },
+      { key: 'coins', label: 'Coins', value: '12,345' },
     ]);
   });
 
@@ -67,10 +46,7 @@ describe('profileStatRows (Table S)', () => {
       threeStarLevels: 0,
       coins: 999_999_999,
     });
-    expect(rows[4]).toMatchObject({
-      value: '999,999,999',
-      accessibilityLabel: 'Coins: 999,999,999',
-    });
+    expect(rows[4]).toEqual({ key: 'coins', label: 'Coins', value: '999,999,999' });
   });
 });
 
@@ -79,7 +55,6 @@ describe('profile text (Table E)', () => {
     expect(DISPLAY_NAME_HINT).toBe('3 to 20 characters');
     expect(NAME_SAVE_FAILED_TEXT).toBe('Could not save. Try again.');
     expect(NAME_SAVED_ANNOUNCEMENT).toBe('Name saved.');
-    expect(PROFILE_PANEL_TITLE).toBe('PROFILE');
     expect(nameAccessibilityLabel('Player 4821')).toBe('Name: Player 4821');
   });
 

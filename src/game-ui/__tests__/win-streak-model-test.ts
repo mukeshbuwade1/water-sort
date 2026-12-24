@@ -140,24 +140,24 @@ describe('planStreakFailure (Table F)', () => {
 
 describe('streakSaverView (Table B)', () => {
   const SHARED = {
-    promptText: 'KEEP YOUR 5 WIN STREAK?',
+    promptText: 'Keep your 5 win streak?',
     promptLabel: 'Keep your 5 win streak for 60 coins?',
     priceText: '60',
-    keptText: 'STREAK KEPT!',
+    keptText: 'Streak kept!',
     keptLabel: 'Win streak kept: 5 wins',
   };
   const KEEP = {
     kind: 'keep',
-    variant: 'green',
-    icon: 'fire',
-    label: 'KEEP STREAK',
+    variant: 'primary',
+    icon: 'flame',
+    label: 'Keep streak',
     accessibilityLabel: 'Keep streak for 60 coins',
   };
   const GET_COINS = {
     kind: 'getCoins',
-    variant: 'violet',
-    icon: 'storefront',
-    label: 'GET COINS',
+    variant: 'secondary',
+    icon: 'shop',
+    label: 'Get coins',
     accessibilityLabel: 'Get coins in the Shop. Keeping your streak costs 60 coins.',
   };
 
@@ -176,18 +176,18 @@ describe('streakSaverView (Table B)', () => {
 
   it('B6: says coin and win for 1', () => {
     expect(streakSaverView({ streak: 1, costCoins: 1, status: 'offered', coins: 1 })).toEqual({
-      promptText: 'KEEP YOUR 1 WIN STREAK?',
+      promptText: 'Keep your 1 win streak?',
       promptLabel: 'Keep your 1 win streak for 1 coin?',
       priceText: '1',
       button: { ...KEEP, accessibilityLabel: 'Keep streak for 1 coin' },
-      keptText: 'STREAK KEPT!',
+      keptText: 'Streak kept!',
       keptLabel: 'Win streak kept: 1 win',
     });
   });
 
   it('groups a long streak and abbreviates a big price', () => {
     const view = streakSaverView({ streak: 1000, costCoins: 10000, status: 'offered', coins: 0 });
-    expect(view.promptText).toBe('KEEP YOUR 1,000 WIN STREAK?');
+    expect(view.promptText).toBe('Keep your 1,000 win streak?');
     expect(view.promptLabel).toBe('Keep your 1,000 win streak for 10,000 coins?');
     expect(view.priceText).toBe('10K');
     expect(view.button?.accessibilityLabel).toBe(
@@ -204,8 +204,8 @@ describe('streak strings (Table L)', () => {
     [streakCounterLabel(1), 'Win streak: 1 win'],
     [streakCounterLabel(5), 'Win streak: 5 wins'],
     [streakCounterLabel(12345), 'Win streak: 12,345 wins'],
-    [streakBonusText({ winStreak: 5, coins: 50 }), 'WIN STREAK x5! +50'],
-    [streakBonusText({ winStreak: 1000, coins: 10000 }), 'WIN STREAK x1,000! +10,000'],
+    [streakBonusText({ winStreak: 5, coins: 50 }), 'Win streak x5! +50'],
+    [streakBonusText({ winStreak: 1000, coins: 10000 }), 'Win streak x1,000! +10,000'],
     [streakBonusLabel({ winStreak: 5, coins: 50 }), 'Win streak 5: 50 bonus coins'],
     [streakBonusLabel({ winStreak: 15, coins: 1 }), 'Win streak 15: 1 bonus coin'],
     [

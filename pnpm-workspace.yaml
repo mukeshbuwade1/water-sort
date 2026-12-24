@@ -2,6 +2,8 @@ allowBuilds:
   '@firebase/util': false
   protobufjs: false
   '@parcel/watcher': false
+  # Its download script only fetches the source-map uploader, which ships as a platform package.
+  '@sentry/cli': false
 
 # Security patches for transitive deps (pnpm audit, 2026-12-07).
 # Each one stays within the major the parent package asked for.
@@ -12,3 +14,8 @@ overrides:
   minimatch@^11: ^11.0.10
   # react-native 0.88.2's CLI plugin wants exactly its own metro-config (an auto-installed peer).
   '@react-native/metro-config': 0.88.2
+
+# pnpm waits a day before installing a newly published version. The game kit is our own, so its
+# releases install at once.
+minimumReleaseAgeExclude:
+  - '@mukeshbuwade1/*'

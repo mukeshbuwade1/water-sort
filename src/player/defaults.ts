@@ -30,6 +30,7 @@ export function createDefaultPlayerData(now: number, random: () => number): Play
     piggyCoins: 0,
     prompts: copyPrompts(DEFAULT_PROMPTS),
     rewards: copyRewards(DEFAULT_REWARDS),
+    freeUndosUsed: 0,
     createdAt: now,
     updatedAt: now,
   };

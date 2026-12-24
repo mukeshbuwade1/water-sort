@@ -1,18 +1,15 @@
+import { Button, CoinPill, Text } from '@mukeshbuwade1/game-ui';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { logEvent } from '@/analytics';
 import { DailyRewardTrack } from '@/components/daily-reward/daily-reward-track';
-import { PlayerCoinCounter } from '@/components/player/player-coin-counter';
-import { GamePanel } from '@/components/ui/game-panel';
-import { GameText } from '@/components/ui/game-text';
-import { PillButton } from '@/components/ui/pill-button';
-import { Spacing } from '@/constants/theme';
 import { DAILY_REWARD_TITLE, getDailyRewardView } from '@/game-ui/daily-reward-model';
 import { markDailyRewardShownOn } from '@/game-ui/daily-reward-session';
 import { useDailyRewardClaim } from '@/game-ui/use-daily-reward-claim';
 import { useMountValue } from '@/hooks/use-mount-value';
-import { useRewards } from '@/hooks/use-player';
+import { useCoins, useRewards } from '@/hooks/use-player';
+import { KitPopup } from '@/kit/kit-popup';
 import { getRemoteSettings } from '@/remote-settings';
 import { toLocalDateString } from '@/utils/local-date';
 
@@ -45,14 +42,15 @@ function useDailyRewardShown(today: string, claimableDay: number | null) {
 }
 
 /**
- * The panel's body, mounted on each open: the message, the coin counter, the week and CLAIM (or
- * OK). Its date and the remote settings are read once, on mount; the reward progress follows the
- * store, so a claim ticks the day and turns CLAIM into OK.
+ * The popup's body, mounted on each open: the message, the coins, the week and Claim (or OK). Its
+ * date and the remote settings are read once, on mount; the reward progress follows the store, so a
+ * claim ticks the day, counts the coins up and turns Claim into OK.
  */
 function DailyRewardContent({ onClose }: { onClose: () => void }) {
   const today = useMountValue(readToday);
   const settings = useMountValue(getRemoteSettings);
   const rewards = useRewards();
+  const coins = useCoins();
   const view = getDailyRewardView(rewards, today, settings);
   const claimableDay = useMountValue(() => (view.canClaim ? view.dayIndex + 1 : null));
   useDailyRewardShown(today, claimableDay);
@@ -60,48 +58,37 @@ function DailyRewardContent({ onClose }: { onClose: () => void }) {
   const { action } = view;
 
   return (
-    <View style={styles.column}>
+    <>
       <View style={styles.header}>
-        <GameText tone="dark" style={styles.message}>
+        <Text tone="muted" align="center">
           {view.message}
-        </GameText>
-        <PlayerCoinCounter />
+        </Text>
+        <CoinPill amount={coins} />
       </View>
       <DailyRewardTrack tiles={view.tiles} poppingDayIndex={claimedDayIndex} />
-      <PillButton
-        size="md"
-        variant="green"
+      <Button
         label={action.label}
-        accessibilityLabel={action.accessibilityLabel}
+        icon={action.kind === 'claim' ? 'gift' : undefined}
+        // The coin pill plays the coin sound as the claim lands.
+        feedback={action.kind === 'claim' ? null : 'tap'}
         onPress={action.kind === 'claim' ? claim : onClose}
       />
-    </View>
+    </>
   );
 }
 
 /**
- * DAILY REWARD: the seven-day track on Home, opened by itself once a day or from the calendar
- * button. CLAIM pays today's coins while the counters count up, then the panel closes by itself.
+ * The daily reward popup: the seven-day week over Home, opened by itself once a day or from Home's
+ * daily reward card. Claim pays today's coins while the coins count up, then it closes by itself.
  */
 export function DailyRewardPanel({ visible, onClose }: DailyRewardPanelProps) {
   return (
-    <GamePanel visible={visible} title={DAILY_REWARD_TITLE} scrollable onClose={onClose}>
+    <KitPopup visible={visible} title={DAILY_REWARD_TITLE} onClose={onClose}>
       <DailyRewardContent onClose={onClose} />
-    </GamePanel>
+    </KitPopup>
   );
 }
 
 const styles = StyleSheet.create({
-  column: {
-    alignSelf: 'stretch',
-    gap: Spacing.three,
-  },
-  header: {
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  message: {
-    alignSelf: 'stretch',
-    textAlign: 'center',
-  },
+  header: { alignItems: 'center', gap: 8 },
 });

@@ -8,7 +8,7 @@ import { type PlayerRewards } from '@/player/rewards';
  */
 
 /** Version written into every saved document. Raise it together with a migration step. */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 /** Stars earned on a completed level. */
 export type StarRating = 1 | 2 | 3;
@@ -36,6 +36,11 @@ export type PlayerData = {
   readonly prompts: Readonly<PlayerPrompts>;
   /** The daily reward, win streak and level chest progress (schema 3); see `@/player/rewards`. */
   readonly rewards: Readonly<PlayerRewards>;
+  /**
+   * Free undos this player has used, ever (schema 4). The free allowance is per player, not per
+   * level or attempt; see `@/player/free-undos`.
+   */
+  readonly freeUndosUsed: number;
   readonly createdAt: number;
   readonly updatedAt: number;
 };

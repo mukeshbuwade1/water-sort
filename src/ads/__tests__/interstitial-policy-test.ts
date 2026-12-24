@@ -30,13 +30,13 @@ describe('shouldShowInterstitial (T1, AC-19)', () => {
   });
 
   it('needs N completed levels since the last interstitial', () => {
-    expect(decide({ completedSinceLast: 2 })).toBe(false);
-    expect(decide({ completedSinceLast: 3 })).toBe(true);
+    expect(decide({ completedSinceLast: 1 })).toBe(false);
+    expect(decide({ completedSinceLast: 2 })).toBe(true);
   });
 
   it('needs the minimum gap since the last full-screen ad', () => {
-    expect(decide({ lastFullScreenAdAt: NOW - 179 * SECOND })).toBe(false);
-    expect(decide({ lastFullScreenAdAt: NOW - 180 * SECOND })).toBe(true);
+    expect(decide({ lastFullScreenAdAt: NOW - 89 * SECOND })).toBe(false);
+    expect(decide({ lastFullScreenAdAt: NOW - 90 * SECOND })).toBe(true);
   });
 
   it('counts a clock that went backwards as too soon', () => {
@@ -53,20 +53,24 @@ describe('shouldShowInterstitial (T1, AC-19)', () => {
 
   it('gives Table I session A', () => {
     const taps = [
-      { level: 3, secondsSinceAd: null, shows: false },
-      { level: 4, secondsSinceAd: null, shows: false },
-      { level: 5, secondsSinceAd: null, shows: false },
-      { level: 6, secondsSinceAd: null, shows: true },
-      { level: 7, secondsSinceAd: 60, shows: false },
-      { level: 8, secondsSinceAd: 120, shows: false },
-      { level: 9, secondsSinceAd: 170, shows: false },
-      { level: 10, secondsSinceAd: 230, shows: true },
+      { level: 3, atSecond: null, shows: false },
+      { level: 4, atSecond: null, shows: false },
+      { level: 5, atSecond: null, shows: false },
+      { level: 6, atSecond: null, shows: true },
+      { level: 7, atSecond: 60, shows: false },
+      { level: 8, atSecond: 120, shows: true },
+      { level: 9, atSecond: 170, shows: false },
+      // Only 70 s after level 8's ad: too soon, so the count stays due.
+      { level: 10, atSecond: 190, shows: false },
+      { level: 11, atSecond: 230, shows: true },
+      { level: 12, atSecond: 300, shows: false },
+      { level: 13, atSecond: 360, shows: true },
     ];
     let completedSinceLast = 0;
     let lastFullScreenAdAt: number | null = null;
     const results = taps.map((tap) => {
       completedSinceLast += 1;
-      const now = tap.secondsSinceAd === null ? NOW : NOW + tap.secondsSinceAd * SECOND;
+      const now = tap.atSecond === null ? NOW : NOW + tap.atSecond * SECOND;
       const shows = shouldShowInterstitial({
         completedLevel: tap.level,
         completedSinceLast,
@@ -87,19 +91,18 @@ describe('shouldShowInterstitial (T1, AC-19)', () => {
   it('gives Table I session B, from level 20', () => {
     const base = { now: NOW, lastFullScreenAdAt: null };
     expect(decide({ ...base, completedLevel: 20, completedSinceLast: 1 })).toBe(false);
-    expect(decide({ ...base, completedLevel: 21, completedSinceLast: 2 })).toBe(false);
-    expect(decide({ ...base, completedLevel: 22, completedSinceLast: 3 })).toBe(true);
-    // A rewarded ad opened 100 s before tap 3: nothing until 180 s after it.
-    const rewardedAt = NOW - 100 * SECOND;
+    expect(decide({ ...base, completedLevel: 21, completedSinceLast: 2 })).toBe(true);
+    // A rewarded ad opened 60 s before tap 2: nothing until 90 s after it.
+    const rewardedAt = NOW - 60 * SECOND;
     expect(
-      decide({ completedLevel: 22, completedSinceLast: 3, lastFullScreenAdAt: rewardedAt }),
+      decide({ completedLevel: 21, completedSinceLast: 2, lastFullScreenAdAt: rewardedAt }),
     ).toBe(false);
     expect(
       decide({
-        completedLevel: 23,
-        completedSinceLast: 4,
+        completedLevel: 22,
+        completedSinceLast: 3,
         lastFullScreenAdAt: rewardedAt,
-        now: rewardedAt + 180 * SECOND,
+        now: rewardedAt + 90 * SECOND,
       }),
     ).toBe(true);
   });

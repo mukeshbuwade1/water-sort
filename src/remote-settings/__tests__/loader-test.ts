@@ -99,7 +99,7 @@ describe('the remote settings loader (T11)', () => {
     await flush();
     expect(remoteConfig.getAll).toHaveBeenCalledTimes(1);
     expect(store.get()).toEqual(DEFAULT_REMOTE_SETTINGS);
-    expect(store.get().undoCostCoins).toBe(10);
+    expect(store.get().undoCostCoins).toBe(50);
   });
 });
 
@@ -148,14 +148,14 @@ describe('remote settings loader failures (T11)', () => {
     const { native } = fakeNative({
       undo_cost_coins: { value: '-5', source: 'remote' },
       level_reward_pro: { value: 'lots', source: 'remote' },
-      add_bottle_cost_coins: { value: '120', source: 'remote' },
+      refill_lives_cost_coins: { value: '120', source: 'remote' },
     });
     const { store, warn, loader } = setup(native);
     loader.start();
     await flush();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(R3, 'undo_cost_coins,level_reward_pro');
-    expect(store.get()).toEqual({ ...DEFAULT_REMOTE_SETTINGS, addBottleCostCoins: 120 });
+    expect(store.get()).toEqual({ ...DEFAULT_REMOTE_SETTINGS, refillLivesCostCoins: 120 });
   });
 
   it('runs once when started twice', async () => {

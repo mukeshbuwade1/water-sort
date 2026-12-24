@@ -1,7 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
+import {
+  Rubik_400Regular,
+  Rubik_500Medium,
+  Rubik_600SemiBold,
+  Rubik_700Bold,
+} from '@expo-google-fonts/rubik';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DarkTheme, type ErrorBoundaryProps, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -10,22 +16,30 @@ import { startAccount } from '@/account';
 import { startAds } from '@/ads';
 import { useGameAudio } from '@/audio';
 import { startCloudSave } from '@/cloud-save';
+import { AppBannerLayout } from '@/components/ads/app-banner';
+import { ErrorFallback } from '@/components/error/error-fallback';
 import { GameColors } from '@/constants/theme';
 import { startGuestAuth } from '@/firebase';
+import { startDailyRewardSession } from '@/game-ui/daily-reward-session';
 import { useIsPlayerReady } from '@/hooks/use-player';
+import { KitProviders } from '@/kit/kit-providers';
+import { startSentry } from '@/monitoring';
 import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
 
-/** The tabs sit below every other screen, so a cold deep link into the game can go back to Home. */
-export const unstable_settings = { anchor: '(tabs)' };
+/** Home sits below every other screen, so a cold deep link into the game can go back to Home. */
+export const unstable_settings = { anchor: 'index' };
 
-// First, so Crashlytics (when this build has it) catches errors from here on.
+// First, so Crashlytics and Sentry (when this build has them) catch errors from here on.
 startNativeFirebase();
+startSentry();
 SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
   console.warn('Could not keep the splash screen visible', error),
 );
 startPlayerHydration();
+// The date the daily reward last opened by itself, so it opens on the first launch of each day only.
+void startDailyRewardSession();
 // Remote settings load in the background; nothing waits on them.
 startRemoteSettings();
 
@@ -39,13 +53,29 @@ const NAVIGATION_THEME: Theme = {
   },
 };
 
+/**
+ * Expo Router draws this instead of the layout and its screens when one throws while drawing, so
+ * the player gets a way to try again rather than a blank screen.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // `retry` returns a promise that never rejects; the catch only satisfies the promise rules.
+  return <ErrorFallback error={error} retry={() => void retry().catch(() => undefined)} />;
+}
+
 /** No screen shows a native header; each game screen draws its own top row. */
 const SCREEN_OPTIONS = { headerShown: false };
 
 export default function RootLayout() {
   // Mounted here, once, so the music keeps playing across every screen; the splash never waits on it.
   useGameAudio();
-  const [loaded, error] = useFonts({ LilitaOne_400Regular, ...MaterialCommunityIcons.font });
+  const [loaded, error] = useFonts({
+    LilitaOne_400Regular,
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+    ...MaterialCommunityIcons.font,
+  });
   const isPlayerReady = useIsPlayerReady();
   // The splash stays up until the fonts have settled and the stored player document has loaded.
   const isReady = (loaded || error !== null) && isPlayerReady;
@@ -85,9 +115,15 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={NAVIGATION_THEME}>
-      <StatusBar style="light" />
-      <Stack screenOptions={SCREEN_OPTIONS} />
-    </ThemeProvider>
+    <KitProviders>
+      <ThemeProvider value={NAVIGATION_THEME}>
+        {/* Every screen is violet, so the status bar is always light. */}
+        <StatusBar style="light" />
+        {/* The banner sits under every screen, so it stays put while the screens change. */}
+        <AppBannerLayout>
+          <Stack screenOptions={SCREEN_OPTIONS} />
+        </AppBannerLayout>
+      </ThemeProvider>
+    </KitProviders>
   );
 }

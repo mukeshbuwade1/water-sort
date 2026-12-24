@@ -15,6 +15,7 @@ describe('event parameter mappers (T7)', () => {
     expect(helperKindParam('undo')).toBe('undo');
     expect(helperKindParam('addBottle')).toBe('add_bottle');
     expect(helperKindParam('reset')).toBe('reset');
+    expect(helperKindParam('hint')).toBe('hint');
   });
 
   it('maps setting values', () => {

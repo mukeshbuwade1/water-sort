@@ -1,5 +1,4 @@
 import {
-  DAILY_REWARD_BUTTON_CAPTION,
   DAILY_REWARD_TITLE,
   type DailyRewardAutoOpenInput,
   dailyRewardButtonLabel,
@@ -92,7 +91,6 @@ function viewStrings(view: DailyRewardView): string[] {
   return [
     view.message,
     view.action.label,
-    view.action.accessibilityLabel,
     ...view.tiles.flatMap((tile) => [
       tile.dayLabel,
       tile.amountText,
@@ -118,13 +116,13 @@ describe('getDailyRewardView (Table V)', () => {
     const view = viewFor(TABLE_V[1]);
     expect(view.tiles.map((tile) => tile.dayIndex)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(view.tiles.map((tile) => tile.dayLabel)).toEqual([
-      'DAY 1',
-      'DAY 2',
-      'DAY 3',
-      'DAY 4',
-      'DAY 5',
-      'DAY 6',
-      'DAY 7',
+      'Day 1',
+      'Day 2',
+      'Day 3',
+      'Day 4',
+      'Day 5',
+      'Day 6',
+      'Day 7',
     ]);
     expect(view.tiles.map((tile) => tile.coins)).toEqual([20, 30, 40, 50, 60, 80, 150]);
     expect(view.tiles.map((tile) => tile.amountText)).toEqual([
@@ -155,17 +153,16 @@ describe('getDailyRewardView (Table V)', () => {
 });
 
 describe('the strings (Table L)', () => {
-  it('names the panel and the button caption', () => {
-    expect(DAILY_REWARD_TITLE).toBe('DAILY REWARD');
-    expect(DAILY_REWARD_BUTTON_CAPTION).toBe('DAILY');
+  it('names the popup', () => {
+    expect(DAILY_REWARD_TITLE).toBe('Daily reward');
   });
 
-  it('labels the calendar button with its state', () => {
+  it('labels the gift button with its state', () => {
     expect(dailyRewardButtonLabel(true)).toBe('Daily reward, ready to claim');
     expect(dailyRewardButtonLabel(false)).toBe('Daily reward, come back tomorrow');
   });
 
-  it('labels the tiles, tags and CLAIM while a reward is claimable (V2)', () => {
+  it('labels the tiles, tags and Claim while a reward is claimable (V2)', () => {
     const view = viewFor(TABLE_V[1]);
     expect(view.tiles.map((tile) => tile.accessibilityLabel)).toEqual([
       'Day 1: 20 coins, claimed',
@@ -180,23 +177,19 @@ describe('the strings (Table L)', () => {
       null,
       null,
       null,
-      'TODAY',
+      'Today',
       null,
       null,
       null,
     ]);
-    expect(view.action).toEqual({
-      kind: 'claim',
-      label: 'CLAIM',
-      accessibilityLabel: 'Claim Day 4: 50 coins',
-    });
+    expect(view.action).toEqual({ kind: 'claim', label: 'Claim 50 coins' });
   });
 
   it('labels the next day and OK when nothing is claimable (V6)', () => {
     const view = viewFor(TABLE_V[5]);
     expect(view.tiles[4].accessibilityLabel).toBe('Day 5: 60 coins, next reward');
-    expect(view.tiles[4].tag).toBe('NEXT');
-    expect(view.action).toEqual({ kind: 'ok', label: 'OK', accessibilityLabel: 'OK' });
+    expect(view.tiles[4].tag).toBe('Next');
+    expect(view.action).toEqual({ kind: 'ok', label: 'OK' });
   });
 
   it('labels Day 7 as today and as claimed', () => {
@@ -219,7 +212,7 @@ describe('the strings (Table L)', () => {
     const view = viewFor(TABLE_V[0], settings);
     expect(view.tiles[0].accessibilityLabel).toBe("Day 1: 1 coin, today's reward");
     expect(view.tiles[0].amountText).toBe('1');
-    expect(view.action.accessibilityLabel).toBe('Claim Day 1: 1 coin');
+    expect(view.action.label).toBe('Claim 1 coin');
     expect(view.tiles[6].amountText).toBe('10K');
     expect(view.tiles[6].accessibilityLabel).toBe('Day 7 treasure chest: 10,000 coins');
     expect(dailyRewardClaimedAnnouncement({ dayIndex: 0, coins: 1 })).toBe('Day 1 claimed: 1 coin');
@@ -241,7 +234,6 @@ describe('friendly copy (AC-4)', () => {
   it('has no scolding word in the other strings', () => {
     const others = [
       DAILY_REWARD_TITLE,
-      DAILY_REWARD_BUTTON_CAPTION,
       dailyRewardButtonLabel(true),
       dailyRewardButtonLabel(false),
       dailyRewardClaimedAnnouncement({ dayIndex: 3, coins: 50 }),
@@ -262,6 +254,7 @@ describe('shouldAutoOpenDailyReward (Table A)', () => {
     canClaim: true,
     today: '2026-12-06',
     shownOn: null,
+    hasWonFirstLevel: true,
   };
 
   const TABLE_A: [string, Partial<DailyRewardAutoOpenInput>, boolean][] = [
@@ -276,6 +269,7 @@ describe('shouldAutoOpenDailyReward (Table A)', () => {
     ['A9', { shownOn: '2026-12-05' }, true],
     ['A10', { today: '' }, false],
     ['A11', { today: '2026-02-30' }, false],
+    ['A12', { hasWonFirstLevel: false }, false],
   ];
 
   it.each(TABLE_A)('%s: %o gives %p', (_row, change, expected) => {

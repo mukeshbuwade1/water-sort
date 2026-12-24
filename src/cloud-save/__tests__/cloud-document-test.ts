@@ -65,7 +65,7 @@ describe('readCloudDocument', () => {
 });
 
 describe('writeCloudDocument', () => {
-  it('F2: sets the 14 player fields plus a server timestamp, and returns the promise', () => {
+  it('F2: sets the 15 player fields plus a server timestamp, and returns the promise', () => {
     const promise = Promise.resolve();
     firestore.setDoc.mockReturnValue(promise);
     expect(writeCloudDocument(db, 'u1', L)).toBe(promise);
@@ -75,7 +75,7 @@ describe('writeCloudDocument', () => {
     expect(args).toHaveLength(2);
     expect(args[0]).toBe(ref);
     expect(args[1]).toEqual({ ...L, serverUpdatedAt: SERVER_TIME });
-    expect(Object.keys(args[1] as object)).toHaveLength(15);
+    expect(Object.keys(args[1] as object)).toHaveLength(16);
   });
 
   it('F2: never sends other properties of the document', () => {
