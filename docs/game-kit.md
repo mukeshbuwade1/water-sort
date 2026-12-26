@@ -96,11 +96,15 @@ upgrade. Read the kit's changelog first.
   700 points of window height the bar and level 1's hint card shrink (`use-is-short-screen.ts`).
   Each player gets 3 free undos in total, across every level (a reset or a new level never gives
   them back); after them an undo costs 50 coins, and a player short of coins watches a rewarded ad
-  instead. Add bottle is always paid by a rewarded ad, every time (No ad yet if none is loaded).
+  instead. Add bottle is paid by a rewarded ad, every time. With none loaded, a panel asks the ad
+  network for one and offers it once loaded. If the ad network has no ad and the phone is online,
+  the bottle is free; offline, or with an ad blocker or private DNS, there is no bottle, and the
+  panel says why, with Try again (`add-bottle-ad.ts`, `use-add-bottle-ad-panel.ts`).
   Hint (90 coins, or an ad when short of coins) outlines the next pour of a solution in gold,
   numbered 1 and 2, until the board changes; with no winning move it says so and charges nothing.
-- **Game screen popups**: Reset level, Need coins and No ad yet use `KitPopup`, and No moves left
-  uses `KitPanel` in the outcome layer. Settings on the game screen is a short `KitPopup` with
+- **Game screen popups**: Reset level, Need coins and Add bottle's ad panel use `KitPopup`, and No moves left
+  uses `KitPanel` in the outcome layer. Need coins starts loading a rewarded ad, shows it loading,
+  and offers Watch ad once it is ready. Settings on the game screen is a short `KitPopup` with
   only the Sound, Music and Vibration switches from the Settings screen (the countdown holds while
   it is open). **Level failed** (`failed-overlay.tsx`) matches
   Level complete: the same dark card (`ResultCard` in `result-overlay-parts.tsx`, which both use),

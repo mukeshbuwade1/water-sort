@@ -1,5 +1,5 @@
 /**
- * The 32 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
+ * The 33 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
  * sets, its in-code default (always the matching `@/constants/economy` constant) and the inclusive
  * range of whole numbers it accepts. The last 17, the reward settings, live in
  * `reward-definitions.ts`. Pure: constants and small builders only.
@@ -8,6 +8,7 @@ import {
   BONUS_LEVEL_EXTRA_COINS,
   FIRST_INTERSTITIAL_LEVEL,
   FREE_UNDOS_PER_PLAYER,
+  HINT_COST_COINS,
   INTERSTITIAL_EVERY_N_LEVELS,
   INTERSTITIAL_MIN_SECONDS,
   LEVEL_REWARD_COINS,
@@ -32,7 +33,7 @@ export type {
   RemoteSettings,
 } from '@/remote-settings/types';
 
-/** Table R, in order: the 15 game, ad and pop-up keys, then the 17 reward keys. */
+/** Table R, in order: the 16 game, ad and pop-up keys, then the 17 reward keys. */
 export const REMOTE_SETTING_DEFINITIONS = [
   {
     key: 'free_undos_per_player',
@@ -45,6 +46,13 @@ export const REMOTE_SETTING_DEFINITIONS = [
     key: 'undo_cost_coins',
     field: 'undoCostCoins',
     defaultValue: UNDO_COST_COINS,
+    min: 1,
+    max: 1000,
+  },
+  {
+    key: 'hint_cost_coins',
+    field: 'hintCostCoins',
+    defaultValue: HINT_COST_COINS,
     min: 1,
     max: 1000,
   },
@@ -175,6 +183,7 @@ export function toRemoteSettings(values: RemoteSettingValues): RemoteSettings {
   return Object.freeze({
     freeUndosPerPlayer: values.free_undos_per_player,
     undoCostCoins: values.undo_cost_coins,
+    hintCostCoins: values.hint_cost_coins,
     refillLivesCostCoins: values.refill_lives_cost_coins,
     levelRewardCoins: Object.freeze({
       easy: values.level_reward_easy,

@@ -1,5 +1,9 @@
 import { getRefillState, refillButtonLabel } from '@/game-ui/hearts-model';
 import {
+  getHintCost,
+  hintAccessibilityLabel,
+  hintCorner,
+  isHintViaAd,
   notEnoughCoinsMessage,
   undoAccessibilityLabel,
   undoBadge,
@@ -16,6 +20,7 @@ import { type RemoteSettings } from '@/remote-settings';
 const MOCK_SETTINGS: RemoteSettings = {
   freeUndosPerPlayer: 1,
   undoCostCoins: 7,
+  hintCostCoins: 13,
   refillLivesCostCoins: 90,
   levelRewardCoins: { easy: 11, medium: 22, hard: 33, pro: 44 },
   bonusLevelExtraCoins: 5,
@@ -105,6 +110,17 @@ describe('remote settings consumers (T12)', () => {
     expect(notEnoughCoinsMessage('undo', 3)).toBe(
       'Undo costs 7 coins. You have 3. Reset is always free.',
     );
+    expect(notEnoughCoinsMessage('hint', 3)).toBe(
+      'Hint costs 13 coins. You have 3. Reset is always free.',
+    );
+  });
+
+  it('the hint price, corner, label and ad switch follow the settings', () => {
+    expect(getHintCost()).toBe(13);
+    expect(hintCorner()).toEqual({ kind: 'price', text: '13' });
+    expect(hintAccessibilityLabel()).toBe('Hint, 13 coins');
+    expect(isHintViaAd({ coins: 12, rewarded: 'ready' })).toBe(true);
+    expect(isHintViaAd({ coins: 13, rewarded: 'ready' })).toBe(false);
   });
 
   it('level rewards follow the settings, by tier and on bonus levels', () => {

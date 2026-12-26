@@ -4,15 +4,16 @@ import {
   parseConsentDebugGeography,
   resolveAdUnitIds,
 } from '@/ads/ad-units';
+import {
+  type AdsController,
+  type AdsControllerDeps,
+  type OnContinue,
+} from '@/ads/ads-controller-types';
 import { createAdsStore } from '@/ads/ads-store';
 import { gatherSessionConsent } from '@/ads/consent';
-import { type AdsEnv } from '@/ads/env';
-import {
-  createFullScreenSlot,
-  type FullScreenSlot,
-  type TimeoutHandle,
-} from '@/ads/full-screen-slot';
-import { type InterstitialSettings, shouldShowInterstitial } from '@/ads/interstitial-policy';
+import { createFullScreenSlot, type FullScreenSlot } from '@/ads/full-screen-slot';
+import { InterstitialPacing, shouldShowInterstitial } from '@/ads/interstitial-policy';
+import { rewardedAvailabilityOf } from '@/ads/rewarded-availability';
 import {
   type AdsState,
   type BannerAdHandle,
@@ -23,47 +24,8 @@ import {
   type RewardedRequest,
 } from '@/ads/types';
 import { ADS_WARNINGS, type AdsWarning } from '@/ads/warnings';
-import { type logEvent } from '@/analytics/analytics';
 import { adFailReasonParam } from '@/analytics/events';
 import { describeErrorCode } from '@/remote-settings/warnings';
-
-export type AdsControllerDeps = {
-  /** Builds the adapter from the build's ads environment (the SDK key). */
-  load: (env: AdsEnv) => MobileAdsLoad;
-  /** `__DEV__`: the consent debug geography is honoured. */
-  isDev: boolean;
-  /** The raw strings from `src/ads/env.ts`. */
-  env: AdsEnv;
-  /** Read during each `continueWithInterstitial` call, never earlier. */
-  getSettings: () => InterstitialSettings;
-  isNoAds: () => boolean;
-  now: () => number;
-  logEvent: typeof logEvent;
-  warn: (message: string, detail: string) => void;
-  setTimeout: (callback: () => void, ms: number) => TimeoutHandle;
-  clearTimeout: (handle: TimeoutHandle) => void;
-};
-
-/** COMPLETED!'s continuation; `interstitialShown` is true once `show()` was called for the break. */
-export type OnContinue = (interstitialShown: boolean) => void;
-
-/** The ads controller. Call its functions as methods: `controller.start()`. */
-export type AdsController = {
-  /** Loads the adapter, gathers consent, then initializes the SDK. Once; never throws. */
-  start(): void;
-  getState(): AdsState;
-  subscribe(listener: () => void): () => void;
-  /** The banner to render, or null. The same object until it changes. */
-  getBanner(): BannerAdHandle | null;
-  ensureFullScreenAdsLoaded(): void;
-  /** `onContinue(true)` once an interstitial's `show()` was called for this break, else `false`. */
-  continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void;
-  showRewarded(request: RewardedRequest): boolean;
-  /** Never rejects. */
-  showPrivacyOptions(): Promise<void>;
-  reportBannerLoaded(): void;
-  reportBannerFailed(reason: string | undefined): void;
-};
 
 const NO_AD_UNIT_IDS: AdUnitIds = { banner: null, interstitial: null, rewarded: null };
 
@@ -77,6 +39,7 @@ class AdsMachine implements AdsController {
   private started = false;
   private native: NativeMobileAds | null = null;
   private sdk: AdsState['sdk'] = 'pending';
+  private isGatheringConsent = false;
   private isInitializing = false;
   private canRequestAds = false;
   private privacyOptionsRequired = false;
@@ -84,10 +47,7 @@ class AdsMachine implements AdsController {
   private banner: BannerAdHandle | null = null;
   private interstitial: FullScreenSlot | null = null;
   private rewarded: FullScreenSlot | null = null;
-  /** COMPLETED! continues since the last interstitial opened, for this app session only. */
-  private completedSinceLast = 0;
-  /** When the last interstitial or rewarded ad opened (epoch ms), for this app session only. */
-  private lastFullScreenAdAt: number | null = null;
+  private readonly pacing = new InterstitialPacing();
   private readonly warned = new Set<AdsWarning>();
 
   constructor(private readonly deps: AdsControllerDeps) {}
@@ -123,15 +83,14 @@ class AdsMachine implements AdsController {
   }
 
   continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void {
-    this.completedSinceLast += 1;
+    const pacing = this.pacing.takeBreak();
     const slot = this.interstitial;
     const isDue =
       this.canRequestAdsNow() &&
       !this.deps.isNoAds() &&
       shouldShowInterstitial({
         completedLevel,
-        completedSinceLast: this.completedSinceLast,
-        lastFullScreenAdAt: this.lastFullScreenAdAt,
+        ...pacing,
         now: this.deps.now(),
         settings: this.deps.getSettings(),
       }) &&
@@ -160,6 +119,18 @@ class AdsMachine implements AdsController {
     }
     slot.show({ placement, reward: { placement, amount, onEarned }, onEnd: onClosed });
     return true;
+  }
+
+  retryRewarded(): void {
+    const { native } = this;
+    if (native === null || !this.started || this.isGatheringConsent || this.isInitializing) {
+      return;
+    }
+    if (!this.canRequestAds || this.sdk === 'failed') {
+      this.gatherConsentAndInitialize(native).catch(() => undefined);
+      return;
+    }
+    this.rewarded?.load();
   }
 
   showPrivacyOptions(): Promise<void> {
@@ -204,11 +175,26 @@ class AdsMachine implements AdsController {
     if (native === null) {
       return;
     }
+    await this.gatherConsentAndInitialize(native);
+  }
+
+  /**
+   * Steps 2 to 6; again on a retry when there was no consent or the SDK failed to start (with
+   * consent already given, Google's form does not show again).
+   */
+  private async gatherConsentAndInitialize(native: NativeMobileAds): Promise<void> {
+    this.isGatheringConsent = true;
+    this.publish();
     const consent = await this.gatherConsent(native);
+    this.isGatheringConsent = false;
     this.applyConsent(consent);
-    if (consent.canRequestAds) {
-      await this.initializeSdk();
+    if (!consent.canRequestAds) {
+      return;
     }
+    if (this.sdk === 'failed') {
+      this.sdk = 'pending';
+    }
+    await this.initializeSdk();
   }
 
   /** Step 1, plus the ad unit IDs (AD4). */
@@ -254,26 +240,30 @@ class AdsMachine implements AdsController {
     this.publish();
   }
 
-  /** Step 6 (and AC-30): initialize once, then create the ad objects and load them. */
+  /**
+   * Step 6 (and AC-30): initialize, then create the ad objects and load them. After a failure, a
+   * retry sets the SDK back to `pending` and calls this again.
+   */
   private async initializeSdk(): Promise<void> {
     const { native } = this;
     if (native === null || this.sdk !== 'pending' || this.isInitializing) {
       return;
     }
     this.isInitializing = true;
+    this.publish();
     try {
       await native.initialize();
     } catch (error: unknown) {
+      this.isInitializing = false;
       this.sdk = 'failed';
       this.publish();
       this.warnOnce('initializeFailed', describeErrorCode(error));
       return;
-    } finally {
-      this.isInitializing = false;
     }
+    this.isInitializing = false;
     this.sdk = 'initialized';
-    this.interstitial = this.createSlot(native, 'interstitial');
-    this.rewarded = this.createSlot(native, 'rewarded');
+    this.interstitial ??= this.createSlot(native, 'interstitial');
+    this.rewarded ??= this.createSlot(native, 'rewarded');
     this.publish();
     this.ensureFullScreenAdsLoaded();
   }
@@ -295,19 +285,11 @@ class AdsMachine implements AdsController {
         setTimeout: this.deps.setTimeout,
         clearTimeout: this.deps.clearTimeout,
         onChange: () => this.publish(),
-        onOpened: () => this.handleOpened(format),
+        onOpened: () => this.pacing.adOpened(format, this.deps.now()),
         reload: () => this.ensureFullScreenAdsLoaded(),
       });
     } catch {
       return null;
-    }
-  }
-
-  /** Pacing (AC-20, AC-22): any full-screen ad sets the gap; only an interstitial resets the count. */
-  private handleOpened(format: FullScreenFormat): void {
-    this.lastFullScreenAdAt = this.deps.now();
-    if (format === 'interstitial') {
-      this.completedSinceLast = 0;
     }
   }
 
@@ -327,6 +309,12 @@ class AdsMachine implements AdsController {
       bannerUnitId: this.unitIds.banner,
       interstitial: this.interstitial?.getStatus() ?? 'unavailable',
       rewarded: this.rewarded?.getStatus() ?? 'unavailable',
+      rewardedAvailability: rewardedAvailabilityOf({
+        sdk: this.sdk,
+        isStarting: !this.started || this.isGatheringConsent || this.isInitializing,
+        canRequestAds: this.canRequestAds,
+        rewarded: this.rewarded,
+      }),
       isFullScreenAdShowing: this.isFullScreenAdShowing(),
     });
   }

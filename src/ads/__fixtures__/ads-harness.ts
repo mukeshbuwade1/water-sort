@@ -1,4 +1,5 @@
-import { type AdsController, createAdsController } from '@/ads/ads-controller';
+import { createAdsController } from '@/ads/ads-controller';
+import { type AdsController } from '@/ads/ads-controller-types';
 import { type AdsEnv } from '@/ads/env';
 import { type InterstitialSettings } from '@/ads/interstitial-policy';
 import {

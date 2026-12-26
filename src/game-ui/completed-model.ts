@@ -56,6 +56,9 @@ export const ALL_LEVELS_TEXT = 'Thank you for playing. Want more? Tell us.';
 /** The button that asks for more levels, on the feedback page. */
 export const REQUEST_LEVELS_LABEL = 'Request more levels';
 
+/** Next level's label between its press and the interstitial after the level opening. */
+export const OPENING_AD_LABEL = 'Loading ad';
+
 /** The main button: "Next level", or "Done" on the last level, which goes Home. */
 export function nextLevelLabel(level: number): string {
   return isLastLevel(level) ? 'Done' : 'Next level';
