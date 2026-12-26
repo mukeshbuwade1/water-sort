@@ -179,7 +179,7 @@ describe('when showRewarded may start, and pacing (T3, AC-22)', () => {
     expect(harness.interstitial().showCalls).toBe(1);
   });
 
-  it('does not reset the interstitial count', async () => {
+  it('skips the next break, without resetting the count, so it shows after the level after (T0.3)', async () => {
     const harness = await ready({
       settings: {
         interstitialEveryNLevels: 3,
@@ -192,7 +192,45 @@ describe('when showRewarded may start, and pacing (T3, AC-22)', () => {
     watch(harness);
     harness.rewarded().emit({ type: 'opened' });
     harness.rewarded().emit({ type: 'closed' });
-    harness.controller.continueWithInterstitial(3, jest.fn());
+    const onContinue = jest.fn();
+    harness.controller.continueWithInterstitial(3, onContinue);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(harness.interstitial().showCalls).toBe(0);
+    harness.controller.continueWithInterstitial(4, jest.fn());
+    expect(harness.interstitial().showCalls).toBe(1);
+  });
+
+  it('skips only one break per rewarded ad, however many levels pass', async () => {
+    const harness = await ready({
+      settings: {
+        interstitialEveryNLevels: 1,
+        firstInterstitialLevel: 1,
+        interstitialMinSeconds: 0,
+      },
+    });
+    watch(harness);
+    harness.rewarded().emit({ type: 'opened' });
+    harness.rewarded().emit({ type: 'closed' });
+    watch(harness);
+    harness.rewarded().emit({ type: 'opened' });
+    harness.rewarded().emit({ type: 'closed' });
+    harness.controller.continueWithInterstitial(5, jest.fn());
+    expect(harness.interstitial().showCalls).toBe(0);
+    harness.controller.continueWithInterstitial(6, jest.fn());
+    expect(harness.interstitial().showCalls).toBe(1);
+  });
+
+  it('skips no break for a rewarded ad that never opened', async () => {
+    const harness = await ready({
+      settings: {
+        interstitialEveryNLevels: 1,
+        firstInterstitialLevel: 1,
+        interstitialMinSeconds: 0,
+      },
+    });
+    watch(harness);
+    harness.rewarded().emit({ type: 'error', phase: 'show', reason: 'show-failed' });
+    harness.controller.continueWithInterstitial(5, jest.fn());
     expect(harness.interstitial().showCalls).toBe(1);
   });
 

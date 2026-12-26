@@ -12,7 +12,7 @@ import {
 import { createAdsStore } from '@/ads/ads-store';
 import { gatherSessionConsent } from '@/ads/consent';
 import { createFullScreenSlot, type FullScreenSlot } from '@/ads/full-screen-slot';
-import { shouldShowInterstitial } from '@/ads/interstitial-policy';
+import { InterstitialPacing, shouldShowInterstitial } from '@/ads/interstitial-policy';
 import { rewardedAvailabilityOf } from '@/ads/rewarded-availability';
 import {
   type AdsState,
@@ -47,10 +47,7 @@ class AdsMachine implements AdsController {
   private banner: BannerAdHandle | null = null;
   private interstitial: FullScreenSlot | null = null;
   private rewarded: FullScreenSlot | null = null;
-  /** COMPLETED! continues since the last interstitial opened, for this app session only. */
-  private completedSinceLast = 0;
-  /** When the last interstitial or rewarded ad opened (epoch ms), for this app session only. */
-  private lastFullScreenAdAt: number | null = null;
+  private readonly pacing = new InterstitialPacing();
   private readonly warned = new Set<AdsWarning>();
 
   constructor(private readonly deps: AdsControllerDeps) {}
@@ -86,15 +83,14 @@ class AdsMachine implements AdsController {
   }
 
   continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void {
-    this.completedSinceLast += 1;
+    const pacing = this.pacing.takeBreak();
     const slot = this.interstitial;
     const isDue =
       this.canRequestAdsNow() &&
       !this.deps.isNoAds() &&
       shouldShowInterstitial({
         completedLevel,
-        completedSinceLast: this.completedSinceLast,
-        lastFullScreenAdAt: this.lastFullScreenAdAt,
+        ...pacing,
         now: this.deps.now(),
         settings: this.deps.getSettings(),
       }) &&
@@ -289,19 +285,11 @@ class AdsMachine implements AdsController {
         setTimeout: this.deps.setTimeout,
         clearTimeout: this.deps.clearTimeout,
         onChange: () => this.publish(),
-        onOpened: () => this.handleOpened(format),
+        onOpened: () => this.pacing.adOpened(format, this.deps.now()),
         reload: () => this.ensureFullScreenAdsLoaded(),
       });
     } catch {
       return null;
-    }
-  }
-
-  /** Pacing (AC-20, AC-22): any full-screen ad sets the gap; only an interstitial resets the count. */
-  private handleOpened(format: FullScreenFormat): void {
-    this.lastFullScreenAdAt = this.deps.now();
-    if (format === 'interstitial') {
-      this.completedSinceLast = 0;
     }
   }
 

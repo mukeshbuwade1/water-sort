@@ -49,7 +49,8 @@ export const TWO_STAR_MAX_HELPER_USES = 2;
 
 /**
  * Levels between two interstitial ads: from the first interstitial level, every other level (6, 8,
- * 10, ...). A level whose ad did not load leaves the count due, so the next level may show one.
+ * 10, ...). A level whose ad did not load, or in which the player watched a rewarded ad, leaves the
+ * count due, so the next level may show one.
  */
 export const INTERSTITIAL_EVERY_N_LEVELS = 2;
 
