@@ -2,6 +2,7 @@ import {
   type FullScreenAdEvent,
   type FullScreenFormat,
   type FullScreenStatus,
+  type LoadFailure,
   type NativeFullScreenAd,
 } from '@/ads/types';
 import { type logEvent } from '@/analytics/analytics';
@@ -15,6 +16,23 @@ import {
 export const FULL_SCREEN_AD_OPEN_TIMEOUT_MS = 2000;
 
 export type TimeoutHandle = ReturnType<typeof setTimeout>;
+
+/** The adapter's `reason`s that mean the ad network answered with no ad to show. */
+const NO_FILL_REASONS: ReadonlySet<string> = new Set(['no-fill', 'mediation-no-fill']);
+
+/** The adapter's `reason` for an ad unit ID the ad network does not know. */
+export const INVALID_UNIT_REASON = 'invalid-unit';
+
+/**
+ * What a load error's `reason` says about the failure. Only an answer from the ad network counts as
+ * "no ad": every other error, and no reason at all, counts as the network not being reached.
+ */
+export function loadFailureOf(reason: string | undefined): LoadFailure {
+  if (reason !== undefined && NO_FILL_REASONS.has(reason)) {
+    return 'noFill';
+  }
+  return reason === INVALID_UNIT_REASON ? 'config' : 'unreachable';
+}
 
 export type SlotShowRequest = {
   placement: Exclude<AdPlacementParam, 'app_banner'>;
@@ -40,6 +58,8 @@ export type FullScreenSlotDeps = {
 
 export type FullScreenSlot = {
   getStatus(): FullScreenStatus;
+  /** Why the last load failed, until a load succeeds; null when none has failed since. */
+  getLastLoadFailure(): LoadFailure | null;
   /** True while this slot's ad is on screen, as far as the game knows. */
   isOnScreen(): boolean;
   /** Starts a load when idle. */
@@ -85,6 +105,7 @@ function callSafely(callback: () => void): void {
  */
 class FullScreenSlotMachine implements FullScreenSlot {
   private status: FullScreenStatus = 'idle';
+  private lastLoadFailure: LoadFailure | null = null;
   private current: PendingShow | null = null;
 
   constructor(private readonly deps: FullScreenSlotDeps) {
@@ -99,6 +120,10 @@ class FullScreenSlotMachine implements FullScreenSlot {
 
   getStatus(): FullScreenStatus {
     return this.status;
+  }
+
+  getLastLoadFailure(): LoadFailure | null {
+    return this.lastLoadFailure;
   }
 
   isOnScreen(): boolean {
@@ -151,6 +176,7 @@ class FullScreenSlotMachine implements FullScreenSlot {
     switch (event.type) {
       case 'loaded':
         if (this.status === 'loading' || this.status === 'idle') {
+          this.lastLoadFailure = null;
           this.setStatus('ready');
         }
         return;
@@ -172,9 +198,13 @@ class FullScreenSlotMachine implements FullScreenSlot {
     }
   }
 
-  /** Back to idle and `ad_failed`; the next load waits for the next AC-11 moment. */
+  /**
+   * Back to idle, remembering why, and `ad_failed`; the next load waits for the next AC-11 moment
+   * or a retry.
+   */
   private handleLoadFailure(reason: string | undefined): void {
     if (this.status === 'loading' || this.status === 'ready') {
+      this.lastLoadFailure = loadFailureOf(reason);
       this.setStatus('idle');
     }
     this.deps.logEvent('ad_failed', {

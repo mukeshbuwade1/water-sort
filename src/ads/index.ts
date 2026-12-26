@@ -8,15 +8,25 @@ export {
   ADS_ENABLED,
   continueWithInterstitial,
   ensureFullScreenAdsLoaded,
+  getRewardedAvailability,
+  retryRewardedAd,
   showPrivacyOptions,
   showRewarded,
   startAds,
+  subscribeRewardedAvailability,
 } from '@/ads/ads';
-export { type FullScreenStatus, type RewardedPlacement, type RewardedRequest } from '@/ads/types';
+export { isInternetReachable } from '@/ads/internet';
+export {
+  type FullScreenStatus,
+  type RewardedAvailability,
+  type RewardedPlacement,
+  type RewardedRequest,
+} from '@/ads/types';
 export {
   useIsFullScreenAdShowing,
   useIsGatheringAdsConsent,
   useIsPrivacyOptionsRequired,
+  useRewardedAvailability,
   useRewardedStatus,
 } from '@/ads/use-ads';
 export { type AppBannerHandle, useAppBanner } from '@/ads/use-app-banner';

@@ -1,7 +1,8 @@
-import { Button, Text } from '@mukeshbuwade1/game-ui';
+import { Button, Text, useTheme } from '@mukeshbuwade1/game-ui';
+import { ActivityIndicator } from 'react-native';
 
+import { ADD_BOTTLE_AD_PANEL_TEXT, type AddBottleAdPanelMode } from '@/game-ui/add-bottle-ad';
 import {
-  NO_AD_READY_MESSAGE,
   NO_HINT_MESSAGE,
   notEnoughCoinsMessage,
   type CoinHelper,
@@ -50,17 +51,43 @@ export function ResetConfirmPanel({ visible, onConfirm, onClose }: ResetConfirmP
   );
 }
 
-type NoAdReadyPanelProps = {
+type AddBottleAdPanelProps = {
   visible: boolean;
+  mode: AddBottleAdPanelMode;
+  onWatch: () => void;
+  onRetry: () => void;
   onClose: () => void;
 };
 
-/** No ad yet: Add Bottle's ad is still loading, so the player tries again in a moment. */
-export function NoAdReadyPanel({ visible, onClose }: NoAdReadyPanelProps) {
+/**
+ * Add Bottle's ad: loading (a spinner and Cancel), then Watch ad once it loads, without closing.
+ * When ads can't load or the phone is offline it says why, with Try again.
+ */
+export function AddBottleAdPanel({
+  visible,
+  mode,
+  onWatch,
+  onRetry,
+  onClose,
+}: AddBottleAdPanelProps) {
+  const theme = useTheme();
+  const { title, message } = ADD_BOTTLE_AD_PANEL_TEXT[mode];
+
   return (
-    <KitPopup visible={visible} title="No ad yet" onClose={onClose}>
-      <Text align="center">{NO_AD_READY_MESSAGE}</Text>
-      <Button label="OK" onPress={onClose} />
+    <KitPopup visible={visible} title={title} onClose={onClose}>
+      <Text align="center">{message}</Text>
+      {mode === 'loading' ? (
+        <ActivityIndicator
+          size="large"
+          color={theme.colors.accent}
+          accessibilityLabel="Loading an ad"
+        />
+      ) : null}
+      {mode === 'ready' ? <Button label="Watch ad" icon="video" onPress={onWatch} /> : null}
+      {mode === 'blocked' || mode === 'offline' ? (
+        <Button label="Try again" icon="restart" onPress={onRetry} />
+      ) : null}
+      <Button label={mode === 'loading' ? 'Cancel' : 'Close'} variant="ghost" onPress={onClose} />
     </KitPopup>
   );
 }

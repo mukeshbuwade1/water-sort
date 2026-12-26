@@ -7,7 +7,7 @@ import { FirstLevelHint } from '@/components/game/first-level-hint';
 import { GameBoard } from '@/components/game/game-board';
 import { HelperBar } from '@/components/game/helper-bar';
 import {
-  NoAdReadyPanel,
+  AddBottleAdPanel,
   NoHintPanel,
   NotEnoughCoinsPanel,
   ResetConfirmPanel,
@@ -159,7 +159,13 @@ export function PlayArea({
           onConfirm={helpers.confirmReset}
           onClose={helpers.closePanel}
         />
-        <NoAdReadyPanel visible={helpers.openPanel === 'noAd'} onClose={helpers.closePanel} />
+        <AddBottleAdPanel
+          visible={helpers.addBottleAd.visible}
+          mode={helpers.addBottleAd.mode}
+          onWatch={helpers.addBottleAd.watch}
+          onRetry={helpers.addBottleAd.retry}
+          onClose={helpers.addBottleAd.close}
+        />
         <NoHintPanel visible={helpers.openPanel === 'noHint'} onClose={helpers.closePanel} />
         <OutcomeLayer outcome={outcome} session={session} reduceMotion={reduceMotion} />
       </View>
