@@ -214,7 +214,7 @@ Static review of every timer, listener, store subscription, controller, audio pl
 
 ## 6. Build and internal test
 
-- [ ] **Dev: merge the open work into `main`:** [PR #10](https://github.com/mukeshbuwade1/water-sort/pull/10) (the ads changes), then `chore/expo-patches` (package updates and these notes; not pushed yet). Both change the native fingerprint, so build after they are in.
+- [ ] **Dev: merge the open work into `main`:** [PR #10](https://github.com/mukeshbuwade1/water-sort/pull/10) (the ads changes), then [PR #11](https://github.com/mukeshbuwade1/water-sort/pull/11) (package updates, these notes and the website wording). Both change the native fingerprint, so build after they are in.
 - [x] **Sign-in wording**: the privacy, terms and delete account pages no longer say the game itself has Google sign-in (deployed 2026-12-26 from `chore/expo-patches`).
 - [ ] **Dev:** production build from a clean, pushed `main`, with the ads variables from section 2 set in EAS:
 
