@@ -98,12 +98,13 @@ export function PlayArea({
   const timer = useLevelTimer({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
-    // Held while a panel is open, while an interstitial or rewarded ad covers the screen, and while
-    // another screen (the Shop) is over the level.
+    // Held while a panel is open (Add bottle's ad panel included), while an interstitial or
+    // rewarded ad covers the screen, and while another screen (the Shop) is over the level.
     isPanelOpen:
       !isFocused ||
       isSettingsOpen ||
       helpers.openPanel !== null ||
+      helpers.addBottleAd.visible ||
       outcome.isLayerOpen ||
       isFullScreenAdShowing,
     onExpire: () => outcome.fail('timeout'),
