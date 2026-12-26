@@ -113,8 +113,13 @@ export type RewardedRequest = {
   placement: RewardedPlacement;
   /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   amount: number;
-  /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
-  onEarned: () => void;
+  /**
+   * Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. Usually
+   * before `onClosed(true)`, which confirms it to the player. `isLate` is true when the reward came
+   * after the show had ended (`onClosed(false)` already ran: it closed first, or opened after the
+   * open timeout), so `onEarned` must confirm it itself, as `onClosed(true)` would have.
+   */
+  onEarned: (isLate: boolean) => void;
   /** Runs once, when the show ends: closed, failed or timed out. */
   onClosed: (earned: boolean) => void;
 };

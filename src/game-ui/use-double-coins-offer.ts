@@ -32,24 +32,30 @@ export function useDoubleCoinsOffer(winCoins: number): {
   const extra = doubleCoinsExtra(winCoins, multiplier);
   const isOffered = extra > 0 && !isEarned && (status === 'ready' || status === 'showing');
 
+  function confirm() {
+    playSound('coin');
+    announceAfterCurrentSpeech(doubleCoinsAnnouncement(extra));
+  }
+
   function watchAd() {
     showRewarded({
       placement: 'double_coins',
       amount: extra,
-      onEarned() {
+      onEarned(isLate) {
         if (hasGrantedRef.current) {
           return;
         }
         hasGrantedRef.current = true;
         addCoins(extra);
         setIsEarned(true);
+        if (isLate) {
+          confirm();
+        }
       },
       onClosed(earned) {
-        if (!earned) {
-          return;
+        if (earned) {
+          confirm();
         }
-        playSound('coin');
-        announceAfterCurrentSpeech(doubleCoinsAnnouncement(extra));
       },
     });
   }

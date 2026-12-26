@@ -44,8 +44,15 @@ export function loadFailureOf(reason: string | undefined): LoadFailure {
 
 export type SlotShowRequest = {
   placement: Exclude<AdPlacementParam, 'app_banner'>;
-  /** Rewarded only: what the first EARNED_REWARD grants and logs. */
-  reward: { placement: RewardedPlacementParam; amount: number; onEarned: () => void } | null;
+  /**
+   * Rewarded only: what the first EARNED_REWARD grants and logs. `onEarned` gets `isLate` true when
+   * the show had already ended without it (`onEnd(false)` ran), so nothing has confirmed it yet.
+   */
+  reward: {
+    placement: RewardedPlacementParam;
+    amount: number;
+    onEarned: (isLate: boolean) => void;
+  } | null;
   /** Runs exactly once per show, on the first of CLOSED, a show failure or the open timeout. */
   onEnd: (earned: boolean) => void;
 };
@@ -82,6 +89,8 @@ type PendingShow = SlotShowRequest & {
   ended: boolean;
   /** CLOSED or a show failure arrived: the native show is over. */
   finished: boolean;
+  /** OPENED arrived. */
+  opened: boolean;
   onScreen: boolean;
   earned: boolean;
   timer: TimeoutHandle | null;
@@ -108,13 +117,16 @@ function callSafely(callback: () => void): void {
 /**
  * One full-screen ad object (interstitial or rewarded), reused for every load and show. It tracks
  * the status, logs the format's `ad_shown`, `ad_failed` and `ad_reward_earned`, and ends each show
- * exactly once. Events always go to the current show; the open timeout and a rejected `show()`
- * carry their own show, so a late one from an earlier show never ends a later one.
+ * exactly once. Events go to the current show, except a reward that arrives before the current
+ * show opened, which belongs to the show before it; the open timeout and a rejected `show()` carry
+ * their own show, so a late one from an earlier show never ends a later one.
  */
 class FullScreenSlotMachine implements FullScreenSlot {
   private status: FullScreenStatus = 'idle';
   private lastLoadFailure: LoadFailure | null = null;
   private current: PendingShow | null = null;
+  /** The show before `current`, which a late reward may still belong to. */
+  private previous: PendingShow | null = null;
 
   constructor(private readonly deps: FullScreenSlotDeps) {
     deps.ad.addListener((event) => {
@@ -155,10 +167,12 @@ class FullScreenSlotMachine implements FullScreenSlot {
       ...request,
       ended: false,
       finished: false,
+      opened: false,
       onScreen: true,
       earned: false,
       timer: null,
     };
+    this.previous = this.current;
     this.current = pending;
     this.setStatus('showing');
     pending.timer = this.deps.setTimeout(
@@ -228,6 +242,7 @@ class FullScreenSlotMachine implements FullScreenSlot {
       return;
     }
     this.cancelTimer(pending);
+    pending.opened = true;
     pending.onScreen = true;
     this.deps.onOpened();
     const params = { format: this.deps.format, placement: pending.placement };
@@ -248,14 +263,25 @@ class FullScreenSlotMachine implements FullScreenSlot {
     this.finishShow(pending, null);
   }
 
+  /**
+   * Rewards carry no show, so one that arrives once a new show started, but before it opened,
+   * belongs to the show before it: a new show can't have earned anything yet.
+   */
+  private rewardedShow(): PendingShow | null {
+    const { current, previous } = this;
+    return current !== null && !current.opened && previous !== null ? previous : current;
+  }
+
+  /** Grants the show's reward once; after its show ended, the grant is the only confirmation. */
   private handleEarnedReward(): void {
-    const pending = this.current;
+    const pending = this.rewardedShow();
     const reward = pending?.reward ?? null;
     if (pending === null || reward === null || pending.earned) {
       return;
     }
     pending.earned = true;
-    callSafely(reward.onEarned);
+    const isLate = pending.ended;
+    callSafely(() => reward.onEarned(isLate));
     this.deps.logEvent('ad_reward_earned', { placement: reward.placement, amount: reward.amount });
   }
 
