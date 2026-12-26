@@ -73,6 +73,8 @@ export type AnalyticsEvents = {
   setting_changed: { key: SettingKey; value: SettingValueParam };
   ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
+  /** A full-screen ad opened after the game had stopped waiting for it, over whatever came next. */
+  ad_opened_late: { format: AdFormatParam; placement: AdPlacementParam };
   /** `amount`: the coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   ad_reward_earned: { placement: RewardedPlacementParam; amount: number };
   purchase_started: { product: ShopProductParam };

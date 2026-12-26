@@ -118,13 +118,16 @@ describe('showRewarded: the show and its reward (T3, AC-22)', () => {
   it('honours a reward that arrives after the open timeout', async () => {
     const harness = await ready();
     const { onEarned, onClosed } = watch(harness, 'free_heart', 1);
-    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS.rewarded);
     expect(onClosed).toHaveBeenCalledTimes(1);
     expect(onClosed).toHaveBeenCalledWith(false);
     expect(loggedParams(harness, 'ad_failed')).toEqual([
       { format: 'rewarded', stage: 'show', reason: 'other' },
     ]);
     harness.rewarded().emit({ type: 'opened' });
+    expect(loggedParams(harness, 'ad_opened_late')).toEqual([
+      { format: 'rewarded', placement: 'free_heart' },
+    ]);
     harness.rewarded().emit({ type: 'earnedReward' });
     harness.rewarded().emit({ type: 'closed' });
     expect(onEarned).toHaveBeenCalledTimes(1);

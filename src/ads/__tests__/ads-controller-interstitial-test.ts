@@ -108,7 +108,7 @@ describe('showing the interstitial (T2, AC-20)', () => {
     expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
     expect(harness.interstitial().loadCalls).toBe(2);
     harness.interstitial().emit({ type: 'closed' });
-    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS * 2);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS.interstitial * 2);
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
@@ -148,7 +148,7 @@ describe('showing the interstitial (T2, AC-20)', () => {
       { format: 'interstitial', stage: 'show', reason: 'other' },
     ]);
     expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
-    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS.interstitial);
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
@@ -167,10 +167,10 @@ describe('showing the interstitial (T2, AC-20)', () => {
     expect(harness.interstitial().loadCalls).toBe(2);
   });
 
-  it('continues once when the ad does not open within 2000 ms', async () => {
+  it('waits 5000 ms for the ad to open, then continues once, and logs a late open', async () => {
     const harness = await ready({ settings: EVERY_LEVEL });
     const onContinue = tapContinue(harness, 10);
-    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS - 1);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS.interstitial - 1);
     expect(onContinue).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
     expect(onContinue).toHaveBeenCalledTimes(1);
@@ -181,6 +181,9 @@ describe('showing the interstitial (T2, AC-20)', () => {
 
     harness.interstitial().emit({ type: 'opened' });
     expect(harness.controller.getState().isFullScreenAdShowing).toBe(true);
+    expect(loggedParams(harness, 'ad_opened_late')).toEqual([
+      { format: 'interstitial', placement: 'level_complete' },
+    ]);
     harness.interstitial().emit({ type: 'closed' });
     expect(harness.controller.getState().isFullScreenAdShowing).toBe(false);
     expect(onContinue).toHaveBeenCalledTimes(1);
@@ -191,10 +194,11 @@ describe('showing the interstitial (T2, AC-20)', () => {
     const harness = await ready({ settings: EVERY_LEVEL });
     const onContinue = tapContinue(harness, 10);
     harness.interstitial().emit({ type: 'opened' });
-    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS * 5);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS.interstitial * 5);
     expect(onContinue).not.toHaveBeenCalled();
     expect(harness.controller.getState().isFullScreenAdShowing).toBe(true);
     expect(loggedParams(harness, 'ad_failed')).toEqual([]);
+    expect(loggedParams(harness, 'ad_opened_late')).toEqual([]);
   });
 
   it('survives a throwing onContinue in an ad event', async () => {
@@ -245,7 +249,7 @@ describe('onContinue reports whether the interstitial showed (AC-35)', () => {
 
     const late = await ready({ settings: EVERY_LEVEL });
     const onLate = tapContinue(late, 10);
-    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS);
+    jest.advanceTimersByTime(FULL_SCREEN_AD_OPEN_TIMEOUT_MS.interstitial);
     expect(onLate).toHaveBeenCalledWith(true);
   });
 });

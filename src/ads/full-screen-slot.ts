@@ -12,8 +12,16 @@ import {
   type RewardedPlacementParam,
 } from '@/analytics/events';
 
-/** A show that has not opened this long after `show()` counts as failed, so nobody waits on it. */
-export const FULL_SCREEN_AD_OPEN_TIMEOUT_MS = 2000;
+/**
+ * A show that has not opened this long after `show()` counts as failed, so nobody waits on it. An
+ * interstitial gets longer: the level complete card waits for it, showing that an ad is loading,
+ * so one that opens a little late still opens over the card instead of over the next level. A
+ * rewarded ad is one the player asked for, over the level they are playing.
+ */
+export const FULL_SCREEN_AD_OPEN_TIMEOUT_MS: Readonly<Record<FullScreenFormat, number>> = {
+  interstitial: 5000,
+  rewarded: 2000,
+};
 
 export type TimeoutHandle = ReturnType<typeof setTimeout>;
 
@@ -155,7 +163,7 @@ class FullScreenSlotMachine implements FullScreenSlot {
     this.setStatus('showing');
     pending.timer = this.deps.setTimeout(
       () => this.handleOpenTimeout(pending),
-      FULL_SCREEN_AD_OPEN_TIMEOUT_MS,
+      FULL_SCREEN_AD_OPEN_TIMEOUT_MS[this.deps.format],
     );
     let shown: Promise<void>;
     try {
@@ -222,7 +230,12 @@ class FullScreenSlotMachine implements FullScreenSlot {
     this.cancelTimer(pending);
     pending.onScreen = true;
     this.deps.onOpened();
-    this.deps.logEvent('ad_shown', { format: this.deps.format, placement: pending.placement });
+    const params = { format: this.deps.format, placement: pending.placement };
+    this.deps.logEvent('ad_shown', params);
+    if (pending.ended) {
+      // The open timeout had given up on it, so the game went on and the ad is over what came next.
+      this.deps.logEvent('ad_opened_late', params);
+    }
     this.setStatus('showing');
   }
 
