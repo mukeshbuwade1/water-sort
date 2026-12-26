@@ -1,12 +1,18 @@
 import { Button, Text, useTheme } from '@mukeshbuwade1/game-ui';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { useRewardedAvailability } from '@/ads';
 import { ADD_BOTTLE_AD_PANEL_TEXT, type AddBottleAdPanelMode } from '@/game-ui/add-bottle-ad';
 import {
   NO_HINT_MESSAGE,
   notEnoughCoinsMessage,
   type CoinHelper,
 } from '@/game-ui/helper-bar-model';
+import {
+  NEED_COINS_AD_LOADING_TEXT,
+  NEED_COINS_AD_READY_TEXT,
+  needCoinsAdMode,
+} from '@/game-ui/need-coins-ad';
 import { useCoins } from '@/hooks/use-player';
 import { KitPopup } from '@/kit/kit-popup';
 
@@ -14,17 +20,44 @@ type NotEnoughCoinsPanelProps = {
   visible: boolean;
   /** The helper the player could not afford; kept while the panel fades out. */
   helper: CoinHelper;
+  /** Pays for the helper with the loaded rewarded ad. */
+  onWatch: () => void;
   onClose: () => void;
 };
 
-/** Need coins: what the helper costs, the player's balance, and that Reset is always free. */
-export function NotEnoughCoinsPanel({ visible, helper, onClose }: NotEnoughCoinsPanelProps) {
+/**
+ * Need coins: what the helper costs, the player's balance, and that Reset is always free. While a
+ * rewarded ad loads it says so, and once one is ready it offers it instead of the coins
+ * (`needCoinsAdMode`).
+ */
+export function NotEnoughCoinsPanel({
+  visible,
+  helper,
+  onWatch,
+  onClose,
+}: NotEnoughCoinsPanelProps) {
   const coins = useCoins();
+  const theme = useTheme();
+  const adMode = needCoinsAdMode(useRewardedAvailability());
 
   return (
     <KitPopup visible={visible} title="Need coins" onClose={onClose}>
       <Text align="center">{notEnoughCoinsMessage(helper, coins)}</Text>
-      <Button label="OK" onPress={onClose} />
+      {adMode === 'loading' ? (
+        <View style={styles.adLine} accessible accessibilityLiveRegion="polite">
+          <ActivityIndicator size="small" color={theme.colors.accent} />
+          <Text tone="muted">{NEED_COINS_AD_LOADING_TEXT}</Text>
+        </View>
+      ) : null}
+      {adMode === 'ready' ? (
+        <>
+          <Text tone="muted" align="center">
+            {NEED_COINS_AD_READY_TEXT}
+          </Text>
+          <Button label="Watch ad" icon="video" onPress={onWatch} />
+        </>
+      ) : null}
+      <Button label="OK" variant={adMode === 'ready' ? 'ghost' : 'primary'} onPress={onClose} />
     </KitPopup>
   );
 }
@@ -106,3 +139,12 @@ export function NoHintPanel({ visible, onClose }: NoHintPanelProps) {
     </KitPopup>
   );
 }
+
+const styles = StyleSheet.create({
+  adLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+});

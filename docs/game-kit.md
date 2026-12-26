@@ -103,7 +103,8 @@ upgrade. Read the kit's changelog first.
   Hint (90 coins, or an ad when short of coins) outlines the next pour of a solution in gold,
   numbered 1 and 2, until the board changes; with no winning move it says so and charges nothing.
 - **Game screen popups**: Reset level, Need coins and Add bottle's ad panel use `KitPopup`, and No moves left
-  uses `KitPanel` in the outcome layer. Settings on the game screen is a short `KitPopup` with
+  uses `KitPanel` in the outcome layer. Need coins starts loading a rewarded ad, shows it loading,
+  and offers Watch ad once it is ready. Settings on the game screen is a short `KitPopup` with
   only the Sound, Music and Vibration switches from the Settings screen (the countdown holds while
   it is open). **Level failed** (`failed-overlay.tsx`) matches
   Level complete: the same dark card (`ResultCard` in `result-overlay-parts.tsx`, which both use),

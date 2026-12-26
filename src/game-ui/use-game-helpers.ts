@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { ensureFullScreenAdsLoaded } from '@/ads';
 import { helperKindParam, logEvent } from '@/analytics';
 import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import { type Move } from '@/game';
@@ -60,6 +61,8 @@ export type GameHelpers = {
   /** Closes the RESET LEVEL panel and resets. */
   confirmReset: () => void;
   closePanel: () => void;
+  /** NEED COINS' Watch ad: closes it, and pays for its helper with the loaded rewarded ad. */
+  watchAdFromCoinsPanel: () => void;
 };
 
 type HelperButtonsInput = {
@@ -147,9 +150,11 @@ export function useGameHelpers(session: GameSession): GameHelpers {
     logEvent('helper_used', { kind: helperKindParam('reset'), cost: 0 });
   }
 
+  /** NEED COINS: it starts loading a rewarded ad, which it offers once ready. */
   function openCoinsPanel(helper: CoinHelper) {
     setCoinsHelper(helper);
     setOpenPanel('coins');
+    ensureFullScreenAdsLoaded();
   }
 
   function buy(helper: CoinHelper, cost: number, action: () => void) {
@@ -214,6 +219,16 @@ export function useGameHelpers(session: GameSession): GameHelpers {
     setOpenPanel(null);
   }
 
+  /** NEED COINS' Watch ad: the ad pays for the helper the panel is about. */
+  function watchAdFromCoinsPanel() {
+    setOpenPanel(null);
+    if (coinsHelper === 'hint') {
+      hint.watchAd();
+    } else if (session.canUndo && isFresh()) {
+      watchAdForUndo();
+    }
+  }
+
   const hint = useHintHelper({
     session,
     coins,
@@ -239,5 +254,6 @@ export function useGameHelpers(session: GameSession): GameHelpers {
     requestReset,
     confirmReset,
     closePanel,
+    watchAdFromCoinsPanel,
   };
 }

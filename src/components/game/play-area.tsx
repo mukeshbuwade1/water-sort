@@ -155,6 +155,7 @@ export function PlayArea({
         <NotEnoughCoinsPanel
           visible={helpers.openPanel === 'coins'}
           helper={helpers.coinsHelper}
+          onWatch={helpers.watchAdFromCoinsPanel}
           onClose={helpers.closePanel}
         />
         <ResetConfirmPanel
