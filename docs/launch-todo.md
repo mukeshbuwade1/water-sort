@@ -198,18 +198,18 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 
 ## 5. Ads (Unity LevelPlay, then AdMob)
 
-The game shows a banner under every screen, paced interstitials after COMPLETED! and six rewarded offers (x2 COINS, FREE HEART, the Shop's FREE COINS, ADD BOTTLE, and UNDO and HINT for a player short of coins, all from one rewarded ad unit; ADD BOTTLE costs coins only when ads can never show), on Android only.
+The game shows a banner under every screen, paced interstitials after COMPLETED! and six rewarded offers (x2 COINS, FREE HEART, the Shop's FREE COINS, ADD BOTTLE, and UNDO and HINT for a player short of coins, all from one rewarded ad unit; ADD BOTTLE is paid only with an ad, never coins), on Android only.
 
-**Network plan.** The AdMob account is not approved yet, so ads are served by **Unity LevelPlay** (a mediation platform that anyone can sign up for, with Unity Ads as the first network). When AdMob is approved it is added as one more network inside LevelPlay (steps below), or the ads layer is switched back to AdMob directly. Google's consent form (UMP, from `react-native-google-mobile-ads`) collects consent in both cases, and the result is passed to LevelPlay.
+**Network plan.** The AdMob account is not approved yet, so ads are served by **Unity LevelPlay** (a mediation platform that anyone can sign up for, with Unity Ads as the first network). When AdMob is approved it is added as one more network inside LevelPlay (steps below), or the ads layer is switched back to AdMob directly. Google's consent form (UMP, from `react-native-google-mobile-ads`) collects consent in both cases, and the player's choice is passed to LevelPlay: consent only if they agreed to the personalised-ads purposes (IAB TCF 1, 3 and 4), not merely because the form was answered (`src/ads/load-mobile-ads.android.ts`).
 
-**First release: no ads.** The first release ships with ads switched off. Leave `EXPO_PUBLIC_ADS_ENABLED` unset (and the `EXPO_PUBLIC_LEVELPLAY_*` values empty) in EAS. The app then never starts the ads SDK: no consent form and no ad requests. It hides x2 COINS, FREE HEART, FREE COINS and the NO ADS offer on Home, and the Shop doesn't sell No Ads. A build without ads also blocks the `com.google.android.gms.permission.AD_ID` permission and the Privacy Sandbox `android.permission.ACCESS_ADSERVICES_*` permissions (`app.config.ts`), and `firebase.json` turns off Firebase Analytics' Advertising ID collection, so the app doesn't use the Advertising ID at all. For this release in Play Console:
+**First release: ads on** (decided 2026-12-24). Set `EXPO_PUBLIC_ADS_ENABLED=true` and the four `EXPO_PUBLIC_LEVELPLAY_*` values in EAS for `preview` and `production`, and build with them: the switch is native (it unblocks the `AD_ID` and Privacy Sandbox `ACCESS_ADSERVICES_*` permissions in `app.config.ts` and changes the native fingerprint), so an over-the-air update can't turn ads on or off. `firebase.json` keeps Firebase Analytics' own Advertising ID collection off; only the ads SDKs use it. The privacy policy and terms (`web/`) describe the ads since 2026-12-24 and must be deployed before the build with ads reaches testers. For this release in Play Console:
 
-- App content, Ads: "No, my app does not contain ads".
-- In-app products: don't create or activate `no_ads` yet. The Shop sells only the four coin packs.
-- Data safety: leave out the ads SDK entries (step 9) and the Advertising ID.
-- Advertising ID: "No". Play checks this against the manifest, which has no `AD_ID` (or `ACCESS_ADSERVICES_AD_ID`) permission.
+- App content, Ads: "Yes, my app contains ads".
+- Advertising ID: "Yes", used for Advertising or marketing (and Analytics, for ad measurement).
+- In-app products: create and activate all five, `no_ads` included.
+- Data safety: add the ads SDK entries (step 9) and the Advertising ID.
 
-To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_ENABLED` to `true` and the `EXPO_PUBLIC_LEVELPLAY_*` values in EAS, and rebuild with a higher version code (ads need a new native build: the switch also brings back the `AD_ID` permission and changes the native fingerprint, so an over-the-air update can't turn ads on). Decide whether Firebase Analytics may use the Advertising ID again (`google_analytics_adid_collection_enabled` in `firebase.json`). Then update the privacy policy and terms (`web/`), the store description and the Play Console answers above.
+Every step below is needed before the first build with ads goes to testers, except the AdMob paragraph after step 12.
 
 1. [ ] Create a Unity ID and open the LevelPlay dashboard (https://platform.levelplay.com). An individual can sign up with their own name.
 2. [ ] In LevelPlay, add the Android app (package `com.water.sort.game.puzzle`, not yet live on Play). Copy the **app key**.
@@ -227,8 +227,8 @@ To turn ads on in a later release: finish the steps below, set `EXPO_PUBLIC_ADS_
    The app key is not a secret (it ships inside the app). A missing or malformed key turns ads off (`notConfigured`, warning AD1); a missing unit ID turns off only that format (warning AD4).
 
 6. [ ] Before testing on a physical phone, add it as a test device in the LevelPlay dashboard (Setup, Test devices, with the phone's advertising ID). Never tap live ads in your own app. In a development build, LevelPlay's test suite (`LevelPlay.launchTestSuite()`) shows each network's state.
-7. [ ] Consent: the game shows Google's consent form (UMP). In AdMob, Privacy & messaging, create and publish a European regulations (GDPR) message for the Android app (the AdMob account needs no approval for this), and decide on a US state regulations message too. Without a published message no form is shown and ads still load. Google requires a certified consent tool for ads in the EEA and UK.
-8. [ ] Privacy policy (`web/`): mention ads, Unity LevelPlay, Unity Ads and the Advertising ID. Link it in Play Console.
+7. [ ] Consent: the game shows Google's consent form (UMP). In AdMob, add the Android app, then in Privacy & messaging create and publish a European regulations (GDPR) message for it (the AdMob account needs no approval for this). In the message's ad partners (vendors), make sure Unity Ads and ironSource (LevelPlay) are listed: the form asks consent only for the partners in that list, and LevelPlay reads the result from it. Decide on a US state regulations message too, but publish one only together with code that passes its opt-out to LevelPlay (`LevelPlayPrivacySettings.setCCPA`), which the app doesn't do yet; until then the privacy policy offers only the phone's ad settings as the US opt-out. Set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` in EAS to that app's real AdMob app ID: the consent form is looked up by the app ID in the manifest, and the build otherwise carries Google's sample app ID, so no form of yours can show. **Without a published message no form is shown and ads still load, including in the EEA and UK.** Google requires a certified consent tool for ads there. If the message can't be published before the closed test, leave the EEA, the UK and Switzerland out of the test's countries until it is.
+8. [ ] Privacy policy (`web/`): ads, Unity LevelPlay, Unity Ads, the Advertising ID and the consent form are described since 2026-12-24 (and No Ads in the terms). Deploy the website, and check the policy is linked in Play Console.
 9. [ ] Play Console, Data safety: add what the LevelPlay SDK and its networks collect and share, following Unity's guide (https://docs.unity.com/en-us/grow/levelplay/sdk/android/regulation-advanced-settings):
    - Device or other IDs (the Advertising ID);
    - App activity (app interactions);
@@ -300,10 +300,11 @@ The Shop sells four coin packs and No Ads through Google Play Billing, on Androi
 - [ ] **Analytics:** declare:
   - App activity (the in-app events in section 3);
   - App info and performance;
-  - Device or other IDs: the app instance ID. Not the Advertising ID: a build without ads blocks the `com.google.android.gms.permission.AD_ID` and `ACCESS_ADSERVICES_*` permissions and `firebase.json` turns off its collection.
+  - Device or other IDs: the app instance ID. Not the Advertising ID: `firebase.json` turns off Firebase Analytics' collection of it (the ads SDKs still use it; see the ads entry below).
   - Purpose: analytics.
   - Google acts as a service provider; check Google's Firebase data-disclosure guidance for Play.
 - [ ] **Mixpanel:** the same App activity, plus Device or other IDs (Mixpanel's random install ID) and approximate location (from the IP address). Purpose: analytics. Mixpanel processes it as our service provider, so it counts as collected, not shared.
 - [ ] **Crashlytics:** declare App info and performance: Crash logs and Diagnostics, plus Device or other IDs (the Crashlytics installation ID). Purpose: analytics (app stability). Google acts as a service provider.
-- [ ] Answer "No" in Play Console's Advertising ID form while ads are off (section 5).
+- [ ] **Ads (Unity LevelPlay and Unity Ads):** declare what section 5 step 9 lists: Device or other IDs (the Advertising ID), App activity (app interactions), App info and performance (diagnostics) and approximate location. Purposes: advertising or marketing, analytics and fraud prevention. Shared (Unity uses the data as an independent controller); encrypted in transit. Check the list against Unity's current Data safety guidance before submitting.
+- [ ] Answer "Yes" in Play Console's Advertising ID form, with the purposes advertising or marketing and analytics (section 5).
 - [ ] **Purchases:** declare Financial info, Purchase history (the purchase analytics events in section 3; purpose: analytics). Payment itself is handled by Google Play.

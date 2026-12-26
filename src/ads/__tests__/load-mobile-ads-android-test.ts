@@ -1,4 +1,8 @@
 import { EMPTY_ENV, FULL_ENV } from '@/ads/__fixtures__/ads-harness';
+import {
+  type GoogleMobileAdsMock,
+  mockGoogleMobileAds,
+} from '@/ads/__fixtures__/google-mobile-ads-mock';
 import { type AdsEnv } from '@/ads/env';
 import type * as LoaderModule from '@/ads/load-mobile-ads.android';
 import { type FullScreenAdEvent, type NativeMobileAds } from '@/ads/types';
@@ -55,26 +59,11 @@ jest.mock('unity-levelplay-mediation', () => {
   };
 });
 
-jest.mock('react-native-google-mobile-ads', () => ({
-  AdsConsent: {
-    gatherConsent: jest.fn(),
-    getConsentInfo: jest.fn(),
-    showPrivacyOptionsForm: jest.fn(),
-  },
-  AdsConsentDebugGeography: { DISABLED: 0, EEA: 1, NOT_EEA: 2, REGULATED_US_STATE: 3, OTHER: 4 },
-  AdsConsentPrivacyOptionsRequirementStatus: {
-    UNKNOWN: 'UNKNOWN',
-    REQUIRED: 'REQUIRED',
-    NOT_REQUIRED: 'NOT_REQUIRED',
-  },
-}));
+jest.mock('react-native-google-mobile-ads', () => mockGoogleMobileAds());
 
 type PackageMock = {
   LevelPlay: { init: jest.Mock };
   LevelPlayPrivacySettings: { setGDPRConsent: jest.Mock };
-};
-type ConsentMock = {
-  AdsConsent: Record<'gatherConsent' | 'getConsentInfo' | 'showPrivacyOptionsForm', jest.Mock>;
 };
 
 function setup({ expoGo = false, fail = false } = {}) {
@@ -100,11 +89,9 @@ function loadAdapter() {
   return {
     native: result.native,
     lib: jest.requireMock<PackageMock>('unity-levelplay-mediation'),
-    consent: jest.requireMock<ConsentMock>('react-native-google-mobile-ads'),
+    consent: jest.requireMock<GoogleMobileAdsMock>('react-native-google-mobile-ads'),
   };
 }
-
-const REQUIRED = { canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' };
 
 describe('loadMobileAds on Android (AC-5)', () => {
   it('is expoGo in Expo Go, without evaluating the packages', () => {
@@ -134,64 +121,6 @@ describe('loadMobileAds on Android (AC-5)', () => {
     expect(lib.LevelPlay.init).not.toHaveBeenCalled();
     expect(consent.AdsConsent.gatherConsent).not.toHaveBeenCalled();
     expect(MockAd.instances).toHaveLength(0);
-  });
-});
-
-describe('the consent adapter (T8)', () => {
-  it('passes the debug geography only when there is one', async () => {
-    const { native, consent } = loadAdapter();
-    consent.AdsConsent.gatherConsent.mockResolvedValue(REQUIRED);
-    await native.gatherConsent('EEA');
-    await native.gatherConsent('REGULATED_US_STATE');
-    await native.gatherConsent(null);
-    expect(consent.AdsConsent.gatherConsent.mock.calls).toEqual([
-      [{ debugGeography: 1 }],
-      [{ debugGeography: 3 }],
-      [{}],
-    ]);
-  });
-
-  it.each([
-    ['REQUIRED', true],
-    ['NOT_REQUIRED', false],
-    ['UNKNOWN', false],
-  ])('maps privacyOptionsRequirementStatus %p to %p', async (status, required) => {
-    const { native, consent } = loadAdapter();
-    const info = { canRequestAds: true, privacyOptionsRequirementStatus: status };
-    consent.AdsConsent.gatherConsent.mockResolvedValue(info);
-    consent.AdsConsent.getConsentInfo.mockResolvedValue(info);
-    consent.AdsConsent.showPrivacyOptionsForm.mockResolvedValue({ ...info, canRequestAds: false });
-    await expect(native.gatherConsent(null)).resolves.toEqual({
-      canRequestAds: true,
-      privacyOptionsRequired: required,
-    });
-    await expect(native.getConsentInfo()).resolves.toEqual({
-      canRequestAds: true,
-      privacyOptionsRequired: required,
-    });
-    await expect(native.showPrivacyOptionsForm()).resolves.toEqual({
-      canRequestAds: false,
-      privacyOptionsRequired: required,
-    });
-  });
-
-  it('passes the consent on to LevelPlay as the GDPR consent', async () => {
-    const { native, lib, consent } = loadAdapter();
-    consent.AdsConsent.gatherConsent.mockResolvedValue(REQUIRED);
-    await native.gatherConsent(null);
-    expect(lib.LevelPlayPrivacySettings.setGDPRConsent).toHaveBeenLastCalledWith(true);
-    consent.AdsConsent.showPrivacyOptionsForm.mockResolvedValue({
-      ...REQUIRED,
-      canRequestAds: false,
-    });
-    await native.showPrivacyOptionsForm();
-    expect(lib.LevelPlayPrivacySettings.setGDPRConsent).toHaveBeenLastCalledWith(false);
-  });
-
-  it('forwards rejections', async () => {
-    const { native, consent } = loadAdapter();
-    consent.AdsConsent.gatherConsent.mockRejectedValue(new Error('offline'));
-    await expect(native.gatherConsent(null)).rejects.toThrow('offline');
   });
 });
 

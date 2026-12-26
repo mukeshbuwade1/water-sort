@@ -36,7 +36,7 @@
     <main id="main">
       <div class="container">
         <h1>Privacy policy</h1>
-        <p class="updated">Last updated: 18 December 2026</p>
+        <p class="updated">Last updated: 24 December 2026</p>
 
         <article class="card prose">
           <p>
@@ -82,12 +82,18 @@
             </li>
             <li>Signing in with Google is optional and keeps your progress on a new phone.</li>
             <li>
-              The game shows no ads. It uses Google Analytics for Firebase and Mixpanel to
-              understand how the game is played, and Firebase Crashlytics to find and fix crashes.
-              It does not use your device's advertising ID.
+              The game is free and shows ads, served by Unity LevelPlay. Our ad partners use your
+              device's advertising ID to show and measure ads. In the EEA, the UK and Switzerland we
+              ask for your consent first. You can buy No Ads to remove the banner and the ads
+              between levels.
+            </li>
+            <li>
+              It uses Google Analytics for Firebase and Mixpanel to understand how the game is
+              played, and Firebase Crashlytics to find and fix crashes. These don't use your
+              advertising ID.
             </li>
             <li>Purchases go through Google Play. We never see your payment details.</li>
-            <li>We don't sell your personal information.</li>
+            <li>We don't sell your personal information for money.</li>
             <li>
               You can delete your account and saved progress at any time on our
               <a href="/delete-account">delete account page</a>.
@@ -107,11 +113,11 @@
           <p>
             We store your game progress in Google Cloud Firestore, linked to your player ID: your
             player name (generated for you, or one you choose), coins, current level, stars per
-            level, hearts, sound, music and vibration settings, whether you own No Ads, counters for
-            in-game pop-ups (such as the sign-in and rating prompts), your reward progress (the
-            daily reward day and the date of your last claim, your current and best win streaks, and
-            the last level chest opened), and when the save was created and last updated. Please
-            don't use your real name or other personal details as your player name.
+            level, hearts, free undos used, sound, music and vibration settings, whether you own No
+            Ads, counters for in-game pop-ups (such as the sign-in and rating prompts), your reward
+            progress (the daily reward day and the date of your last claim, your current and best
+            win streaks, and the last level chest opened), and when the save was created and last
+            updated. Please don't use your real name or other personal details as your player name.
           </p>
 
           <h3>3.3 Google sign-in (optional, Android)</h3>
@@ -144,6 +150,10 @@
               coins);
             </li>
             <li>level chests opened (the level, and the coins and hearts they gave);</li>
+            <li>
+              ads shown, ads that failed to load or show, and rewards earned from ads (the kind of
+              ad and where in the game it appeared);
+            </li>
             <li>which screen you are on (home, shop, leaderboard or a level).</li>
           </ul>
           <p>
@@ -160,20 +170,42 @@
             worked out from your IP address.
           </p>
 
-          <h3>3.5 Ads</h3>
+          <h3>3.5 Ads (Unity LevelPlay and Unity Ads, Android)</h3>
           <p>
-            This version of the game shows no ads. Google's Mobile Ads software is included in the
-            app for a possible later version, but the game never starts it, so it collects nothing
-            and no ads are requested. If we add ads, we will update this policy first and, where the
-            law requires it, ask for your consent before any personalised ads are shown.
+            The game shows a banner at the bottom of the screen, a full-screen ad between some
+            levels, and optional reward videos you choose to watch for coins, a heart or a helper.
+            Ads are chosen and delivered by Unity LevelPlay, an ad mediation service, and shown by
+            Unity Ads. If we add other ad networks, we will list them here first.
+          </p>
+          <p>
+            To show ads, count them, pay us for them and prevent ad fraud, our ad partners collect
+            information from your device: your device's advertising ID, your IP address and the
+            approximate location worked out from it, device and network details (such as model,
+            operating system, language, screen size and connection type), the game's name and
+            version, and how you interact with ads (such as views, clicks and completed videos).
+            Unity uses this information as an independent controller under its own
+            <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy" rel="noopener"
+              >privacy policy</a
+            >. With your consent, or where the law allows it, ads may be personalised to your
+            interests.
+          </p>
+          <p>
+            <strong>Consent.</strong> In the EEA, the UK and Switzerland, the game shows Google's
+            consent form before any ad is requested, and passes your choice to Unity LevelPlay.
+            Google receives the information it needs to show the form, under
+            <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a
+            >. Where the form applies, you can change your choice at any time in Settings, Privacy
+            options.
           </p>
 
           <h3>3.6 Purchases (Google Play)</h3>
           <p>
-            Coin packs are sold through Google Play Billing. Google handles the payment; we never
-            receive your card or bank details. The game receives the product, a purchase token and
-            the purchase status. Purchase tokens stay on your device so a purchase is not granted
-            twice. Your coin balance is part of your saved progress.
+            Coin packs and No Ads are sold through Google Play Billing. Google handles the payment;
+            we never receive your card or bank details. The game receives the product, a purchase
+            token and the purchase status. Purchase tokens stay on your device so a purchase is not
+            granted twice. Your coin balance and whether you own No Ads are part of your saved
+            progress. No Ads removes the banner and the ads between levels; reward videos stay
+            available if you want them.
           </p>
 
           <h3>3.7 Game settings from the server (Firebase Remote Config)</h3>
@@ -232,10 +264,10 @@
 
           <h3>3.11 Permissions</h3>
           <p>
-            The game uses internet and network-state access (to save progress), vibration (for
-            haptic feedback) and Google Play Billing (for purchases). It does not use the
-            advertising ID, and does not ask for your contacts, location, camera, microphone, photos
-            or files.
+            The game uses internet and network-state access (to save progress and load ads),
+            vibration (for haptic feedback), Google Play Billing (for purchases) and the advertising
+            ID permission (for ads, section 3.5). It does not ask for your contacts, location,
+            camera, microphone, photos or files.
           </p>
 
           <h2 id="use">4. How we use your information</h2>
@@ -243,6 +275,7 @@
             <li>to run the game, save and restore your progress, and keep your account working;</li>
             <li>to sign you in with Google when you choose to;</li>
             <li>to process purchases and give you what you bought;</li>
+            <li>to show ads, give you the rewards you watch them for, and keep ads paced;</li>
             <li>
               to understand how the game is played, find and fix crashes and other problems, and
               improve levels, prices and pacing;
@@ -258,8 +291,9 @@
               <strong>Contract:</strong> running the game, cloud save, your account and purchases.
             </li>
             <li>
-              <strong>Consent:</strong> anything where the law requires your consent. You can
-              withdraw consent at any time.
+              <strong>Consent:</strong> ads in the EEA, the UK and Switzerland (section 3.5), and
+              anything else where the law requires your consent. You can withdraw consent at any
+              time.
             </li>
             <li>
               <strong>Legitimate interests:</strong> analytics and crash reports to improve the
@@ -292,16 +326,24 @@
             >.
           </p>
           <p>
-            We don't sell your personal information. We may also share information if the law
-            requires it, to protect our rights or the safety of others, or as part of a business
+            Our ad partners, Unity LevelPlay and Unity Ads (Unity Technologies), receive the
+            information described in section 3.5 to show and measure ads. Under some US state laws,
+            letting ad partners use your advertising ID for personalised ads can count as "selling"
+            or "sharing" personal information. You can opt out by turning off ad personalisation or
+            deleting your advertising ID in your phone's settings (on most Android phones: Settings,
+            Privacy, Ads).
+          </p>
+          <p>
+            We don't sell your personal information for money. We may also share information if the
+            law requires it, to protect our rights or the safety of others, or as part of a business
             transfer (such as a sale of the game), in which case this policy continues to apply.
           </p>
 
           <h2 id="transfers">7. International transfers</h2>
           <p>
-            Google and Mixpanel may process information in countries other than yours, including the
-            United States. Where required, these transfers are protected by safeguards such as the
-            European Commission's standard contractual clauses.
+            Google, Mixpanel and Unity may process information in countries other than yours,
+            including the United States. Where required, these transfers are protected by safeguards
+            such as the European Commission's standard contractual clauses.
           </p>
 
           <h2 id="retention">8. How long we keep it</h2>
@@ -318,6 +360,15 @@
             <li>
               <strong>Crash reports:</strong> kept by Firebase Crashlytics for 90 days, then deleted
               automatically.
+            </li>
+            <li>
+              <strong>Ad data:</strong> kept by Unity for as long as its
+              <a
+                href="https://unity.com/legal/game-player-and-app-user-privacy-policy"
+                rel="noopener"
+                >privacy policy</a
+              >
+              says.
             </li>
             <li>
               <strong>Feedback and bug reports:</strong> up to 24 months, unless you ask us to
@@ -343,6 +394,12 @@
               which also handles guest saves.
             </li>
             <li><strong>No sign-in:</strong> you can play as a guest without ever signing in.</li>
+            <li>
+              <strong>Ads:</strong> change your consent in the game (Settings, Privacy options,
+              where it applies); turn off ad personalisation or delete your advertising ID in your
+              phone's settings; use the privacy icon on a Unity ad; or buy No Ads to remove the
+              banner and the ads between levels.
+            </li>
             <li>
               <strong>Your rights:</strong> depending on where you live, you may have the right to
               access, correct, delete or receive a copy of your personal information, to object to

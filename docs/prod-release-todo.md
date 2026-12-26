@@ -1,8 +1,8 @@
-# Production release to-do: Google Play, without ads
+# Production release to-do: Google Play, with ads
 
-The checklist for shipping version 1.0.0 to Google Play **with ads switched off**. Work top to bottom: section 1 must be done before the production build, and the audit gate (section 4) must be green before anything goes to the production track.
+The checklist for shipping version 1.0.0 to Google Play **with ads switched on** (Unity LevelPlay, decided 2026-12-24; until then this list planned a release without ads). Work top to bottom: sections 1 and 2 must be done before the production build, and the audit gate (section 4) must be green before anything goes to the production track.
 
-Written 2026-12-18 from the repo, the audit runs below, [play-store-release.md](play-store-release.md) and [launch-todo.md](launch-todo.md). Those two docs hold the step-by-step details; their ads answers were updated for the no-ads release on 2026-12-18. Where anything still disagrees, **this list wins**.
+Written 2026-12-18 from the repo, the audit runs below, [play-store-release.md](play-store-release.md) and [launch-todo.md](launch-todo.md). Those two docs hold the step-by-step details; their ads answers were updated for the release with ads on 2026-12-24. Where anything still disagrees, **this list wins**.
 
 Each item names who does it: **Dev** (code, builds, website), **Owner** (Play Console, Firebase, Expo or Google accounts), **QA** (testing on a phone).
 
@@ -24,7 +24,7 @@ Found by the audits on 2026-12-18 (details in section 5). The code fixes are on 
 - [x] **CI on `main` was red**: 4 tests in `__tests__/app-config-test.ts` expected the old EAS project's update URL. Fixed.
 - [x] **Missing native peer dependency**: `expo-asset` installed directly (expo-doctor's peer check for `expo-audio`).
 - [x] **SDK 58 packages aligned** with `npx expo install --fix` (`expo` 58.1.4, `react-native` 0.88.2, `expo-router` 58.1.1, `react-native-screens` 4.31.0, `@expo/ui` 58.2.0, `react-native-worklets` 0.13.3 and patch bumps; `@react-native/jest-preset` and `@react-native/metro-config` 0.88.2). expo-doctor passes 20/20.
-- [x] **Ads SDK, sample AdMob app ID and Advertising ID** (security H1). Decision: **keep the ads package, ads off**. The Mobile Ads package and plugin stay (the SDK needs an app ID or it crashes at launch), but the app never starts it, and a build without ads now blocks `AD_ID` and turns off Firebase Analytics' Advertising ID collection (section 2).
+- [x] **Ads SDK, sample AdMob app ID and Advertising ID** (security H1). Decision then: **keep the ads package, ads off**. The Mobile Ads package and plugin stay (the SDK needs an app ID or it crashes at launch), but the app never starts it, and a build without ads blocks `AD_ID` and turns off Firebase Analytics' Advertising ID collection. **Replaced on 2026-12-24 by ads on (section 2)**: the declarations now say the app has ads, and the sample AdMob app ID must be replaced for the consent form.
 - [x] **Two Firestore rules holes** (security M1, M2): reports and screenshots now belong only to the account that sent them (a crafted `#pid=` link no longer exposes a victim's report), and the rate-limit stamp can't be deleted inside its minute. Rules tests W27 and W28 added; 216 rules tests pass.
 - [x] **Owner: deploy the rules and the website together, again.** First done 2026-12-18 from `release/no-ads-launch-fixes` at `6ca88eb`. The PR review fixes add the `deletedAccounts` rule, which both the app's and the delete page's account deletion now write, plus privacy page changes; the delete page's new script needs the new rule, so they go in one deploy. Done 2026-12-19 from `66866e1`; the live pages and delete script match the branch. Until the branch is merged, don't deploy from `main`: it would put the old rules and pages back.
 
@@ -37,16 +37,25 @@ Found by the audits on 2026-12-18 (details in section 5). The code fixes are on 
 - [x] **Offline cloud-save writes** (memory M1): at most one write is in flight; changes meanwhile are sent once, as the latest content, when it settles.
 - [x] **Mixpanel's offline queue** (memory M2): the app now stops adding events to Mixpanel while 500 are unsent (warning A4), so a token is safe to ship. Setting `EXPO_PUBLIC_MIXPANEL_TOKEN` is still your choice (section 3).
 
-## 2. Make "no ads" true everywhere
+## 2. Ads on: make the build and the declarations match
 
-Ads stay off at run time: with `EXPO_PUBLIC_ADS_ENABLED` unset, the app never starts the Mobile Ads SDK, shows no consent form, makes no ad requests, and hides x2 COINS, FREE HEART, FREE COINS and every No Ads offer. The package and its plugin stay installed for the later release with ads.
+Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a banner under every screen, an interstitial between levels (from level 6, every 2 levels, at least 90 s after any full-screen ad), and rewarded ads for x2 COINS, FREE HEART, the Shop's FREE COINS, ADD BOTTLE, and UNDO and HINT when the player is short of coins. No Ads (`no_ads`) removes the banner and interstitials and keeps rewarded ads. Ads need a native build: `EXPO_PUBLIC_ADS_ENABLED` is part of the native fingerprint, so an over-the-air update can't turn them on or off.
 
-- [x] **Advertising ID**: a build without ads blocks `com.google.android.gms.permission.AD_ID` and the three Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`; the Mobile Ads SDK and Firebase Analytics merge them in), and `firebase.json` sets `google_analytics_adid_collection_enabled: false`. Answer **No** in Play's Advertising ID form. The switch is part of the native fingerprint, so an over-the-air update made with ads on can't reach a no-ads build.
+- [ ] **Owner: LevelPlay set up** ([launch-todo.md §5](launch-todo.md) steps 1–6): the app, the three ad units, Unity Ads as a network, and your test phone as a test device.
+- [ ] **Owner: EAS variables for ads**, in `preview` and `production`: `EXPO_PUBLIC_ADS_ENABLED=true` and the four `EXPO_PUBLIC_LEVELPLAY_*` values (section 3).
+- [ ] **Owner: consent in the EEA, UK and Switzerland** ([launch-todo.md §5](launch-todo.md) step 7). Add the app in AdMob, publish a GDPR message under Privacy & messaging with Unity Ads and ironSource (LevelPlay) among its ad partners (the form asks consent only for the partners listed), and set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` in EAS to the real AdMob app ID. The consent form is found through the app ID in the manifest, so with Google's sample ID no form shows and ads load without consent. If that isn't ready before the closed test, leave the EEA, the UK and Switzerland out of the test's countries.
+- [ ] **Advertising ID**: an ads build no longer blocks `com.google.android.gms.permission.AD_ID` or the three Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`); the ads SDKs use them. `firebase.json` keeps `google_analytics_adid_collection_enabled: false`, so Firebase Analytics still doesn't use the Advertising ID. Answer **Yes** in Play's Advertising ID form (section 7). Before each build, `npx expo config --json` must show `AD_ID` and the `ACCESS_ADSERVICES_*` permissions **missing** from `android.blockedPermissions`.
 - [x] **Unused permissions**: `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` are blocked, next to `SYSTEM_ALERT_WINDOW`.
-- [x] **Website**: `web/privacy.html` and `web/terms.html` say this version shows no ads and doesn't use the advertising ID, drop No Ads and AdMob, and describe the backup change. Live since 2026-12-18.
-- [x] **Store description** in [play-store-release.md](play-store-release.md) now reads "free to play, with no ads"; that doc's Play Console answers (Ads: No, Advertising ID: No, four coin packs only) are updated too.
-- [ ] **Owner: keep `EXPO_PUBLIC_ADS_ENABLED` unset** in every EAS environment. Before each build, `npx expo config --json` must show `com.google.android.gms.permission.AD_ID` and the `android.permission.ACCESS_ADSERVICES_*` permissions under `android.blockedPermissions`.
-- [ ] **Owner: check the economy without rewarded ads.** FREE HEART, x2 COINS and FREE COINS are gone, so play and coin packs are the only sources of hearts and coins. Play 20+ levels and confirm hearts refill fast enough; tune with Remote Config ([launch-todo.md §4](launch-todo.md)) rather than a new build if needed.
+- [x] **Website text**: `web/privacy.html` describes the ads, Unity LevelPlay and Unity Ads, the Advertising ID, the consent form, No Ads and the opt-outs; `web/terms.html` has an Ads section and No Ads under purchases (2026-12-24).
+- [ ] **Owner: deploy the website** before the build with ads reaches testers, so the live privacy policy matches the app. Deploy hosting from a branch that has the 2026-12-24 pages (the rules haven't changed since 2026-12-19):
+
+  ```bash
+  npx -y firebase-tools@14.27.0 deploy --only hosting --project water-sort-517af
+  ```
+
+- [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): copy the lines from the LevelPlay dashboard. Dev adds `web/app-ads.txt` and it goes live with the website deploy. It must sit at the root of the developer website named in the Play listing.
+- [ ] **Owner: paste the new full description** from [play-store-release.md](play-store-release.md) into the Play listing and save. Its last paragraph now mentions ads and No Ads; that doc's Play Console answers are updated for ads too (2026-12-24).
+- [ ] **Owner: check the economy with rewarded ads.** Play 20+ levels with ads on and with No Ads, and confirm hearts and coins feel fair both ways; tune with Remote Config ([launch-todo.md §4](launch-todo.md)) rather than a new build if needed.
 
 ## 3. Accounts, keys and EAS (one time)
 
@@ -71,7 +80,8 @@ Ads stay off at run time: with `EXPO_PUBLIC_ADS_ENABLED` unset, the app never st
 
   - Must be set: the six `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, and `GOOGLE_SERVICES_JSON` (file variable).
   - Optional: `EXPO_PUBLIC_MIXPANEL_TOKEN` (and `EXPO_PUBLIC_MIXPANEL_REGION` if not US). Without it Mixpanel stays off.
-  - Must **not** be set (or set to anything but `true`): `EXPO_PUBLIC_ADS_ENABLED`. Leave every `EXPO_PUBLIC_ADMOB_*` empty.
+  - Must be set for ads: `EXPO_PUBLIC_ADS_ENABLED=true`, `EXPO_PUBLIC_LEVELPLAY_APP_KEY`, `EXPO_PUBLIC_LEVELPLAY_BANNER_ID`, `EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_ID`, `EXPO_PUBLIC_LEVELPLAY_REWARDED_ID`, and `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` (the real AdMob app ID, for the consent form; section 2). Give them Plain text or Sensitive visibility, not Secret: `app.config.ts` reads `EXPO_PUBLIC_ADS_ENABLED` and `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID`, so they are part of the native fingerprint, and eas-cli never hands Secret variables to the machine running `eas build` or `eas update`. That machine's fingerprint would then differ from EAS's, and the build stops with "Runtime version mismatch" (as with `GOOGLE_SERVICES_JSON`).
+  - Must **not** be set in `production`: `EXPO_PUBLIC_ADS_CONSENT_DEBUG_GEOGRAPHY` (release builds ignore it, but keep it out).
 
 - [ ] **Owner: both SHA-1 fingerprints in Firebase** (Play Console, Test and release, App integrity: upload key and app signing key) → Firebase Android app → download the new `google-services.json` → update `GOOGLE_SERVICES_JSON` in EAS. Without this, Google sign-in fails in the Play-installed app.
 - [x] **Owner: Firestore rules and website are live** (`npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af`), including the privacy page that names Crashlytics and Mixpanel. First deployed 2026-12-18 from this branch, and again with the PR review fixes on 2026-12-19 (section 1).
@@ -174,7 +184,7 @@ Static review of every timer, listener, store subscription, controller, audio pl
 | —   | n/a      | A new banner view per level could leak WebViews.                                                                                                                                                                                                                                                                                        | **Fixed**: one banner view sits under every screen (`src/components/ads/app-banner.tsx`); a new one mounts only to retry a failed load.         |
 
 - [x] **Dev: M1, M2 and L1 fixed** on the branch, with tests.
-- [ ] Dev: L2 when ads are turned on, together with the banner heap-dump check.
+- [ ] Dev: L2 when ads are turned on, together with the banner heap-dump check. Ads are on in 1.0.0, so this is due before the production build.
 
 **Runtime check on the release build (QA, about 1 hour):**
 
@@ -195,36 +205,38 @@ Static review of every timer, listener, store subscription, controller, audio pl
 
 ## 6. Build and internal test
 
-- [ ] **Dev:** production build from a clean, pushed `main`, after merging `release/no-ads-launch-fixes`:
+- [ ] **Dev:** production build from a clean, pushed `main`, with the ads variables from section 2 set in EAS:
 
   ```bash
   npx eas-cli@latest build --platform android --profile production
   ```
 
-- [ ] **Dev: inspect the bundle before uploading.** Download the `.aab` and dump its manifest with [bundletool](https://developer.android.com/tools/bundletool) (`bundletool dump manifest --bundle app.aab`). Check: package `com.water.sort.game.puzzle`, the new version code, `targetSdkVersion` 36, no `android:debuggable`, no `SYSTEM_ALERT_WINDOW`, no `AD_ID`, `ACCESS_ADSERVICES_*`, `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE` permission, `android:allowBackup="false"` and `android:dataExtractionRules="@xml/data_extraction_rules"`. The AdMob `APPLICATION_ID` meta-data is Google's sample ID; that is expected, since the SDK is kept but never started.
+- [ ] **Dev: inspect the bundle before uploading.** Download the `.aab` and dump its manifest with [bundletool](https://developer.android.com/tools/bundletool) (`bundletool dump manifest --bundle app.aab`). Check: package `com.water.sort.game.puzzle`, the new version code, `targetSdkVersion` 36, no `android:debuggable`, no `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE` permission, `android:allowBackup="false"` and `android:dataExtractionRules="@xml/data_extraction_rules"`. For ads: the `com.google.android.gms.permission.AD_ID` permission **is** present, and the AdMob `APPLICATION_ID` meta-data is your real AdMob app ID, not Google's sample `ca-app-pub-3940256099942544~3347511713`.
 - [ ] **Owner:** upload to **Internal testing**, add release notes and testers, roll out.
 - [ ] **QA: test on a real phone installed from the internal testing link:**
-  - no ad, ad placeholder, "watch ad" button, consent form or No Ads offer anywhere (Home, Shop, COMPLETED!, OUT OF HEARTS, Settings);
+  - ads, with the phone registered as a LevelPlay test device (never tap live ads on your own app): the banner appears under every screen and never covers a button; the first interstitial comes after level 6, then at most every 2 levels and never within 90 s of another full-screen ad; x2 COINS, FREE HEART, FREE COINS, ADD BOTTLE, and UNDO and HINT when short of coins each pay only once the ad's reward arrives; music and the level timer pause during an ad;
+  - with no ad available (airplane mode): ADD BOTTLE says "No ad yet", the other ad offers are hidden, and nothing else breaks;
+  - consent: on a phone in (or a VPN to) the EEA or UK after `adb shell pm clear com.water.sort.game.puzzle`, the consent form shows before any ad, and Settings shows Privacy options. Answer "Do not consent" once, then change it to consent in Privacy options: ads still load both times (not personalised after the refusal);
   - play 30+ levels in one session, with sound and music on; background and resume mid-level; rotate is locked to portrait;
-  - buy each of the four coin packs with license-test cards, cancel one, use the slow and declined test cards, reinstall and RESTORE PURCHASES;
+  - buy each of the four coin packs and No Ads with license-test cards: No Ads shows OWNED, the banner and interstitials stop, rewarded offers stay. Cancel one, use the slow and declined test cards, reinstall and RESTORE PURCHASES (No Ads comes back);
   - sign in with Google, sign out, sign in on a second phone (cloud save arrives), delete the account in the app and check the Firestore document is gone;
   - airplane mode: the game plays offline and syncs when back online;
   - Feedback, Report a bug, Privacy, Terms and Delete my data links open the right pages;
-  - the RATE WATER SORT pop-up appears once, after the seventh won level.
+  - the RATE WATER SORT pop-up appears once, after the fifth won level (or at the next break, if an interstitial showed then).
 - [ ] **Owner:** read the **pre-launch report** (Play Console, Testing) and fix every crash, ANR, security or accessibility warning.
 - [ ] **Owner:** check Crashlytics shows the test sessions and no crashes, and Firebase Analytics (DebugView or the next day's report) shows `level_start` / `level_complete`.
 
-## 7. Play Console: answers for a no-ads release
+## 7. Play Console: answers for a release with ads
 
-- [ ] **App content, Ads:** "No, my app does not contain ads".
-- [ ] **Advertising ID:** "No" (section 2).
-- [ ] **Data safety:** [launch-todo.md §8](launch-todo.md) without any Google Mobile Ads entries (skip §5 step 11). Account deletion URL `https://water-sort-517af.web.app/delete-account`.
-- [ ] **Content rating (IARC):** no violence, gambling or user-generated content; digital purchases yes; **ads no**.
+- [ ] **App content, Ads:** "Yes, my app contains ads". The listing then shows "Contains ads".
+- [ ] **Advertising ID:** "Yes", used for Advertising or marketing and Analytics (section 2).
+- [ ] **Data safety:** [launch-todo.md §8](launch-todo.md), including the ads entry (Unity LevelPlay and Unity Ads: Advertising ID, app interactions, diagnostics, approximate location; shared, for advertising, analytics and fraud prevention; [launch-todo.md §5](launch-todo.md) step 9). Account deletion URL `https://water-sort-517af.web.app/delete-account`.
+- [ ] **Content rating (IARC):** no violence, gambling or user-generated content; digital purchases yes; **ads yes**.
 - [ ] **Target audience:** 13 and older (keeps the app out of the Families programme).
 - [ ] **App access:** everything works without signing in.
-- [ ] **In-app products:** create and activate only `coins_500`, `coins_1200`, `coins_2500`, `coins_6500`. **Do not create or activate `no_ads`.**
+- [ ] **In-app products:** create and activate all five: `coins_500`, `coins_1200`, `coins_2500`, `coins_6500` and `no_ads` (one-time, never consumed).
 - [ ] **License testing:** testers' Google accounts added.
-- [x] **Main store listing:** name, short and full description, icon `store/play/app-icon-512.png`, feature graphic `store/play/feature-graphic-1024x500.png`, screenshots in `store/play/screenshots/`. Saved on 2026-12-24 (texts in [play-store-release.md](play-store-release.md)); no screenshot shows an ad or a No Ads offer. The description no longer says "with no ads", since ads are being built for a later release. AI asset declaration: all nine assets are labelled as created or edited with AI (the icon, feature graphic and screenshot frames are drawn by code Claude wrote).
+- [x] **Main store listing:** name, short and full description, icon `store/play/app-icon-512.png`, feature graphic `store/play/feature-graphic-1024x500.png`, screenshots in `store/play/screenshots/`. Saved on 2026-12-24 (texts in [play-store-release.md](play-store-release.md)); no screenshot shows an ad or a No Ads offer. The description doesn't say "with no ads"; version 1.0.0 has ads (section 2), and Play adds the "Contains ads" label from the Ads answer. AI asset declaration: all nine assets are labelled as created or edited with AI (the icon, feature graphic and screenshot frames are drawn by code Claude wrote).
 - [x] **Store settings:** category Game › Puzzle; website `https://water-sort-517af.web.app`; contact email (saved 2026-12-24).
 - [ ] **Countries and pricing:** free; countries chosen.
 - [ ] **Owner: closed test, if the developer account is personal and was created after 13 November 2023:** at least 12 testers opted in for 14 days in a row, then "Apply for production" (review up to 7 days). See [play-store-release.md, Phase 8](play-store-release.md).
@@ -242,4 +254,4 @@ Static review of every timer, listener, store subscription, controller, audio pl
 - [ ] Server purchase verification ([launch-todo.md §7](launch-todo.md)): purchases are checked only on the phone until then.
 - [ ] Firebase App Check for the website forms and the app, once abuse shows up ([web-pages.md](web-pages.md)).
 - [ ] Rerun the package audit monthly and before each release; take Expo SDK patch releases with `npx expo install --fix`.
-- [ ] When ads are added later: [launch-todo.md §5](launch-todo.md) in full, restore the AdMob plugin and autolinking, set `EXPO_PUBLIC_ADS_ENABLED=true`, update the privacy page, terms, store description, Ads declaration and Data safety, and ship a new native build.
+- [ ] When AdMob is approved: add it as a network in LevelPlay ([launch-todo.md §5](launch-todo.md), after step 12), list Google AdMob in the privacy page's ads section and Data safety, update `app-ads.txt`, and ship a new native build (the adapter is native code).
