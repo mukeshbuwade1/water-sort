@@ -42,8 +42,8 @@ Found by the audits on 2026-12-18 (details in section 5). The code fixes are on 
 Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a banner under every screen, an interstitial between levels (from level 6, every 2 levels, at least 90 s after any full-screen ad), and rewarded ads for x2 COINS, FREE HEART, the Shop's FREE COINS, ADD BOTTLE, and UNDO and HINT when the player is short of coins. No Ads (`no_ads`) removes the banner and interstitials and keeps rewarded ads. Ads need a native build: `EXPO_PUBLIC_ADS_ENABLED` is part of the native fingerprint, so an over-the-air update can't turn them on or off.
 
 - [ ] **Owner: LevelPlay set up** ([launch-todo.md §5](launch-todo.md) steps 1–6): the app, the three ad units, Unity Ads as a network, and your test phone as a test device.
-- [ ] **Owner: EAS variables for ads**, in `preview` and `production`: `EXPO_PUBLIC_ADS_ENABLED=true` and the four `EXPO_PUBLIC_LEVELPLAY_*` values (section 3).
-- [ ] **Owner: consent in the EEA, UK and Switzerland** ([launch-todo.md §5](launch-todo.md) step 7). Add the app in AdMob, publish a GDPR message under Privacy & messaging with Unity Ads and ironSource (LevelPlay) among its ad partners (the form asks consent only for the partners listed), and set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` in EAS to the real AdMob app ID. The consent form is found through the app ID in the manifest, so with Google's sample ID no form shows and ads load without consent. If that isn't ready before the closed test, leave the EEA, the UK and Switzerland out of the test's countries.
+- [x] **Owner: EAS variables for ads**, in `preview` and `production`: `EXPO_PUBLIC_ADS_ENABLED=true` and the four `EXPO_PUBLIC_LEVELPLAY_*` values (section 3). Done: checked 2026-12-26 with `eas env:list` on the `mukeshbuwade2017` account.
+- [ ] **Owner: consent in the EEA, UK and Switzerland** ([launch-todo.md §5](launch-todo.md) step 7). Add the app in AdMob, publish a GDPR message under Privacy & messaging with Unity Ads and ironSource (LevelPlay) among its ad partners (the form asks consent only for the partners listed), and set `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` in EAS to the real AdMob app ID. The consent form is found through the app ID in the manifest, so with Google's sample ID no form shows and ads load without consent. If that isn't ready before the closed test, leave the EEA, the UK and Switzerland out of the test's countries. **Blocked (2026-12-26):** AdMob shows "Your account wasn't approved" (account details inaccurate or incomplete) and opens its signup page instead of Privacy & messaging, so no message exists, and `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` is in no EAS environment. Correct the account details and resubmit; until the message is published, **leave the EEA, the UK and Switzerland out of the closed test's countries**.
 - [ ] **Advertising ID**: an ads build no longer blocks `com.google.android.gms.permission.AD_ID` or the three Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`); the ads SDKs use them. `firebase.json` keeps `google_analytics_adid_collection_enabled: false`, so Firebase Analytics still doesn't use the Advertising ID. Answer **Yes** in Play's Advertising ID form (section 7). Before each build, `npx expo config --json` must show `AD_ID` and the `ACCESS_ADSERVICES_*` permissions **missing** from `android.blockedPermissions`.
 - [x] **Unused permissions**: `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` are blocked, next to `SYSTEM_ALERT_WINDOW`.
 - [x] **Website text**: `web/privacy.html` describes the ads, Unity LevelPlay and Unity Ads, the Advertising ID, the consent form, No Ads and the opt-outs; `web/terms.html` has an Ads section and No Ads under purchases (2026-12-24).
@@ -72,7 +72,7 @@ Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a ba
   If the counter is not above the version code in Play Console (App bundle explorer), set it with `npx eas-cli@latest build:version:set -p android`.
 
 - [ ] **Owner: back up the upload keystore** and its passwords outside the repo (password manager plus one offline copy). Losing it means a Google upload key reset, which takes days.
-- [ ] **Owner: EAS `production` environment variables.** List them and check against `.env.example`:
+- [ ] **Owner: EAS `production` environment variables.** List them and check against `.env.example`: Checked 2026-12-26: all the variables below are set in `production` except `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID` (section 2). `preview` also has no `GOOGLE_SERVICES_JSON`, so preview builds run without Firebase Analytics, Remote Config and Crashlytics, and no Mixpanel token.
 
   ```bash
   npx eas-cli@latest env:list --environment production
@@ -133,6 +133,11 @@ Rerun on the exact commit you build. Results from 2026-12-18 are in section 5.
 - [x] Rechecked after `npx expo install --fix`: still the same 8 moderate (5 in production dependencies), same packages, all accepted as above.
 - Not urgent: `pnpm outdated` also lists majors outside the SDK (`@react-native-async-storage/async-storage` 3, `react-native` 0.89). Don't take them before launch; they belong to the next SDK upgrade.
 
+Rerun on 2026-12-26: **fails**. `pnpm audit --prod` has 2 high and 10 moderate advisories (`pnpm audit`: 3 high, 11 moderate).
+
+- [ ] **High: `domutils` 3.2.2 (2 advisories, 4 more moderate)**, from `react-native-svg` → `css-select` 5. It ships in the app but only runs for CSS selection over parsed SVG markup (`SvgXml`/`SvgCss`/`SvgUri`), which neither the app nor the game kit uses, so no player input reaches it. The fix (4.1.0) is a major above what `css-select` 5 asks for. Before the production build, decide: accept it here as unreachable (the gate in section 4 says no high), or override `domutils` and test the SVG screens.
+- The other new moderate one is `glob` under `@sentry/react-native` → `@sentry/bundler-plugins`, a build tool that doesn't ship. The `css-what` and `minimatch` ones are the accepted ones above.
+
 ### 5.2 Code audit
 
 | Check                       | Result                                                                                                                        |
@@ -149,6 +154,8 @@ Rerun on the exact commit you build. Results from 2026-12-18 are in section 5.
 - [x] Low: `.firebase/hosting.*.cache` (Firebase CLI deploy cache) was committed in `c88f0fa`. Now in `.gitignore` and removed from git.
 
 **After the fixes:** typecheck, lint and Prettier pass; 2,017 unit tests, 216 Firestore rules tests and 8 account emulator tests pass; expo-doctor 20/20; `npx expo install --check` clean.
+
+Rerun on 2026-12-26: lint, typecheck, Prettier, 2,213 unit tests, 234 Firestore rules tests and 8 account emulator tests pass. expo-doctor passes 20/20 and `npx expo install --check` is clean after the SDK 58 patch updates (`expo` 58.1.5, `expo-router` 58.1.2, `@expo/ui` 58.2.1, `expo-linking` 58.0.18, `expo-splash-screen` 58.0.16, `expo-updates` 58.0.25, `jest-expo` 58.0.18). Rerun on the exact commit you build.
 
 ### 5.3 Security audit: no Critical; blocker and Mediums fixed
 
