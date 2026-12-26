@@ -166,6 +166,7 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 | ----------------------------- | ---------------------------- | -------------------------------------- | -------------------------------------------------------------- |
 | `free_undos_per_player`       | `freeUndosPerPlayer`         | `FREE_UNDOS_PER_PLAYER` (3)            | 0-10 (in total per player, not per level)                      |
 | `undo_cost_coins`             | `undoCostCoins`              | `UNDO_COST_COINS` (50)                 | 1-1000                                                         |
+| `hint_cost_coins`             | `hintCostCoins`              | `HINT_COST_COINS` (90)                 | 1-1000                                                         |
 | `refill_lives_cost_coins`     | `refillLivesCostCoins`       | `REFILL_LIVES_COST_COINS` (150)        | 1-10000                                                        |
 | `level_reward_easy`           | `levelRewardCoins.easy`      | `LEVEL_REWARD_COINS.easy` (10)         | 0-1000                                                         |
 | `level_reward_medium`         | `levelRewardCoins.medium`    | `LEVEL_REWARD_COINS.medium` (15)       | 0-1000                                                         |

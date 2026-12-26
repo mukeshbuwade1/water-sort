@@ -7,7 +7,7 @@
  * Bottle never costs coins: it is always paid for with a rewarded ad.
  */
 import { type FullScreenStatus } from '@/ads';
-import { HINT_COST_COINS, MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
+import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import { getFreeUndosLeft } from '@/game-ui/session';
 import { getRemoteSettings } from '@/remote-settings';
 import { groupThousands } from '@/utils/format';
@@ -32,7 +32,7 @@ function helperPrice(helper: CoinHelper): number {
     case 'undo':
       return getRemoteSettings().undoCostCoins;
     case 'hint':
-      return HINT_COST_COINS;
+      return getRemoteSettings().hintCostCoins;
   }
 }
 
