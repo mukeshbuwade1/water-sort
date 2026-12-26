@@ -47,6 +47,44 @@ function toConsentInfo(consent: Consent, info: GoogleMobileAds.AdsConsentInfo): 
   };
 }
 
+/**
+ * Whether the player agreed to the IAB TCF purposes a personalised ad needs: store and access
+ * information on a device (1), create a personalised ads profile (3) and select personalised ads (4).
+ */
+function agreesToPersonalisedAds(choices: GoogleMobileAds.AdsConsentUserChoices): boolean {
+  return (
+    choices.storeAndAccessInformationOnDevice &&
+    choices.createAPersonalisedAdsProfile &&
+    choices.selectPersonalisedAds
+  );
+}
+
+/**
+ * The GDPR consent LevelPlay gets. Not `canRequestAds`: that only says the consent steps are done,
+ * so it is also true after the player taps "Do not consent". True where GDPR doesn't apply; false
+ * until the player has answered, and whenever their choices can't be read.
+ */
+async function readGdprConsent(
+  consent: Consent,
+  info: GoogleMobileAds.AdsConsentInfo,
+): Promise<boolean> {
+  const { AdsConsent, AdsConsentStatus } = consent;
+  if (info.status === AdsConsentStatus.NOT_REQUIRED) {
+    return true;
+  }
+  if (info.status !== AdsConsentStatus.OBTAINED) {
+    return false;
+  }
+  try {
+    if (!(await AdsConsent.getGdprApplies())) {
+      return true;
+    }
+    return agreesToPersonalisedAds(await AdsConsent.getUserChoices());
+  } catch {
+    return false;
+  }
+}
+
 type FullScreenListener = {
   onAdLoaded: () => void;
   onAdLoadFailed: (error: LevelPlay.LevelPlayAdError) => void;
@@ -145,15 +183,19 @@ function createBannerComponent(lib: Lib): ComponentType<NativeBannerProps> {
 
 /**
  * LevelPlay has no consent form of its own, so Google's UMP form (from
- * `react-native-google-mobile-ads`, used only for `AdsConsent`) collects consent, and the result is
- * passed on to LevelPlay.
+ * `react-native-google-mobile-ads`, used only for `AdsConsent`) collects consent, and the player's
+ * choice is passed on to LevelPlay. Every consent read passes it on, including the cached one the
+ * game falls back to when the form can't load, so LevelPlay never starts without it.
  */
 function createAdapter(lib: Lib, consent: Consent, appKey: string): NativeMobileAds {
   const { AdsConsent } = consent;
   let initialized: Promise<void> | null = null;
 
-  async function passConsentToLevelPlay(info: NativeConsentInfo) {
-    await lib.LevelPlayPrivacySettings.setGDPRConsent(info.canRequestAds);
+  async function passConsentToLevelPlay(
+    info: GoogleMobileAds.AdsConsentInfo,
+  ): Promise<NativeConsentInfo> {
+    await lib.LevelPlayPrivacySettings.setGDPRConsent(await readGdprConsent(consent, info));
+    return toConsentInfo(consent, info);
   }
 
   return {
@@ -162,16 +204,11 @@ function createAdapter(lib: Lib, consent: Consent, appKey: string): NativeMobile
         debugGeography === null
           ? {}
           : { debugGeography: consent.AdsConsentDebugGeography[debugGeography] };
-      const info = toConsentInfo(consent, await AdsConsent.gatherConsent(options));
-      await passConsentToLevelPlay(info);
-      return info;
+      return passConsentToLevelPlay(await AdsConsent.gatherConsent(options));
     },
-    getConsentInfo: async () => toConsentInfo(consent, await AdsConsent.getConsentInfo()),
-    async showPrivacyOptionsForm() {
-      const info = toConsentInfo(consent, await AdsConsent.showPrivacyOptionsForm());
-      await passConsentToLevelPlay(info);
-      return info;
-    },
+    getConsentInfo: async () => passConsentToLevelPlay(await AdsConsent.getConsentInfo()),
+    showPrivacyOptionsForm: async () =>
+      passConsentToLevelPlay(await AdsConsent.showPrivacyOptionsForm()),
     initialize() {
       initialized ??= new Promise<void>((resolve, reject) => {
         lib.LevelPlay.init(lib.LevelPlayInitRequest.builder(appKey).build(), {
