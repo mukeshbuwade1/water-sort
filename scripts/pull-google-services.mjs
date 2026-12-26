@@ -14,16 +14,20 @@
  *
  * The variable must have Plain text or Sensitive visibility: EAS never hands out a Secret one.
  * `eas env:pull` also writes every variable it pulls to an env file; that goes to a temporary
- * folder that is deleted afterwards, so .env.local is never touched.
+ * folder that is deleted afterwards, so .env.local is never touched. It writes file variables to
+ * .eas/.env, overwriting what is there; the script puts that folder back as it found it.
  */
 import { execFileSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,9 +68,47 @@ function checkGoogleServices(contents) {
   return config.project_info?.project_id ?? 'unknown project';
 }
 
+/**
+ * The files in `dir` with their contents and permissions, or null if there is no such folder. A
+ * plain `eas env:pull` leaves files there that its .env.local points at, so they must survive.
+ */
+function saveFolder(dir) {
+  if (!existsSync(dir)) return null;
+  const files = new Map();
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(dir, entry.name);
+    files.set(entry.name, { contents: readFileSync(path), mode: statSync(path).mode & 0o777 });
+  }
+  return files;
+}
+
+/** Puts `dir` back as `saveFolder` found it: removes the files added since, restores the rest. */
+function restoreFolder(dir, saved) {
+  if (existsSync(dir)) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isFile() && !saved?.has(entry.name)) rmSync(join(dir, entry.name));
+    }
+  }
+  if (saved === null) {
+    if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
+    return;
+  }
+  mkdirSync(dir, { recursive: true });
+  for (const [name, { contents, mode }] of saved) {
+    const path = join(dir, name);
+    writeFileSync(path, contents);
+    chmodSync(path, mode);
+  }
+}
+
 function pull(environment) {
+  const saved = saveFolder(PULLED_DIR);
   const work = mkdtempSync(join(tmpdir(), 'water-sort-env-'));
   try {
+    // eas-cli writes the file only for a Plain text or Sensitive variable and never deletes an
+    // old one, so a file left from another environment or an earlier pull would pass for this one.
+    rmSync(PULLED, { force: true });
     execFileSync(
       'npx',
       [
@@ -88,8 +130,7 @@ function pull(environment) {
     return readFileSync(PULLED);
   } finally {
     rmSync(work, { recursive: true, force: true });
-    rmSync(PULLED, { force: true });
-    if (existsSync(PULLED_DIR) && readdirSync(PULLED_DIR).length === 0) rmdirSync(PULLED_DIR);
+    restoreFolder(PULLED_DIR, saved);
   }
 }
 
@@ -99,11 +140,9 @@ try {
   const project = checkGoogleServices(contents.toString('utf8'));
   const previous = existsSync(TARGET) ? readFileSync(TARGET) : null;
   writeFileSync(TARGET, contents, { mode: 0o600 });
-  const state = !previous
-    ? 'created'
-    : previous.equals(contents)
-      ? 'already up to date'
-      : 'updated';
+  let state = 'updated';
+  if (!previous) state = 'created';
+  else if (previous.equals(contents)) state = 'already up to date';
   console.log(`google-services.json ${state} from EAS ${environment} (Firebase ${project}).`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

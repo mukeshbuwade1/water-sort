@@ -181,7 +181,7 @@ JavaScript and asset changes (game logic, screens, texts, images, sounds) can re
   node scripts/pull-google-services.mjs
   ```
 
-  It works only while the variable's visibility is Sensitive or Plain text (EAS never hands out Secret ones), and it leaves `.env.local` alone. The `preview` environment has no `GOOGLE_SERVICES_JSON`, so move the local file aside before a preview build or update.
+  It works only while the variable's visibility is Sensitive or Plain text (EAS never hands out Secret ones), and it leaves `.env.local` and the files in `.eas/.env` as they were. The `preview` environment has no `GOOGLE_SERVICES_JSON`, so move the local file aside before a preview build or update.
 
 - **Check before publishing.** This compares the local fingerprint, calculated the way `eas update` does, with a build's, and lists what differs if they don't match:
 
