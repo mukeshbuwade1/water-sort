@@ -48,7 +48,7 @@ Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a ba
 - [ ] **Advertising ID**: an ads build no longer blocks `com.google.android.gms.permission.AD_ID` or the three Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`); the ads SDKs use them. `firebase.json` keeps `google_analytics_adid_collection_enabled: false`, so Firebase Analytics still doesn't use the Advertising ID. Answer **Yes** in Play's Advertising ID form (section 7). Before each build, `npx expo config --json` must show `AD_ID` and the `ACCESS_ADSERVICES_*` permissions **missing** from `android.blockedPermissions`.
 - [x] **Unused permissions**: `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` are blocked, next to `SYSTEM_ALERT_WINDOW`.
 - [x] **Website text**: `web/privacy.html` describes the ads, Unity LevelPlay and Unity Ads, the Advertising ID, the consent form, No Ads and the opt-outs; `web/terms.html` has an Ads section and No Ads under purchases (2026-12-24).
-- [x] **Owner: deploy the website and the rules** before the build with ads reaches testers, so the live privacy policy matches the app and the build can save. Deploy both from `main`: the pages changed on 2026-12-24, and so did the rules (player schema 4, free undos per player, `0a550d3`). The rules live since 2026-12-19 reject schema 4 saves, so a 1.0.0 build can't save to the cloud until they are deployed ([firebase.md](firebase.md), "Deploy order for player schema 4"): Done 2026-12-26 from content identical to `main` at `796976e`.
+- [x] **Owner: deploy the website and the rules** before the build with ads reaches testers, so the live privacy policy matches the app and the build can save. Deploy both from `main`: the pages changed on 2026-12-24, and so did the rules (player schema 4, free undos per player, `0a550d3`). The rules live since 2026-12-19 reject schema 4 saves, so a 1.0.0 build can't save to the cloud until they are deployed ([firebase.md](firebase.md), "Deploy order for player schema 4"): Done 2026-12-26 from content identical to `main` at `796976e`. Later that day the website alone was redeployed from `chore/expo-patches`: the privacy page no longer says the game has Google sign-in. **Merge that branch before deploying the website from `main` again**, or the old text comes back.
 
   ```bash
   npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
@@ -215,6 +215,7 @@ Static review of every timer, listener, store subscription, controller, audio pl
 ## 6. Build and internal test
 
 - [ ] **Dev: merge the open work into `main`:** [PR #10](https://github.com/mukeshbuwade1/water-sort/pull/10) (the ads changes), then `chore/expo-patches` (package updates and these notes; not pushed yet). Both change the native fingerprint, so build after they are in.
+- [ ] **Dev and owner: finish removing sign-in from the text.** `web/terms.html` and the card on `web/delete-account.html` still speak of signing in with Google in the game.
 - [ ] **Dev:** production build from a clean, pushed `main`, with the ads variables from section 2 set in EAS:
 
   ```bash
