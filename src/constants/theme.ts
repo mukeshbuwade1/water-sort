@@ -309,6 +309,11 @@ export const Layout = {
   maxContentWidth: 560,
   panelMaxWidth: 360,
   minTouchTarget: 44,
+  /**
+   * Under the game screen's helper bar, above the banner: a little more than other screens'
+   * `Spacing.three`, so a quick tap on Undo, Hint or Add bottle is less likely to hit the ad.
+   */
+  gameBottomGap: 20,
 } as const;
 
 export const Opacity = {

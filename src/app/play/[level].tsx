@@ -84,7 +84,7 @@ function RedirectHome({ outOfHearts }: { outOfHearts: boolean }) {
  */
 function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
   const router = useRouter();
-  const padding = useScreenPadding({ bottomInset: true });
+  const padding = useScreenPadding({ bottomInset: true, bottomGap: Layout.gameBottomGap });
   const isMountedRef = useRef(true);
   const hasContinuedRef = useRef(false);
   /** The wait for the fade out before the next level opens; cleared if the player leaves first. */
