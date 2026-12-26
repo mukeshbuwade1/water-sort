@@ -36,7 +36,7 @@
     <main id="main">
       <div class="container">
         <h1>Privacy policy</h1>
-        <p class="updated">Last updated: 24 December 2026</p>
+        <p class="updated">Last updated: 26 December 2026</p>
 
         <article class="card prose">
           <p>
@@ -80,7 +80,6 @@
               Your progress is saved in the cloud under that ID, so it isn't lost if something goes
               wrong.
             </li>
-            <li>Signing in with Google is optional and keeps your progress on a new phone.</li>
             <li>
               The game is free and shows ads, served by Unity LevelPlay. Our ad partners use your
               device's advertising ID to show and measure ads. In the EEA, the UK and Switzerland we
@@ -114,20 +113,18 @@
             We store your game progress in Google Cloud Firestore, linked to your player ID: your
             player name (generated for you, or one you choose), coins, current level, stars per
             level, hearts, free undos used, sound, music and vibration settings, whether you own No
-            Ads, counters for in-game pop-ups (such as the sign-in and rating prompts), your reward
-            progress (the daily reward day and the date of your last claim, your current and best
-            win streaks, and the last level chest opened), and when the save was created and last
-            updated. Please don't use your real name or other personal details as your player name.
+            Ads, counters for in-game pop-ups (such as the rating prompt), your reward progress (the
+            daily reward day and the date of your last claim, your current and best win streaks, and
+            the last level chest opened), and when the save was created and last updated. Please
+            don't use your real name or other personal details as your player name.
           </p>
 
-          <h3>3.3 Google sign-in (optional, Android)</h3>
+          <h3>3.3 Google sign-in (this website only)</h3>
           <p>
-            If you choose to sign in with Google, Android's Credential Manager gives the game a
-            sign-in token from Google, which we pass to Firebase Authentication to link your Google
-            account to your player ID. Firebase stores the basic profile Google shares with it as
-            part of your sign-in account: usually your email address, name, profile picture link and
-            Google account ID. The game shows your email address in the Profile screen. It does not
-            put it in your saved progress or in analytics.
+            The game has no Google sign-in. Our delete account page offers it, so that an account
+            linked to Google can be deleted. If you sign in there, Firebase Authentication receives
+            the basic profile Google shares: usually your email address, name, profile picture link
+            and Google account ID.
           </p>
 
           <h3>3.4 How you use the game (Google Analytics for Firebase and Mixpanel, Android)</h3>
@@ -141,9 +138,7 @@
               helpers used, coins spent, hearts running out and refilled, and settings changed;
             </li>
             <li>purchases started, completed or failed (which product, not payment details);</li>
-            <li>
-              sign-in, sign-out, account deletion, and answers to the sign-in and rating pop-ups;
-            </li>
+            <li>account deletion, and answers to the rating pop-up;</li>
             <li>daily rewards shown and claimed (which day and how many coins);</li>
             <li>
               win streak bonuses, streak savers bought and streaks lost (the streak length and the
@@ -258,8 +253,8 @@
           <p>
             The game keeps a copy of your progress, your purchase tokens, your sign-in session and
             downloaded game settings on your device. The game keeps this data out of Android backup
-            and out of transfers to a new phone, so none of it leaves your device that way; sign in
-            with Google to keep your progress on a new phone.
+            and out of transfers to a new phone, so none of it leaves your device that way. A new
+            phone starts as a new guest.
           </p>
 
           <h3>3.11 Permissions</h3>
@@ -273,7 +268,6 @@
           <h2 id="use">4. How we use your information</h2>
           <ul>
             <li>to run the game, save and restore your progress, and keep your account working;</li>
-            <li>to sign you in with Google when you choose to;</li>
             <li>to process purchases and give you what you bought;</li>
             <li>to show ads, give you the rewards you watch them for, and keep ads paced;</li>
             <li>
@@ -350,8 +344,8 @@
           <ul>
             <li>
               <strong>Saved progress and sign-in account:</strong> until you delete your account.
-              Guest saves that can no longer be used (for example after you reinstall without
-              signing in) may be deleted after 24 months without activity.
+              Guest saves that can no longer be used (for example after you reinstall the game) may
+              be deleted after 24 months without activity.
             </li>
             <li>
               <strong>Analytics data:</strong> kept by Google Analytics for up to 14 months, then
@@ -389,11 +383,12 @@
           <h2 id="choices">9. Your choices and rights</h2>
           <ul>
             <li>
-              <strong>Delete your account:</strong> in the game (Profile → Delete account, for
-              Google-linked accounts) or on our <a href="/delete-account">delete account page</a>,
-              which also handles guest saves.
+              <strong>Delete your account:</strong> on our
+              <a href="/delete-account">delete account page</a>, which also handles guest saves.
             </li>
-            <li><strong>No sign-in:</strong> you can play as a guest without ever signing in.</li>
+            <li>
+              <strong>No sign-in:</strong> you play as a guest. The game never asks you to sign in.
+            </li>
             <li>
               <strong>Ads:</strong> change your consent in the game (Settings, Privacy options,
               where it applies); turn off ad personalisation or delete your advertising ID in your
