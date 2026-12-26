@@ -174,7 +174,23 @@ JavaScript and asset changes (game logic, screens, texts, images, sounds) can re
 
 - **How it is set up.** `expo-updates` is installed. `app.config.ts` builds `updates.url` from `EAS_PROJECT_ID` (now the `@mukeshbuwade1/water-sort` project), and each `eas.json` build profile has a channel of the same name (`development`, `preview`, `production`).
 - **Which builds take updates.** Only builds made from this repo after the setup (2026-12-07). A build takes updates only from the EAS project it was built with, so publish from the same account and project as the build. The first Play build (2026-12-05, other account) has no update support and never will.
-- **Runtime version.** It is the `fingerprint` policy, a hash of the native project. A build only takes updates with the same fingerprint, so an update can't reach a build whose native code it doesn't match. Check before publishing with `npx expo-updates runtimeversion:resolve --platform android` and compare it with the build's runtime version on expo.dev. The fingerprint includes the contents of `google-services.json`, so the local file must match the `GOOGLE_SERVICES_JSON` file in EAS.
+- **Runtime version.** It is the `fingerprint` policy, a hash of the native project. A build only takes updates with the same fingerprint, so an update can't reach a build whose native code it doesn't match. Besides native code and `app.config.ts`, the hash covers the root `.gitignore`, the `package.json` scripts and the contents of `google-services.json`: changing any of them means a new build. (That is why `.eas/.gitignore`, not the root one, ignores what `eas env:pull` downloads.)
+- **`google-services.json` on the machine that runs `eas build` or `eas update`.** EAS builds get the file from the `GOOGLE_SERVICES_JSON` file variable (production, Sensitive), but eas-cli never hands file variables to the machine running the command. Without a local copy, that machine's fingerprint lacks the file and doesn't match EAS's: `eas build` stops at "Configure expo-updates" with "Runtime version mismatch" (the first try at version code 3, 2026-12-24), and `eas update` publishes to a runtime that no build has. Before a production build or update, copy the file from EAS:
+
+  ```bash
+  node scripts/pull-google-services.mjs
+  ```
+
+  It works only while the variable's visibility is Sensitive or Plain text (EAS never hands out Secret ones), and it leaves `.env.local` alone. The `preview` environment has no `GOOGLE_SERVICES_JSON`, so move the local file aside before a preview build or update.
+
+- **Check before publishing.** This compares the local fingerprint, calculated the way `eas update` does, with a build's, and lists what differs if they don't match:
+
+  ```bash
+  node scripts/check-fingerprint.mjs --build-id <the build on Play>
+  ```
+
+  Without `--build-id` it uses the newest finished production build; `--environment preview` checks against preview builds.
+
 - **How players get one.** The app checks for an update at each launch, downloads it in the background, and runs it from the next launch.
 - **Publish** (Claude or you, from this Mac):
 

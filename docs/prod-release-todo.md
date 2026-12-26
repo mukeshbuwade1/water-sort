@@ -83,6 +83,7 @@ Rerun on the exact commit you build. Results from 2026-12-18 are in section 5.
 
 - [ ] **Package audit:** `pnpm audit --prod` has no high or critical advisory, and every moderate one is listed as accepted in section 5.1.
 - [ ] **Expo health:** `npx expo-doctor` passes 20/20, and `npx expo install --check` reports nothing.
+- [ ] **Fingerprint:** before the production build, `node scripts/pull-google-services.mjs` copies the production `google-services.json` into the project folder; without it EAS stops the build with "Runtime version mismatch". Before each `eas update`, `node scripts/check-fingerprint.mjs --build-id <the build on Play>` must report a match. Details: [play-store-release.md, Over-the-air updates](play-store-release.md).
 - [ ] **Code:** all four pass:
 
   ```bash
