@@ -15,6 +15,11 @@ export {
   startAds,
   subscribeRewardedAvailability,
 } from '@/ads/ads';
+export {
+  type BannerSlotOpener,
+  createBannerSlotOpener,
+  useHoldBannerSlot,
+} from '@/ads/banner-slot-hold';
 export { isInternetReachable } from '@/ads/internet';
 export {
   type FullScreenStatus,

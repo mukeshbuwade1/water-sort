@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { useIsFullScreenAdShowing } from '@/ads';
+import { useHoldBannerSlot, useIsFullScreenAdShowing } from '@/ads';
 import { FirstLevelHint } from '@/components/game/first-level-hint';
 import { GameBoard } from '@/components/game/game-board';
 import { HelperBar } from '@/components/game/helper-bar';
@@ -88,6 +88,8 @@ export function PlayArea({
     onGetCoins,
   });
   useLevelAnalytics({ level, session, outcome });
+  // A banner that loads while the level is played waits for it to end, so the board never moves.
+  useHoldBannerSlot(!outcome.isDecided);
   useResultSounds({
     content: outcome.content,
     isRevealed: outcome.isRevealed,
