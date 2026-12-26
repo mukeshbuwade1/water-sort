@@ -47,10 +47,10 @@ Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a ba
 - [ ] **Advertising ID**: an ads build no longer blocks `com.google.android.gms.permission.AD_ID` or the three Privacy Sandbox `ACCESS_ADSERVICES_*` permissions (`app.config.ts`); the ads SDKs use them. `firebase.json` keeps `google_analytics_adid_collection_enabled: false`, so Firebase Analytics still doesn't use the Advertising ID. Answer **Yes** in Play's Advertising ID form (section 7). Before each build, `npx expo config --json` must show `AD_ID` and the `ACCESS_ADSERVICES_*` permissions **missing** from `android.blockedPermissions`.
 - [x] **Unused permissions**: `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` are blocked, next to `SYSTEM_ALERT_WINDOW`.
 - [x] **Website text**: `web/privacy.html` describes the ads, Unity LevelPlay and Unity Ads, the Advertising ID, the consent form, No Ads and the opt-outs; `web/terms.html` has an Ads section and No Ads under purchases (2026-12-24).
-- [ ] **Owner: deploy the website** before the build with ads reaches testers, so the live privacy policy matches the app. Deploy hosting from a branch that has the 2026-12-24 pages (the rules haven't changed since 2026-12-19):
+- [ ] **Owner: deploy the website and the rules** before the build with ads reaches testers, so the live privacy policy matches the app and the build can save. Deploy both from `main`: the pages changed on 2026-12-24, and so did the rules (player schema 4, free undos per player, `0a550d3`). The rules live since 2026-12-19 reject schema 4 saves, so a 1.0.0 build can't save to the cloud until they are deployed ([firebase.md](firebase.md), "Deploy order for player schema 4"):
 
   ```bash
-  npx -y firebase-tools@14.27.0 deploy --only hosting --project water-sort-517af
+  npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
   ```
 
 - [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): copy the lines from the LevelPlay dashboard. Dev adds `web/app-ads.txt` and it goes live with the website deploy. It must sit at the root of the developer website named in the Play listing.
