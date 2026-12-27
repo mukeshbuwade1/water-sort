@@ -9,6 +9,7 @@ import {
 
 import {
   getRewardedAvailability,
+  isAdServerReachable,
   isInternetReachable,
   retryRewardedAd,
   type RewardedAvailability,
@@ -21,6 +22,9 @@ import {
   addBottleAdPanelMode,
   addBottlePanelStep,
 } from '@/game-ui/add-bottle-ad';
+
+/** How long the panel waits for the ad network before it says why no ad came. */
+export const AD_WAIT_TIMEOUT_MS = 10_000;
 
 type AddBottleAdPanelInput = {
   /** Adds the bottle without an ad: the ad network had none, or this build has no rewarded ads. */
@@ -69,17 +73,49 @@ function addFree(context: PanelContext): void {
   context.callbacksRef.current.onFree();
 }
 
-/** The ad network had no ad: free if the phone is online, else "You're offline". */
-async function addFreeIfOnline(context: PanelContext, attempt: number): Promise<void> {
+/**
+ * The ad network had no ad: free if the phone is online and can reach ad servers. An offline phone
+ * gets "You're offline", and one that blocks ads gets "Can't load an ad".
+ */
+async function addFreeIfNotBlocked(context: PanelContext, attempt: number): Promise<void> {
   const isOnline = await isInternetReachable();
+  const isReachable = isOnline && (await isAdServerReachable());
   if (context.attemptRef.current !== attempt) {
     return;
   }
-  if (isOnline) {
+  if (isReachable) {
     addFree(context);
   } else {
-    stopWaiting(context, 'offline');
+    stopWaiting(context, isOnline ? 'blocked' : 'offline');
   }
+}
+
+/** Ends the wait with a note, dropping any check still running. */
+function giveUp(context: PanelContext, note: AddBottleAdNote): void {
+  context.attemptRef.current += 1;
+  stopWaiting(context, note);
+}
+
+/**
+ * Limits the wait for an ad, since LevelPlay may never answer: an offline phone is told at once,
+ * and after `AD_WAIT_TIMEOUT_MS` the panel stops loading. Returns the cancel.
+ */
+export function limitAdWait(context: PanelContext): () => void {
+  let isCancelled = false;
+  async function giveUpIf(isDue: (isOnline: boolean) => boolean): Promise<void> {
+    const isOnline = await isInternetReachable();
+    if (!isCancelled && context.waitingRef.current && isDue(isOnline)) {
+      giveUp(context, isOnline ? 'blocked' : 'offline');
+    }
+  }
+  giveUpIf((isOnline) => !isOnline).catch(() => undefined);
+  const timer = setTimeout(() => {
+    giveUpIf(() => true).catch(() => undefined);
+  }, AD_WAIT_TIMEOUT_MS);
+  return () => {
+    isCancelled = true;
+    clearTimeout(timer);
+  };
 }
 
 /** Acts on the rewarded ad's availability while the panel waits for an ad (`addBottlePanelStep`). */
@@ -96,7 +132,7 @@ export function runPanelStep(availability: RewardedAvailability, context: PanelC
       stopWaiting(context, null);
       return;
     case 'checkInternet':
-      addFreeIfOnline(context, context.attemptRef.current).catch(() => undefined);
+      addFreeIfNotBlocked(context, context.attemptRef.current).catch(() => undefined);
       break;
     case 'wait':
     case 'offer':
@@ -108,8 +144,9 @@ export function runPanelStep(availability: RewardedAvailability, context: PanelC
 /**
  * The Add Bottle ad panel: opened when a press finds no loaded ad. It asks the ad network again,
  * shows that an ad is loading, and offers it once loaded, without closing. If the ad network has
- * no ad and the phone is online, the bottle is added free and the panel closes. If ads can't be
- * reached, or the phone is offline, it says so, with Try again.
+ * no ad, the phone is online and ad servers answer, the bottle is added free and the panel closes.
+ * If ads can't be reached, the phone is offline or no answer comes in time, it says so, with Try
+ * again.
  */
 export function useAddBottleAdPanel({ onFree, onWatch }: AddBottleAdPanelInput): AddBottleAdPanel {
   const availability = useRewardedAvailability();
@@ -132,6 +169,17 @@ export function useAddBottleAdPanel({ onFree, onWatch }: AddBottleAdPanelInput):
         }
       }),
     [],
+  );
+
+  const mode = addBottleAdPanelMode(note, availability);
+  const isLoadingAd = isOpen && mode === 'loading';
+
+  useEffect(
+    () =>
+      isLoadingAd
+        ? limitAdWait({ setIsOpen, setNote, callbacksRef, attemptRef, waitingRef })
+        : undefined,
+    [isLoadingAd],
   );
 
   /** Asks the ad network again, then acts on its availability right away. */
@@ -158,7 +206,7 @@ export function useAddBottleAdPanel({ onFree, onWatch }: AddBottleAdPanelInput):
   return {
     availability,
     visible: isOpen,
-    mode: addBottleAdPanelMode(note, availability),
+    mode,
     open() {
       setIsOpen(true);
       askAgain();

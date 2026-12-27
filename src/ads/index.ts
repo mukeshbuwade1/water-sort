@@ -20,7 +20,7 @@ export {
   createBannerSlotOpener,
   useHoldBannerSlot,
 } from '@/ads/banner-slot-hold';
-export { isInternetReachable } from '@/ads/internet';
+export { isAdServerReachable, isInternetReachable } from '@/ads/internet';
 export {
   type FullScreenStatus,
   type RewardedAvailability,

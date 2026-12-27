@@ -1,6 +1,6 @@
 import { getNetworkStateAsync } from 'expo-network';
 
-import { isInternetReachable } from '@/ads/internet';
+import { isAdServerReachable, isInternetReachable } from '@/ads/internet';
 
 jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn() }));
 
@@ -26,5 +26,21 @@ describe('isInternetReachable', () => {
     await expect(isInternetReachable()).resolves.toBe(true);
     getState.mockRejectedValue(new Error('no module'));
     await expect(isInternetReachable()).resolves.toBe(true);
+  });
+});
+
+describe('isAdServerReachable', () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch');
+  afterAll(() => fetchMock.mockRestore());
+
+  it('is true when any ad server answers, whatever the status', async () => {
+    fetchMock.mockRejectedValue(new Error('blocked'));
+    fetchMock.mockResolvedValueOnce({ status: 404 } as Response);
+    await expect(isAdServerReachable()).resolves.toBe(true);
+  });
+
+  it('is false when every ad server is blocked', async () => {
+    fetchMock.mockRejectedValue(new Error('blocked'));
+    await expect(isAdServerReachable()).resolves.toBe(false);
   });
 });

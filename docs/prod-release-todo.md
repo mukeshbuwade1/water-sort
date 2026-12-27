@@ -226,7 +226,7 @@ Static review of every timer, listener, store subscription, controller, audio pl
 - [ ] **Owner:** upload to **Internal testing**, add release notes and testers, roll out.
 - [ ] **QA: test on a real phone installed from the internal testing link:**
   - ads, with the phone registered as a LevelPlay test device (never tap live ads on your own app): the banner appears under every screen and never covers a button; the first interstitial comes after level 6, then at most every 2 levels and never within 90 s of another full-screen ad; x2 COINS, FREE HEART, FREE COINS, ADD BOTTLE, and UNDO and HINT when short of coins each pay only once the ad's reward arrives; music and the level timer pause during an ad;
-  - with ads unreachable (airplane mode, an ad blocker or private DNS): ADD BOTTLE gives no bottle, says why and offers Try again; UNDO and HINT are never free; nothing else breaks;
+  - with ads unreachable (airplane mode, an ad blocker or private DNS such as AdGuard): ADD BOTTLE gives no bottle, says why and offers Try again; UNDO and HINT are never free; nothing else breaks;
   - online, when the ad network has no ad: ADD BOTTLE gives a free bottle;
   - consent: on a phone in (or a VPN to) the EEA or UK after `adb shell pm clear com.water.sort.game.puzzle`, the consent form shows before any ad, and Settings shows Privacy options. Answer "Do not consent" once, then change it to consent in Privacy options: ads still load both times (not personalised after the refusal);
   - play 30+ levels in one session, with sound and music on; background and resume mid-level; rotate is locked to portrait;

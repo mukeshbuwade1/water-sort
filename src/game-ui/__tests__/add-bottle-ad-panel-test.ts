@@ -1,8 +1,14 @@
-import { isInternetReachable } from '@/ads';
-import { type PanelContext, runPanelStep } from '@/game-ui/use-add-bottle-ad-panel';
+import { isAdServerReachable, isInternetReachable } from '@/ads';
+import {
+  AD_WAIT_TIMEOUT_MS,
+  limitAdWait,
+  type PanelContext,
+  runPanelStep,
+} from '@/game-ui/use-add-bottle-ad-panel';
 
 jest.mock('@/ads', () => ({
   getRewardedAvailability: jest.fn(),
+  isAdServerReachable: jest.fn(),
   isInternetReachable: jest.fn(),
   retryRewardedAd: jest.fn(),
   subscribeRewardedAvailability: jest.fn(),
@@ -10,6 +16,12 @@ jest.mock('@/ads', () => ({
 }));
 
 const isOnline = jest.mocked(isInternetReachable);
+const reachesAds = jest.mocked(isAdServerReachable);
+
+beforeEach(() => {
+  isOnline.mockResolvedValue(true);
+  reachesAds.mockResolvedValue(true);
+});
 
 function panel() {
   const onFree = jest.fn();
@@ -90,5 +102,47 @@ describe('runPanelStep: the Add Bottle ad panel while it waits', () => {
     runPanelStep('showing', context);
     expect(context.setIsOpen).toHaveBeenCalledWith(false);
     expect(onFree).not.toHaveBeenCalled();
+  });
+
+  it("says ads can't load for no fill when ad servers are blocked", async () => {
+    reachesAds.mockResolvedValue(false);
+    const { context, onFree } = panel();
+    runPanelStep('noFill', context);
+    await settle();
+    expect(context.setNote).toHaveBeenCalledWith('blocked');
+    expect(onFree).not.toHaveBeenCalled();
+  });
+});
+
+describe('limitAdWait: the wait for an ad ends', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('at once when the phone is offline', async () => {
+    isOnline.mockResolvedValue(false);
+    const { context, onFree } = panel();
+    limitAdWait(context);
+    await settle();
+    expect(context.setNote).toHaveBeenCalledWith('offline');
+    expect(onFree).not.toHaveBeenCalled();
+  });
+
+  it('after the time limit when the ad network never answers', async () => {
+    const { context, onFree } = panel();
+    limitAdWait(context);
+    await settle();
+    expect(context.setNote).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(AD_WAIT_TIMEOUT_MS);
+    await settle();
+    expect(context.setNote).toHaveBeenCalledWith('blocked');
+    expect(onFree).not.toHaveBeenCalled();
+  });
+
+  it('not once cancelled', async () => {
+    const { context } = panel();
+    limitAdWait(context)();
+    jest.advanceTimersByTime(AD_WAIT_TIMEOUT_MS);
+    await settle();
+    expect(context.setNote).not.toHaveBeenCalled();
   });
 });
