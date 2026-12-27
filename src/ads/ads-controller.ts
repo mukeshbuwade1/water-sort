@@ -12,7 +12,7 @@ import {
 import { createAdsStore } from '@/ads/ads-store';
 import { gatherSessionConsent } from '@/ads/consent';
 import { createFullScreenSlot, type FullScreenSlot } from '@/ads/full-screen-slot';
-import { InterstitialPacing, shouldShowInterstitial } from '@/ads/interstitial-policy';
+import { InterstitialPacing } from '@/ads/interstitial-policy';
 import { rewardedAvailabilityOf } from '@/ads/rewarded-availability';
 import {
   type AdsState,
@@ -47,10 +47,12 @@ class AdsMachine implements AdsController {
   private banner: BannerAdHandle | null = null;
   private interstitial: FullScreenSlot | null = null;
   private rewarded: FullScreenSlot | null = null;
-  private readonly pacing = new InterstitialPacing();
+  private readonly pacing: InterstitialPacing;
   private readonly warned = new Set<AdsWarning>();
 
-  constructor(private readonly deps: AdsControllerDeps) {}
+  constructor(private readonly deps: AdsControllerDeps) {
+    this.pacing = new InterstitialPacing((pacing) => deps.savePacing(pacing));
+  }
 
   getState(): AdsState {
     return this.store.getState();
@@ -65,6 +67,10 @@ class AdsMachine implements AdsController {
       return;
     }
     this.started = true;
+    this.deps
+      .loadPacing()
+      .then((saved) => this.pacing.restore(saved))
+      .catch(() => undefined);
     this.run().catch(() => undefined);
   }
 
@@ -82,19 +88,17 @@ class AdsMachine implements AdsController {
     }
   }
 
-  continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void {
-    const pacing = this.pacing.takeBreak();
+  countCompletedLevel(completedLevel: number): void {
+    this.pacing.countWin(completedLevel, this.deps.getSettings());
+  }
+
+  continueWithInterstitial(onContinue: OnContinue): void {
     const slot = this.interstitial;
     const isDue =
       this.canRequestAdsNow() &&
       !this.deps.isNoAds() &&
-      shouldShowInterstitial({
-        completedLevel,
-        ...pacing,
-        now: this.deps.now(),
-        settings: this.deps.getSettings(),
-      }) &&
-      !this.isFullScreenAdShowing();
+      !this.isFullScreenAdShowing() &&
+      this.pacing.takeBreak(this.deps.now(), this.deps.getSettings());
     if (!isDue) {
       onContinue(false);
       return;

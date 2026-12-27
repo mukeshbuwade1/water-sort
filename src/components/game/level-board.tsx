@@ -12,6 +12,8 @@ import { useGeneratedLevel } from '@/game-ui/use-generated-level';
 type LevelBoardProps = {
   level: number;
   onHome: () => void;
+  /** Home on the level's result. */
+  onResultHome: () => void;
   /** Opens the next level (or Home after the last one). */
   onContinue: () => void;
   /** Opens the Shop over the level (FAILED!'s GET COINS). */
@@ -35,7 +37,13 @@ function waitingTimer(level: number): TimerDisplay | null {
  * content of the current state, so it never remounts while open. The countdown holds while it is
  * open.
  */
-export function LevelBoard({ level, onHome, onContinue, onGetCoins }: LevelBoardProps) {
+export function LevelBoard({
+  level,
+  onHome,
+  onResultHome,
+  onContinue,
+  onGetCoins,
+}: LevelBoardProps) {
   const generated = useGeneratedLevel(level);
   const [run, setRun] = useState(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -69,6 +77,7 @@ export function LevelBoard({ level, onHome, onContinue, onGetCoins }: LevelBoard
         isSettingsOpen={isSettingsOpen}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onHome={onHome}
+        onResultHome={onResultHome}
         onContinue={onContinue}
         onRetry={() => setRun((current) => current + 1)}
         onGetCoins={onGetCoins}

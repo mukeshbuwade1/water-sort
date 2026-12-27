@@ -7,6 +7,7 @@
 export {
   ADS_ENABLED,
   continueWithInterstitial,
+  countCompletedLevel,
   ensureFullScreenAdsLoaded,
   getRewardedAvailability,
   retryRewardedAd,

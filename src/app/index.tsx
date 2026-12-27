@@ -4,6 +4,7 @@ import { type Dispatch, type SetStateAction, useCallback, useRef, useState } fro
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { continueWithInterstitial } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { DailyRewardPanel } from '@/components/daily-reward/daily-reward-panel';
 import { HeartsPanel } from '@/components/hearts/hearts-panel';
@@ -93,6 +94,7 @@ function useDailyRewardLanding() {
  */
 export default function HomeScreen() {
   const router = useRouter();
+  const isOpeningLevelRef = useRef(false);
   const currentLevel = useCurrentLevel();
   const coins = useCoins();
   const [panel, setPanel] = useState<HomePanel>(null);
@@ -123,7 +125,19 @@ export default function HomeScreen() {
     flyIn();
   }
 
+  /** PLAY is a break too: an interstitial earned before the app was closed shows first. */
   function openLevel() {
+    if (isOpeningLevelRef.current) {
+      return;
+    }
+    isOpeningLevelRef.current = true;
+    continueWithInterstitial(() => {
+      isOpeningLevelRef.current = false;
+      navigateToLevel();
+    });
+  }
+
+  function navigateToLevel() {
     router.navigate({
       pathname: '/play/[level]',
       params: { level: String(currentLevel) },

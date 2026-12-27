@@ -4,6 +4,7 @@ import {
   flush,
   loggedParams,
   startWithLoadedAds,
+  winAndContinue,
 } from '@/ads/__fixtures__/ads-harness';
 import { FULL_SCREEN_AD_OPEN_TIMEOUT_MS } from '@/ads/full-screen-slot';
 import { type RewardedPlacement } from '@/ads/types';
@@ -174,11 +175,11 @@ describe('when showRewarded may start, and pacing (T3, AC-22)', () => {
     harness.rewarded().emit({ type: 'closed' });
     harness.advanceClock(179_000);
     const onContinue = jest.fn();
-    harness.controller.continueWithInterstitial(10, onContinue);
+    winAndContinue(harness, 10, onContinue);
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(harness.interstitial().showCalls).toBe(0);
     harness.advanceClock(1_000);
-    harness.controller.continueWithInterstitial(11, jest.fn());
+    winAndContinue(harness, 11, jest.fn());
     expect(harness.interstitial().showCalls).toBe(1);
   });
 
@@ -190,16 +191,16 @@ describe('when showRewarded may start, and pacing (T3, AC-22)', () => {
         interstitialMinSeconds: 0,
       },
     });
-    harness.controller.continueWithInterstitial(1, jest.fn());
-    harness.controller.continueWithInterstitial(2, jest.fn());
+    winAndContinue(harness, 1, jest.fn());
+    winAndContinue(harness, 2, jest.fn());
     watch(harness);
     harness.rewarded().emit({ type: 'opened' });
     harness.rewarded().emit({ type: 'closed' });
     const onContinue = jest.fn();
-    harness.controller.continueWithInterstitial(3, onContinue);
+    winAndContinue(harness, 3, onContinue);
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(harness.interstitial().showCalls).toBe(0);
-    harness.controller.continueWithInterstitial(4, jest.fn());
+    winAndContinue(harness, 4, jest.fn());
     expect(harness.interstitial().showCalls).toBe(1);
   });
 
@@ -217,9 +218,9 @@ describe('when showRewarded may start, and pacing (T3, AC-22)', () => {
     watch(harness);
     harness.rewarded().emit({ type: 'opened' });
     harness.rewarded().emit({ type: 'closed' });
-    harness.controller.continueWithInterstitial(5, jest.fn());
+    winAndContinue(harness, 5, jest.fn());
     expect(harness.interstitial().showCalls).toBe(0);
-    harness.controller.continueWithInterstitial(6, jest.fn());
+    winAndContinue(harness, 6, jest.fn());
     expect(harness.interstitial().showCalls).toBe(1);
   });
 
@@ -233,7 +234,7 @@ describe('when showRewarded may start, and pacing (T3, AC-22)', () => {
     });
     watch(harness);
     harness.rewarded().emit({ type: 'error', phase: 'show', reason: 'show-failed' });
-    harness.controller.continueWithInterstitial(5, jest.fn());
+    winAndContinue(harness, 5, jest.fn());
     expect(harness.interstitial().showCalls).toBe(1);
   });
 

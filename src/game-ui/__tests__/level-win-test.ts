@@ -16,6 +16,7 @@ const mockStore: { data: PlayerData | null; calls: number; commits: number } = {
 const mockRemote: { settings: RemoteSettings | null } = { settings: null };
 
 jest.mock('@/remote-settings', () => ({ getRemoteSettings: () => mockRemote.settings }));
+jest.mock('@/ads', () => ({ countCompletedLevel: jest.fn() }));
 jest.mock('@/analytics', () => ({ logEvent: jest.fn() }));
 
 jest.mock('@/player/store', () => ({

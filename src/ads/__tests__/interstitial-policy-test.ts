@@ -1,119 +1,94 @@
 import { DEFAULT_INTERSTITIAL_SETTINGS } from '@/ads/__fixtures__/ads-harness';
-import { type InterstitialSettings, shouldShowInterstitial } from '@/ads/interstitial-policy';
+import {
+  InterstitialPacing,
+  isGapOver,
+  NEW_PACING,
+  pacingAfterWin,
+  parsePacing,
+  type SavedPacing,
+} from '@/ads/interstitial-policy';
 
 const SECOND = 1000;
 const NOW = 10_000_000;
+const settings = DEFAULT_INTERSTITIAL_SETTINGS;
 
-function decide(
-  overrides: Partial<{
-    completedLevel: number;
-    completedSinceLast: number;
-    lastFullScreenAdAt: number | null;
-    hadRewardedSinceLastBreak: boolean;
-    now: number;
-    settings: InterstitialSettings;
-  }>,
-): boolean {
-  return shouldShowInterstitial({
-    completedLevel: 50,
-    completedSinceLast: 10,
-    lastFullScreenAdAt: null,
-    hadRewardedSinceLastBreak: false,
-    now: NOW,
-    settings: DEFAULT_INTERSTITIAL_SETTINGS,
-    ...overrides,
-  });
+function pacing(saved: SavedPacing[] = []) {
+  return new InterstitialPacing((next) => saved.push(next));
 }
 
-describe('shouldShowInterstitial (T1, AC-19)', () => {
-  it('starts at the first interstitial level', () => {
-    expect(decide({ completedLevel: 5 })).toBe(false);
-    expect(decide({ completedLevel: 6 })).toBe(true);
+describe('pacingAfterWin (T1, AC-19)', () => {
+  const counted = { ...NEW_PACING, completedSinceLast: 9 };
+
+  it('earns from the first interstitial level', () => {
+    expect(pacingAfterWin(counted, 5, settings).isDue).toBe(false);
+    expect(pacingAfterWin(counted, 6, settings).isDue).toBe(true);
   });
 
-  it('needs N completed levels since the last interstitial', () => {
-    expect(decide({ completedSinceLast: 1 })).toBe(false);
-    expect(decide({ completedSinceLast: 2 })).toBe(true);
+  it('needs N won levels since the last interstitial', () => {
+    expect(pacingAfterWin(NEW_PACING, 50, settings).isDue).toBe(false);
+    const one = { ...NEW_PACING, completedSinceLast: 1 };
+    expect(pacingAfterWin(one, 50, settings).isDue).toBe(true);
   });
 
-  it('skips the break after a level in which the player watched a rewarded ad (T0.3)', () => {
-    expect(decide({ hadRewardedSinceLastBreak: true })).toBe(false);
-    expect(
-      decide({ hadRewardedSinceLastBreak: true, lastFullScreenAdAt: NOW - 600 * SECOND }),
-    ).toBe(false);
+  it('earns nothing from a level with a rewarded ad, and keeps the count (T0.3)', () => {
+    const next = pacingAfterWin({ ...counted, hadRewarded: true }, 50, settings);
+    expect(next).toMatchObject({ isDue: false, hadRewarded: false, completedSinceLast: 10 });
   });
+});
 
+describe('isGapOver', () => {
   it('needs the minimum gap since the last full-screen ad', () => {
-    expect(decide({ lastFullScreenAdAt: NOW - 89 * SECOND })).toBe(false);
-    expect(decide({ lastFullScreenAdAt: NOW - 90 * SECOND })).toBe(true);
+    expect(isGapOver(null, NOW, settings)).toBe(true);
+    expect(isGapOver(NOW - 89 * SECOND, NOW, settings)).toBe(false);
+    expect(isGapOver(NOW - 90 * SECOND, NOW, settings)).toBe(true);
   });
 
   it('counts a clock that went backwards as too soon', () => {
-    expect(decide({ lastFullScreenAdAt: NOW + SECOND })).toBe(false);
-    const noGap = { ...DEFAULT_INTERSTITIAL_SETTINGS, interstitialMinSeconds: 0 };
-    expect(decide({ lastFullScreenAdAt: NOW + 1, settings: noGap })).toBe(false);
+    expect(isGapOver(NOW + SECOND, NOW, settings)).toBe(false);
+  });
+});
+
+describe('InterstitialPacing', () => {
+  it('keeps an earned ad due until one opens', () => {
+    const state = pacing();
+    state.countWin(8, settings);
+    state.countWin(9, settings);
+    expect(state.takeBreak(NOW, settings)).toBe(true);
+    expect(state.takeBreak(NOW, settings)).toBe(true);
+    state.adOpened('interstitial', NOW);
+    expect(state.takeBreak(NOW + 600 * SECOND, settings)).toBe(false);
   });
 
-  it('passes with a minimum gap of 0, and with no full-screen ad yet', () => {
-    const noGap = { ...DEFAULT_INTERSTITIAL_SETTINGS, interstitialMinSeconds: 0 };
-    expect(decide({ lastFullScreenAdAt: NOW, settings: noGap })).toBe(true);
-    expect(decide({ lastFullScreenAdAt: null })).toBe(true);
+  it('is still due after the app restarts', () => {
+    const saved: SavedPacing[] = [];
+    const first = pacing(saved);
+    first.countWin(8, settings);
+    first.countWin(9, settings);
+    const second = pacing();
+    second.restore(parsePacing(JSON.stringify(saved.at(-1))));
+    expect(second.takeBreak(NOW, settings)).toBe(true);
   });
 
-  it('gives Table I session A', () => {
-    const taps = [
-      { level: 3, atSecond: null, shows: false },
-      { level: 4, atSecond: null, shows: false },
-      { level: 5, atSecond: null, shows: false },
-      { level: 6, atSecond: null, shows: true },
-      { level: 7, atSecond: 60, shows: false },
-      { level: 8, atSecond: 120, shows: true },
-      { level: 9, atSecond: 170, shows: false },
-      // Only 70 s after level 8's ad: too soon, so the count stays due.
-      { level: 10, atSecond: 190, shows: false },
-      { level: 11, atSecond: 230, shows: true },
-      { level: 12, atSecond: 300, shows: false },
-      { level: 13, atSecond: 360, shows: true },
-    ];
-    let completedSinceLast = 0;
-    let lastFullScreenAdAt: number | null = null;
-    const results = taps.map((tap) => {
-      completedSinceLast += 1;
-      const now = tap.atSecond === null ? NOW : NOW + tap.atSecond * SECOND;
-      const shows = shouldShowInterstitial({
-        completedLevel: tap.level,
-        completedSinceLast,
-        lastFullScreenAdAt,
-        hadRewardedSinceLastBreak: false,
-        now,
-        settings: DEFAULT_INTERSTITIAL_SETTINGS,
-      });
-      if (shows) {
-        // OPENED: the count resets and the gap starts. Tap 4's ad opens at NOW.
-        completedSinceLast = 0;
-        lastFullScreenAdAt = now;
-      }
-      return shows;
-    });
-    expect(results).toEqual(taps.map((tap) => tap.shows));
+  it('ignores a saved pacing that loads after a change', () => {
+    const state = pacing();
+    state.countWin(9, settings);
+    state.restore({ ...NEW_PACING, isDue: true });
+    expect(state.takeBreak(NOW, settings)).toBe(false);
   });
 
-  it('gives Table I session B, from level 20', () => {
-    const base = { now: NOW, lastFullScreenAdAt: null };
-    expect(decide({ ...base, completedLevel: 20, completedSinceLast: 1 })).toBe(false);
-    expect(decide({ ...base, completedLevel: 21, completedSinceLast: 2 })).toBe(true);
-    // A rewarded ad opened 60 s before tap 2: nothing until 90 s after it.
-    const rewardedAt = NOW - 60 * SECOND;
-    expect(
-      decide({ completedLevel: 21, completedSinceLast: 2, lastFullScreenAdAt: rewardedAt }),
-    ).toBe(false);
-    expect(
-      decide({
-        completedLevel: 22,
-        completedSinceLast: 3,
-        lastFullScreenAdAt: rewardedAt,
-        now: rewardedAt + 90 * SECOND,
-      }),
-    ).toBe(true);
+  it('skips the break after a rewarded ad', () => {
+    const state = pacing();
+    state.restore({ ...NEW_PACING, completedSinceLast: 2, isDue: true });
+    state.adOpened('rewarded', NOW - 600 * SECOND);
+    expect(state.takeBreak(NOW, settings)).toBe(false);
+    expect(state.takeBreak(NOW, settings)).toBe(false);
+  });
+});
+
+describe('parsePacing', () => {
+  it('reads anything missing or invalid as a new pacing', () => {
+    for (const json of [null, 'x', '[]', '{}', '{"completedSinceLast":"1"}']) {
+      expect(parsePacing(json)).toEqual(NEW_PACING);
+    }
   });
 });

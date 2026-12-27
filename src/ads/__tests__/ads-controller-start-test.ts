@@ -81,7 +81,7 @@ describe('ads unavailable (T5, AC-5, AC-7)', () => {
     expect(controller.getState().sdk).toBe('unavailable');
 
     const onContinue = jest.fn();
-    controller.continueWithInterstitial(10, onContinue);
+    controller.continueWithInterstitial(onContinue);
     expect(onContinue).toHaveBeenCalledTimes(1);
     const onEarned = jest.fn();
     const onClosed = jest.fn();
@@ -225,7 +225,7 @@ describe('consent and SDK failures (T6, AC-7)', () => {
     expect(native.createRewarded).not.toHaveBeenCalled();
     expect(controller.getBanner()).toBeNull();
     const onContinue = jest.fn();
-    controller.continueWithInterstitial(10, onContinue);
+    controller.continueWithInterstitial(onContinue);
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 });

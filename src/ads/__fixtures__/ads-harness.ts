@@ -1,7 +1,7 @@
 import { createAdsController } from '@/ads/ads-controller';
 import { type AdsController } from '@/ads/ads-controller-types';
 import { type AdsEnv } from '@/ads/env';
-import { type InterstitialSettings } from '@/ads/interstitial-policy';
+import { type InterstitialSettings, NEW_PACING, type SavedPacing } from '@/ads/interstitial-policy';
 import {
   type ConsentDebugGeography,
   type FullScreenAdEvent,
@@ -128,6 +128,8 @@ type HarnessOptions = {
   env?: AdsEnv;
   settings?: InterstitialSettings;
   noAds?: boolean;
+  /** The pacing an earlier session saved. */
+  savedPacing?: SavedPacing;
 };
 
 export type AdsHarness = {
@@ -135,6 +137,7 @@ export type AdsHarness = {
   native: FakeNative;
   load: jest.Mock<MobileAdsLoad, [AdsEnv]>;
   logEvent: jest.Mock;
+  savePacing: jest.Mock<void, [SavedPacing]>;
   warn: jest.Mock<void, [string, string]>;
   getSettings: jest.Mock<InterstitialSettings, []>;
   /** Changes what `getSettings` returns from the next call on. */
@@ -156,6 +159,7 @@ export function createHarness(options: HarnessOptions = {}): AdsHarness {
     options.load ?? ((_env: AdsEnv): MobileAdsLoad => ({ native, reason: null })),
   );
   const logEvent = jest.fn();
+  const savePacing = jest.fn<void, [SavedPacing]>();
   const warn = jest.fn<void, [string, string]>();
   const getSettings = jest.fn(() => settings);
   const controller = createAdsController({
@@ -164,6 +168,8 @@ export function createHarness(options: HarnessOptions = {}): AdsHarness {
     env: options.env ?? FULL_ENV,
     getSettings,
     isNoAds: () => noAds,
+    loadPacing: () => Promise.resolve(options.savedPacing ?? NEW_PACING),
+    savePacing,
     now: () => now,
     logEvent,
     warn,
@@ -184,6 +190,7 @@ export function createHarness(options: HarnessOptions = {}): AdsHarness {
     native,
     load,
     logEvent,
+    savePacing,
     warn,
     getSettings,
     setSettings(next) {
@@ -220,4 +227,14 @@ export function loggedParams(harness: AdsHarness, name: string): unknown[] {
   return harness.logEvent.mock.calls
     .filter((call: unknown[]) => call[0] === name)
     .map((call: unknown[]) => call[1]);
+}
+
+/** Wins `level`, then leaves its result: what COMPLETED!'s CONTINUE does. */
+export function winAndContinue(
+  harness: AdsHarness,
+  level: number,
+  onContinue: (interstitialShown: boolean) => void,
+): void {
+  harness.controller.countCompletedLevel(level);
+  harness.controller.continueWithInterstitial(onContinue);
 }

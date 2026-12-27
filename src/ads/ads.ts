@@ -1,6 +1,7 @@
 import { createAdsController } from '@/ads/ads-controller';
 import { type AdsEnv, readAdsEnabled, readAdsEnv } from '@/ads/env';
 import { loadMobileAds } from '@/ads/load-mobile-ads';
+import { readPacing, writePacing } from '@/ads/pacing-storage';
 import {
   type AdsState,
   type BannerAdHandle,
@@ -33,6 +34,8 @@ const controller = createAdsController({
   env: readAdsEnv(),
   getSettings: getRemoteSettings,
   isNoAds: () => getPlayerSnapshot().noAds,
+  loadPacing: readPacing,
+  savePacing: writePacing,
   now: () => Date.now(),
   logEvent,
   warn: (message, detail) => console.warn(message, detail),
@@ -54,17 +57,19 @@ export function ensureFullScreenAdsLoaded(): void {
   controller.ensureFullScreenAdsLoaded();
 }
 
+/** A level was won: it may earn an interstitial, which stays due until one opens. */
+export function countCompletedLevel(completedLevel: number): void {
+  controller.countCompletedLevel(completedLevel);
+}
+
 /**
- * COMPLETED!'s CONTINUE: shows an interstitial when the pacing allows and one is loaded, and runs
- * `onContinue(true)` exactly once, after it closes (or fails, or does not open within 2 s).
- * Otherwise it runs `onContinue(false)` at once, before returning (not due, none loaded, ads off or
- * No Ads).
+ * A break between levels (NEXT LEVEL, a result's Home, PLAY): shows the earned interstitial when
+ * the gap allows and one is loaded, and runs `onContinue(true)` exactly once, after it closes (or
+ * fails, or does not open in time). Otherwise it runs `onContinue(false)` at once, before returning
+ * (none due, none loaded, ads off or No Ads).
  */
-export function continueWithInterstitial(
-  completedLevel: number,
-  onContinue: (interstitialShown: boolean) => void,
-): void {
-  controller.continueWithInterstitial(completedLevel, onContinue);
+export function continueWithInterstitial(onContinue: (interstitialShown: boolean) => void): void {
+  controller.continueWithInterstitial(onContinue);
 }
 
 /**

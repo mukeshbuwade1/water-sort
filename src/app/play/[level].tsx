@@ -130,7 +130,7 @@ function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
   }
 
   function onContinue() {
-    continueWithInterstitial(level, (interstitialShown) => {
+    continueWithInterstitial((interstitialShown) => {
       if (!isMountedRef.current) {
         return;
       }
@@ -139,6 +139,15 @@ function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
         moveOn();
       } else {
         setPrompt(next);
+      }
+    });
+  }
+
+  /** Home on a result is a break too, so an earned interstitial is not skipped by it. */
+  function onResultHome() {
+    continueWithInterstitial(() => {
+      if (isMountedRef.current) {
+        goHome(router);
       }
     });
   }
@@ -160,6 +169,7 @@ function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
           <LevelBoard
             level={level}
             onHome={() => goHome(router)}
+            onResultHome={onResultHome}
             onContinue={onContinue}
             onGetCoins={() => openCoinShop(router)}
           />
