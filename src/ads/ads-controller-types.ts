@@ -1,6 +1,6 @@
 import { type AdsEnv } from '@/ads/env';
 import { type TimeoutHandle } from '@/ads/full-screen-slot';
-import { type InterstitialSettings } from '@/ads/interstitial-policy';
+import { type InterstitialSettings, type SavedPacing } from '@/ads/interstitial-policy';
 import {
   type AdsState,
   type BannerAdHandle,
@@ -18,9 +18,12 @@ export type AdsControllerDeps = {
   isDev: boolean;
   /** The raw strings from `src/ads/env.ts`. */
   env: AdsEnv;
-  /** Read during each `continueWithInterstitial` call, never earlier. */
+  /** Read at each won level and break, never earlier. */
   getSettings: () => InterstitialSettings;
   isNoAds: () => boolean;
+  /** The interstitial pacing an earlier session saved, and saving it. */
+  loadPacing: () => Promise<SavedPacing>;
+  savePacing: (pacing: SavedPacing) => void;
   now: () => number;
   logEvent: typeof logEvent;
   warn: (message: string, detail: string) => void;
@@ -40,8 +43,14 @@ export type AdsController = {
   /** The banner to render, or null. The same object until it changes. */
   getBanner(): BannerAdHandle | null;
   ensureFullScreenAdsLoaded(): void;
-  /** `onContinue(true)` once an interstitial's `show()` was called for this break, else `false`. */
-  continueWithInterstitial(completedLevel: number, onContinue: OnContinue): void;
+  /** A level was won: it may earn an interstitial for the next break. */
+  countCompletedLevel(completedLevel: number): void;
+  /**
+   * `onContinue(true)` once an interstitial's `show()` was called for this break, else `false`.
+   * With `maxWaitMs`, a due interstitial that is still loading (or ads still starting) is waited
+   * for up to that long.
+   */
+  continueWithInterstitial(onContinue: OnContinue, maxWaitMs?: number): void;
   showRewarded(request: RewardedRequest): boolean;
   /**
    * The player asked for a rewarded ad that could not show: when there is no consent or the SDK

@@ -4,6 +4,7 @@ import {
   createHarness,
   flush,
   startWithLoadedAds,
+  winAndContinue,
 } from '@/ads/__fixtures__/ads-harness';
 
 const AD5 = 'The privacy options form could not be shown.';
@@ -65,7 +66,7 @@ describe('privacy options (T8, AC-27 to AC-30)', () => {
       }),
     ).toBe(false);
     const onContinue = jest.fn();
-    harness.controller.continueWithInterstitial(10, onContinue);
+    winAndContinue(harness, 10, onContinue);
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(harness.interstitial().showCalls).toBe(0);
     expect(harness.rewarded().showCalls).toBe(0);

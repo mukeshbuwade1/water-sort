@@ -35,6 +35,7 @@ type PlayAreaProps = {
   isSettingsOpen: boolean;
   onOpenSettings: () => void;
   onHome: () => void;
+  onResultHome: () => void;
   /** Opens the next level (or Home after the last one). */
   onContinue: () => void;
   /** Mounts a fresh session of the same generated level. */
@@ -68,6 +69,7 @@ export function PlayArea({
   isSettingsOpen,
   onOpenSettings,
   onHome,
+  onResultHome,
   onContinue,
   onRetry,
   onGetCoins,
@@ -83,7 +85,7 @@ export function PlayArea({
     level,
     vibration,
     onRetry,
-    onHome,
+    onHome: onResultHome,
     onContinue,
     onGetCoins,
   });

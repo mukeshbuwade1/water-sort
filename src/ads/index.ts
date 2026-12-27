@@ -7,6 +7,8 @@
 export {
   ADS_ENABLED,
   continueWithInterstitial,
+  countCompletedLevel,
+  PLAY_AD_WAIT_MS,
   ensureFullScreenAdsLoaded,
   getRewardedAvailability,
   retryRewardedAd,
@@ -20,7 +22,7 @@ export {
   createBannerSlotOpener,
   useHoldBannerSlot,
 } from '@/ads/banner-slot-hold';
-export { isInternetReachable } from '@/ads/internet';
+export { isAdServerReachable, isInternetReachable } from '@/ads/internet';
 export {
   type FullScreenStatus,
   type RewardedAvailability,

@@ -1,3 +1,4 @@
+import { countCompletedLevel } from '@/ads';
 import { logEvent } from '@/analytics';
 import { levelChestEventParams } from '@/game-ui/level-chest-model';
 import { addCoins } from '@/player/actions';
@@ -18,6 +19,8 @@ type LevelWinInput = {
  * for a chest paid. Returns the action's result as is.
  */
 export function payLevelWin({ level, stars, winCoins }: LevelWinInput): LevelCompletionResult {
+  // Counted at the win, so leaving the result any way does not skip an earned interstitial.
+  countCompletedLevel(level);
   if (winCoins > 0) {
     addCoins(winCoins);
   }

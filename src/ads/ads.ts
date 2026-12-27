@@ -1,6 +1,7 @@
 import { createAdsController } from '@/ads/ads-controller';
 import { type AdsEnv, readAdsEnabled, readAdsEnv } from '@/ads/env';
 import { loadMobileAds } from '@/ads/load-mobile-ads';
+import { readPacing, writePacing } from '@/ads/pacing-storage';
 import {
   type AdsState,
   type BannerAdHandle,
@@ -33,6 +34,8 @@ const controller = createAdsController({
   env: readAdsEnv(),
   getSettings: getRemoteSettings,
   isNoAds: () => getPlayerSnapshot().noAds,
+  loadPacing: readPacing,
+  savePacing: writePacing,
   now: () => Date.now(),
   logEvent,
   warn: (message, detail) => console.warn(message, detail),
@@ -54,18 +57,30 @@ export function ensureFullScreenAdsLoaded(): void {
   controller.ensureFullScreenAdsLoaded();
 }
 
+/** A level was won: it may earn an interstitial, which stays due until one opens. */
+export function countCompletedLevel(completedLevel: number): void {
+  controller.countCompletedLevel(completedLevel);
+}
+
 /**
- * COMPLETED!'s CONTINUE: shows an interstitial when the pacing allows and one is loaded, and runs
- * `onContinue(true)` exactly once, after it closes (or fails, or does not open within 2 s).
- * Otherwise it runs `onContinue(false)` at once, before returning (not due, none loaded, ads off or
- * No Ads).
+ * A break between levels (NEXT LEVEL, a result's Home, PLAY): shows the earned interstitial when
+ * the gap allows and one is loaded, and runs `onContinue(true)` exactly once, after it closes (or
+ * fails, or does not open in time). Otherwise it runs `onContinue(false)`: at once, before returning
+ * (none due, none loaded, ads off or No Ads), or, with `maxWaitMs`, once a loading ad has not arrived
+ * in that time.
  */
 export function continueWithInterstitial(
-  completedLevel: number,
   onContinue: (interstitialShown: boolean) => void,
+  maxWaitMs = 0,
 ): void {
-  controller.continueWithInterstitial(completedLevel, onContinue);
+  controller.continueWithInterstitial(onContinue, maxWaitMs);
 }
+
+/**
+ * How long PLAY waits for a due interstitial that is still loading, such as right after the app
+ * opens. Without it, closing the app on every result and tapping PLAY at once would put the ad off.
+ */
+export const PLAY_AD_WAIT_MS = 3000;
 
 /**
  * Shows the rewarded ad for an offer. Returns false, calling nothing, when none is loaded or ads

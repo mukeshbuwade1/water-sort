@@ -8,6 +8,8 @@ type PlayButtonProps = {
   onPress: () => void;
   /** Read after the label, such as "Starts level 12". */
   accessibilityHint?: string;
+  /** Waiting for an ad before the level opens: says so and takes no presses. */
+  isBusy?: boolean;
 };
 
 const HEIGHT = 60;
@@ -49,7 +51,7 @@ const makeStyles = (t: Theme) =>
  * the one main action can't be mistaken for the violet cards and buttons around it. The kit's
  * Button only comes in the accent colour, which sits too close to the violet behind Home.
  */
-export function PlayButton({ onPress, accessibilityHint }: PlayButtonProps) {
+export function PlayButton({ onPress, accessibilityHint, isBusy = false }: PlayButtonProps) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const { trigger } = useFeedback();
@@ -61,8 +63,10 @@ export function PlayButton({ onPress, accessibilityHint }: PlayButtonProps) {
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel="Play"
+      accessibilityLabel={isBusy ? 'Loading an ad' : 'Play'}
       accessibilityHint={accessibilityHint}
+      accessibilityState={{ busy: isBusy, disabled: isBusy }}
+      disabled={isBusy}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       {/* Hidden from screen readers by the View, as the kit's Icon is. */}
       <View aria-hidden>
@@ -74,7 +78,7 @@ export function PlayButton({ onPress, accessibilityHint }: PlayButtonProps) {
         </Svg>
       </View>
       <Text style={styles.label} numberOfLines={1} maxFontSizeMultiplier={theme.maxFontScale}>
-        Play
+        {isBusy ? 'Loading ad' : 'Play'}
       </Text>
     </Pressable>
   );

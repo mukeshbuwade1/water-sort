@@ -5,6 +5,7 @@ import {
   flush,
   loggedParams,
   startWithLoadedAds,
+  winAndContinue,
 } from '@/ads/__fixtures__/ads-harness';
 import { FULL_SCREEN_AD_OPEN_TIMEOUT_MS } from '@/ads/full-screen-slot';
 
@@ -32,7 +33,7 @@ async function ready(options: Parameters<typeof createHarness>[0] = {}): Promise
 /** Taps CONTINUE on COMPLETED! of `level`; returns its `onContinue` mock. */
 function tapContinue(harness: AdsHarness, level: number): jest.Mock {
   const onContinue = jest.fn();
-  harness.controller.continueWithInterstitial(level, onContinue);
+  winAndContinue(harness, level, onContinue);
   return onContinue;
 }
 
@@ -67,14 +68,14 @@ describe('the interstitial decision (T2, AC-17, AC-18)', () => {
     expect(harness.controller.getState().interstitial).toBe('loading');
   });
 
-  it('reads the settings on every call', async () => {
+  it('reads the settings at every win and break', async () => {
     const harness = await ready();
     expect(harness.getSettings).not.toHaveBeenCalled();
     expect(tapContinue(harness, 10)).toHaveBeenCalledTimes(1);
-    expect(harness.getSettings).toHaveBeenCalledTimes(1);
+    expect(harness.getSettings).toHaveBeenCalledTimes(2);
     harness.setSettings(EVERY_LEVEL);
     expect(tapContinue(harness, 11)).not.toHaveBeenCalled();
-    expect(harness.getSettings).toHaveBeenCalledTimes(2);
+    expect(harness.getSettings).toHaveBeenCalledTimes(4);
   });
 
   it('never shows while another full-screen ad is on screen', async () => {
@@ -203,7 +204,7 @@ describe('showing the interstitial (T2, AC-20)', () => {
 
   it('survives a throwing onContinue in an ad event', async () => {
     const harness = await ready({ settings: EVERY_LEVEL });
-    harness.controller.continueWithInterstitial(10, () => {
+    winAndContinue(harness, 10, () => {
       throw new Error('navigation failed');
     });
     expect(() => harness.interstitial().emit({ type: 'closed' })).not.toThrow();
