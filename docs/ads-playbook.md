@@ -31,7 +31,9 @@ shows no ads.
 The interstitial numbers are Remote Config values, so they change without a new build.
 
 **An earned interstitial stays due until one opens.** The level counts when it is won, the pacing is
-saved on the device, and Next level, the result's Home button and Play all show a due ad. Never show
+saved on the device, and Next level, the result's Home button and Play all show a due ad. Right
+after the app opens the ad may still be loading, so Play waits up to 3 seconds for it, showing
+"Loading ad". Never show
 one as the app opens or closes, or in the middle of a level.
 
 **Rewarded offer with no ad** (Add bottle):

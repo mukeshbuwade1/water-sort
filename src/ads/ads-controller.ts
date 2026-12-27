@@ -12,6 +12,7 @@ import {
 import { createAdsStore } from '@/ads/ads-store';
 import { gatherSessionConsent } from '@/ads/consent';
 import { createFullScreenSlot, type FullScreenSlot } from '@/ads/full-screen-slot';
+import { InterstitialBreaks } from '@/ads/interstitial-break';
 import { InterstitialPacing } from '@/ads/interstitial-policy';
 import { rewardedAvailabilityOf } from '@/ads/rewarded-availability';
 import {
@@ -48,10 +49,23 @@ class AdsMachine implements AdsController {
   private interstitial: FullScreenSlot | null = null;
   private rewarded: FullScreenSlot | null = null;
   private readonly pacing: InterstitialPacing;
+  private readonly breaks: InterstitialBreaks;
   private readonly warned = new Set<AdsWarning>();
 
   constructor(private readonly deps: AdsControllerDeps) {
     this.pacing = new InterstitialPacing((pacing) => deps.savePacing(pacing));
+    this.breaks = new InterstitialBreaks({
+      pacing: this.pacing,
+      deps,
+      getSlot: () => this.interstitial,
+      hasAdapter: () => this.native !== null,
+      canRequestAds: () => this.canRequestAdsNow(),
+      isStartingUp: () =>
+        this.sdk === 'pending' && (this.isGatheringConsent || this.isInitializing),
+      canShow: () => !deps.isNoAds() && !this.isFullScreenAdShowing(),
+      load: () => this.ensureFullScreenAdsLoaded(),
+      subscribe: (listener) => this.store.subscribe(listener),
+    });
   }
 
   getState(): AdsState {
@@ -92,23 +106,8 @@ class AdsMachine implements AdsController {
     this.pacing.countWin(completedLevel, this.deps.getSettings());
   }
 
-  continueWithInterstitial(onContinue: OnContinue): void {
-    const slot = this.interstitial;
-    const isDue =
-      this.canRequestAdsNow() &&
-      !this.deps.isNoAds() &&
-      !this.isFullScreenAdShowing() &&
-      this.pacing.takeBreak(this.deps.now(), this.deps.getSettings());
-    if (!isDue) {
-      onContinue(false);
-      return;
-    }
-    if (slot === null || slot.getStatus() !== 'ready') {
-      onContinue(false);
-      this.ensureFullScreenAdsLoaded();
-      return;
-    }
-    slot.show({ placement: 'level_complete', reward: null, onEnd: () => onContinue(true) });
+  continueWithInterstitial(onContinue: OnContinue, maxWaitMs = 0): void {
+    this.breaks.run(onContinue, maxWaitMs);
   }
 
   showRewarded({ placement, amount, onEarned, onClosed }: RewardedRequest): boolean {

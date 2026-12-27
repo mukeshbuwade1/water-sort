@@ -4,7 +4,7 @@ import { type Dispatch, type SetStateAction, useCallback, useRef, useState } fro
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { continueWithInterstitial } from '@/ads';
+import { continueWithInterstitial, PLAY_AD_WAIT_MS } from '@/ads';
 import { useScreenView } from '@/analytics';
 import { DailyRewardPanel } from '@/components/daily-reward/daily-reward-panel';
 import { HeartsPanel } from '@/components/hearts/hearts-panel';
@@ -95,6 +95,7 @@ function useDailyRewardLanding() {
 export default function HomeScreen() {
   const router = useRouter();
   const isOpeningLevelRef = useRef(false);
+  const [isWaitingForAd, setIsWaitingForAd] = useState(false);
   const currentLevel = useCurrentLevel();
   const coins = useCoins();
   const [panel, setPanel] = useState<HomePanel>(null);
@@ -125,16 +126,21 @@ export default function HomeScreen() {
     flyIn();
   }
 
-  /** PLAY is a break too: an interstitial earned before the app was closed shows first. */
+  /**
+   * PLAY is a break too: an interstitial earned before the app was closed shows first. Right after
+   * the app opens it may still be loading, so PLAY waits a moment for it, saying so.
+   */
   function openLevel() {
     if (isOpeningLevelRef.current) {
       return;
     }
     isOpeningLevelRef.current = true;
+    setIsWaitingForAd(true);
     continueWithInterstitial(() => {
       isOpeningLevelRef.current = false;
+      setIsWaitingForAd(false);
       navigateToLevel();
-    });
+    }, PLAY_AD_WAIT_MS);
   }
 
   function navigateToLevel() {
@@ -165,7 +171,13 @@ export default function HomeScreen() {
     <>
       <VioletScreen
         scroll
-        footer={<PlayButton accessibilityHint={`Starts level ${currentLevel}`} onPress={play} />}>
+        footer={
+          <PlayButton
+            accessibilityHint={`Starts level ${currentLevel}`}
+            isBusy={isWaitingForAd}
+            onPress={play}
+          />
+        }>
         <View style={styles.bar}>
           <View style={styles.side}>
             <IconButton

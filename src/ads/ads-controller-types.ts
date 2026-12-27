@@ -45,8 +45,12 @@ export type AdsController = {
   ensureFullScreenAdsLoaded(): void;
   /** A level was won: it may earn an interstitial for the next break. */
   countCompletedLevel(completedLevel: number): void;
-  /** `onContinue(true)` once an interstitial's `show()` was called for this break, else `false`. */
-  continueWithInterstitial(onContinue: OnContinue): void;
+  /**
+   * `onContinue(true)` once an interstitial's `show()` was called for this break, else `false`.
+   * With `maxWaitMs`, a due interstitial that is still loading (or ads still starting) is waited
+   * for up to that long.
+   */
+  continueWithInterstitial(onContinue: OnContinue, maxWaitMs?: number): void;
   showRewarded(request: RewardedRequest): boolean;
   /**
    * The player asked for a rewarded ad that could not show: when there is no consent or the SDK

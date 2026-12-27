@@ -8,6 +8,7 @@ export {
   ADS_ENABLED,
   continueWithInterstitial,
   countCompletedLevel,
+  PLAY_AD_WAIT_MS,
   ensureFullScreenAdsLoaded,
   getRewardedAvailability,
   retryRewardedAd,
