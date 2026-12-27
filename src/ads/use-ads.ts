@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { getAdsState, subscribeAds } from '@/ads/ads';
 import { rewardedStatusIn } from '@/ads/ads-store';
 import { getIsGatheringConsent, subscribeConsentGathering } from '@/ads/consent-gathering';
-import { type FullScreenStatus } from '@/ads/types';
+import { type FullScreenStatus, type RewardedAvailability } from '@/ads/types';
 
 function selectIsFullScreenAdShowing(): boolean {
   return getAdsState().isFullScreenAdShowing;
@@ -11,6 +11,10 @@ function selectIsFullScreenAdShowing(): boolean {
 
 function selectRewardedStatus(): FullScreenStatus {
   return rewardedStatusIn(getAdsState());
+}
+
+function selectRewardedAvailability(): RewardedAvailability {
+  return getAdsState().rewardedAvailability;
 }
 
 function selectIsPrivacyOptionsRequired(): boolean {
@@ -32,6 +36,11 @@ export function useIsFullScreenAdShowing(): boolean {
  */
 export function useRewardedStatus(): FullScreenStatus {
   return useSyncExternalStore(subscribeAds, selectRewardedStatus, selectRewardedStatus);
+}
+
+/** Whether a rewarded ad can show now, and if not, why not (`RewardedAvailability`). */
+export function useRewardedAvailability(): RewardedAvailability {
+  return useSyncExternalStore(subscribeAds, selectRewardedAvailability, selectRewardedAvailability);
 }
 
 /** True when Google's UMP says the player must be able to change their consent (Settings). */

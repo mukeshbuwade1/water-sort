@@ -31,6 +31,8 @@ export type HintHelper = {
   hint: Move | null;
   /** True while a rewarded ad pays for the next hint (the player is short of coins). */
   isViaAd: boolean;
+  /** Pays for a hint with the loaded rewarded ad (NEED COINS' Watch ad). */
+  watchAd: () => void;
 };
 
 /** A shown hint and the board it was found for. */
@@ -103,5 +105,10 @@ export function useHintHelper({
     },
     hint,
     isViaAd,
+    watchAd() {
+      if (isPlaying && hint === null) {
+        watchAdForHint();
+      }
+    },
   };
 }

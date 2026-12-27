@@ -65,6 +65,23 @@ export type MobileAdsLoad =
  */
 export type FullScreenStatus = 'unavailable' | 'idle' | 'loading' | 'ready' | 'showing';
 
+/**
+ * Why a full-screen ad's last load failed: the ad network answered with no ad (`noFill`), the
+ * build's ad unit is wrong (`config`), or the ad network could not be reached (`unreachable`:
+ * offline, an ad blocker, a private DNS, or any other error).
+ */
+export type LoadFailure = 'noFill' | 'config' | 'unreachable';
+
+/**
+ * Whether a rewarded ad can show now, and if not, why not, for an offer that must explain itself
+ * (Add Bottle): loaded (`ready`), on screen (`showing`), starting up or loading (`loading`), not
+ * asked for yet (`idle`), the ad network had no ad (`noFill`), ads could not be reached
+ * (`unreachable`: offline, an ad blocker, a private DNS, the SDK failed to start, or no consent),
+ * or this build has no rewarded ads at all (`off`).
+ */
+export type RewardedAvailability =
+  'ready' | 'showing' | 'loading' | 'idle' | 'noFill' | 'unreachable' | 'off';
+
 /** The ads state components read. The snapshot object is replaced only when a value changes. */
 export type AdsState = Readonly<{
   /** `unavailable`: no adapter; `pending`: not initialized yet; then `initialized` or `failed`. */
@@ -74,6 +91,7 @@ export type AdsState = Readonly<{
   bannerUnitId: string | null;
   interstitial: FullScreenStatus;
   rewarded: FullScreenStatus;
+  rewardedAvailability: RewardedAvailability;
   isFullScreenAdShowing: boolean;
 }>;
 
@@ -95,8 +113,13 @@ export type RewardedRequest = {
   placement: RewardedPlacement;
   /** What the reward pays: coins for `double_coins` and `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`. */
   amount: number;
-  /** Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. */
-  onEarned: () => void;
+  /**
+   * Runs once, on the first EARNED_REWARD of this show: the only place a reward is granted. Usually
+   * before `onClosed(true)`, which confirms it to the player. `isLate` is true when the reward came
+   * after the show had ended (`onClosed(false)` already ran: it closed first, or opened after the
+   * open timeout), so `onEarned` must confirm it itself, as `onClosed(true)` would have.
+   */
+  onEarned: (isLate: boolean) => void;
   /** Runs once, when the show ends: closed, failed or timed out. */
   onClosed: (earned: boolean) => void;
 };

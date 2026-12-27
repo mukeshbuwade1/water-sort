@@ -125,9 +125,3 @@ export const CHEST_OPEN_DELAY_MS = 400;
 
 /** How long a level chest's lid takes to lift, as its glow blooms and its body pulses. */
 export const CHEST_LID_OPEN_MS = 300;
-
-/**
- * Pause between the Settings panel closing on REPLAY and RESET LEVEL opening, so the Settings Modal
- * has fully closed first and two Modals are never shown or animating at once.
- */
-export const PANEL_SWAP_DELAY_MS = 400;

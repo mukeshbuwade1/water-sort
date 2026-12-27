@@ -7,7 +7,7 @@
  * Bottle never costs coins: it is always paid for with a rewarded ad.
  */
 import { type FullScreenStatus } from '@/ads';
-import { HINT_COST_COINS, MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
+import { MAX_ADDED_BOTTLES_PER_ATTEMPT } from '@/constants/economy';
 import { getFreeUndosLeft } from '@/game-ui/session';
 import { getRemoteSettings } from '@/remote-settings';
 import { groupThousands } from '@/utils/format';
@@ -32,7 +32,7 @@ function helperPrice(helper: CoinHelper): number {
     case 'undo':
       return getRemoteSettings().undoCostCoins;
     case 'hint':
-      return HINT_COST_COINS;
+      return getRemoteSettings().hintCostCoins;
   }
 }
 
@@ -106,8 +106,8 @@ function isAddBottleUsed(bottlesAdded: number): boolean {
 }
 
 /**
- * "Watch ad", or "Used" once the attempt's bottle has been added. Add Bottle is always paid for
- * with a rewarded ad, every time; while none is loaded the press says to try again.
+ * "Watch ad", or "Used" once the attempt's bottle has been added. Add Bottle is paid for with a
+ * rewarded ad, every time, and is free only when the ad network has no ad (`add-bottle-ad.ts`).
  */
 export function addBottleBadge(bottlesAdded: number): HelperBadge {
   return isAddBottleUsed(bottlesAdded) ? USED_BADGE : WATCH_AD_BADGE;
@@ -155,9 +155,6 @@ export function hintCorner(viaAd = false): HelperCorner {
 export function addBottleCorner(bottlesAdded: number): HelperCorner {
   return isAddBottleUsed(bottlesAdded) ? { kind: 'used' } : { kind: 'ad' };
 }
-
-/** Why Add Bottle did nothing while its ad is still loading. */
-export const NO_AD_READY_MESSAGE = 'No ad is ready yet. Try again in a moment.';
 
 /** Why a paid helper did nothing: "<Helper> costs <price> coins. You have <coins>. Reset is always free." */
 export function notEnoughCoinsMessage(helper: CoinHelper, coins: number): string {

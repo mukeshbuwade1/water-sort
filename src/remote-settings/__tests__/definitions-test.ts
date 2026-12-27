@@ -15,6 +15,7 @@ import {
 const TABLE_R = [
   ['free_undos_per_player', 'freeUndosPerPlayer', economy.FREE_UNDOS_PER_PLAYER, 0, 10],
   ['undo_cost_coins', 'undoCostCoins', economy.UNDO_COST_COINS, 1, 1000],
+  ['hint_cost_coins', 'hintCostCoins', economy.HINT_COST_COINS, 1, 1000],
   ['refill_lives_cost_coins', 'refillLivesCostCoins', economy.REFILL_LIVES_COST_COINS, 1, 10000],
   ['level_reward_easy', 'levelRewardCoins.easy', economy.LEVEL_REWARD_COINS.easy, 0, 1000],
   ['level_reward_medium', 'levelRewardCoins.medium', economy.LEVEL_REWARD_COINS.medium, 0, 1000],
@@ -85,6 +86,7 @@ describe('remote setting definitions (T8)', () => {
     expect(REMOTE_SETTING_DEFAULTS).toEqual({
       free_undos_per_player: 3,
       undo_cost_coins: 50,
+      hint_cost_coins: 90,
       refill_lives_cost_coins: 150,
       level_reward_easy: 10,
       level_reward_medium: 15,
@@ -122,9 +124,9 @@ describe('remote setting definitions (T8)', () => {
     expect(economy.REWARDED_COIN_MULTIPLIER).toBe(2);
   });
 
-  it('have 32 unique keys', () => {
-    expect(REMOTE_SETTING_KEYS).toHaveLength(32);
-    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(32);
+  it('have 33 unique keys', () => {
+    expect(REMOTE_SETTING_KEYS).toHaveLength(33);
+    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(33);
     expect(Object.keys(REMOTE_SETTING_DEFAULTS)).toEqual(REMOTE_SETTING_KEYS);
   });
 
@@ -152,6 +154,7 @@ describe('remote setting defaults (T8)', () => {
     expect(DEFAULT_REMOTE_SETTINGS).toEqual({
       freeUndosPerPlayer: economy.FREE_UNDOS_PER_PLAYER,
       undoCostCoins: economy.UNDO_COST_COINS,
+      hintCostCoins: economy.HINT_COST_COINS,
       refillLivesCostCoins: economy.REFILL_LIVES_COST_COINS,
       levelRewardCoins: economy.LEVEL_REWARD_COINS,
       bonusLevelExtraCoins: economy.BONUS_LEVEL_EXTRA_COINS,

@@ -8,6 +8,7 @@ export const INITIAL_ADS_STATE: AdsState = Object.freeze({
   bannerUnitId: null,
   interstitial: 'unavailable',
   rewarded: 'unavailable',
+  rewardedAvailability: 'loading',
   isFullScreenAdShowing: false,
 });
 

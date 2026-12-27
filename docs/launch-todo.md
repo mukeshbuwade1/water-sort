@@ -4,7 +4,7 @@ The console, store and server work that code cannot do, in order. Tick each item
 
 ## 1. Firebase project
 
-- [ ] Create the Firebase project.
+- [x] Create the Firebase project.
 - [ ] Register the Android app with package `com.water.sort.game.puzzle`.
 - [ ] Register a Web app (Project settings, General, Your apps).
 - [ ] Copy `.env.example` to `.env.local` and fill in the Web app's six `EXPO_PUBLIC_FIREBASE_*` values (see `docs/firebase.md` section 6):
@@ -28,13 +28,13 @@ The console, store and server work that code cannot do, in order. Tick each item
 
 - [ ] Before the first EAS build, arrange for `google-services.json` to reach EAS, for example as an EAS file environment variable (https://docs.expo.dev/eas/environment-variables/). It is gitignored, so EAS does not upload it, and `app.config.ts` currently checks only `./google-services.json`, so this needs a small config change.
 - [ ] Enable Authentication, then turn on the Anonymous provider (Authentication, Sign-in method).
-- [ ] Create the Firestore database in **production mode**, then deploy the security rules:
+- [x] Create the Firestore database in **production mode**, then deploy the security rules:
 
   ```sh
   npx firebase-tools deploy --only firestore:rules --project <your-project-id>
   ```
 
-- [ ] Before a build with player schema 3 (reward progress) reaches players, internal testing included, deploy the updated rules from the other Mac (the one with the Firebase CLI login), and redeploy the website so the privacy page update goes live (see [`docs/web-pages.md`, "Deploy"](web-pages.md#deploy)). Builds already out keep working: the new rules still accept their schema 1 and 2 documents. See `docs/firebase.md` section 8, "Deploy order".
+- [ ] Before a build with player schema 4 (free undos per player) reaches players, internal testing included, deploy the updated rules from the other Mac (the one with the Firebase CLI login), and redeploy the website so the privacy page update goes live. The rules live since 2026-12-19 take schema 1 to 3 (reward progress included) and reject schema 4 (see [`docs/web-pages.md`, "Deploy"](web-pages.md#deploy)). Builds already out keep working: the new rules still accept their schema 1 to 3 documents. See `docs/firebase.md` section 8, "Deploy order".
 
   ```sh
   npx firebase-tools deploy --only firestore:rules --project <your-project-id>
@@ -61,7 +61,7 @@ Players start as anonymous guests, and the game no longer offers Google sign-in 
    - the debug key, for local builds: `cd android && ./gradlew signingReport`, or `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android`;
    - the upload key: `npx eas-cli@latest credentials`, or Play Console, App integrity;
    - the Play app signing key: Play Console, App integrity.
-4. [ ] Deploy the updated `firestore.rules` (they now let the owner delete their document, and check `prompts`):
+4. [x] Deploy the updated `firestore.rules` (they now let the owner delete their document, and check `prompts`):
 
    ```sh
    npx firebase-tools deploy --only firestore:rules --project <your-project-id>
@@ -107,7 +107,8 @@ The events the game logs (no event carries a display name, an email, a uid, a to
 | `coin_spend`                  | `item`: `'undo' \| 'add_bottle' \| 'refill' \| 'hint'`; `amount`: integer >= 1                                                                                                                                                                                                                   | Each time coins are actually spent                                                                                                                                   |
 | `setting_changed`             | `key`: `'sound' \| 'music' \| 'vibration'`; `value`: `'on' \| 'off'`                                                                                                                                                                                                                             | Each switch press in a Settings panel (Home or game)                                                                                                                 |
 | `ad_shown`                    | `format`: `'banner' \| 'interstitial' \| 'rewarded'`; `placement`: `'app_banner' \| 'level_complete' \| 'double_coins' \| 'free_heart' \| 'shop_coins' \| 'add_bottle' \| 'undo' \| 'hint'`                                                                                                      | Banner: the first load in each game-screen mount (refreshes log nothing more). Interstitial and rewarded: when the ad opens.                                         |
-| `ad_failed`                   | `format`; `stage`: `'load' \| 'show'`; `reason`: `'no_fill' \| 'network' \| 'other'`                                                                                                                                                                                                             | Every failed load (for the banner, at most once per game-screen mount). Every failed show: `show()` rejecting, an error while showing, or no open within 2 s.        |
+| `ad_failed`                   | `format`; `stage`: `'load' \| 'show'`; `reason`: `'no_fill' \| 'network' \| 'other'`                                                                                                                                                                                                             | Every failed load (banner: at most once per game-screen mount). Every failed show: `show()` rejecting, an error while showing, or no open in 5 s (2 s rewarded).     |
+| `ad_opened_late`              | `format`; `placement`                                                                                                                                                                                                                                                                            | A full-screen ad that opened after its show had counted as failed (no open in time), so over what came next. Also logs `ad_shown`.                                   |
 | `ad_reward_earned`            | `placement`: `'double_coins' \| 'free_heart' \| 'shop_coins' \| 'add_bottle' \| 'undo' \| 'hint'`; `amount`: integer >= 1 (coins for `double_coins`, 30 coins for the Shop's FREE COINS `shop_coins`, 1 heart for `free_heart`, 1 bottle for `add_bottle`, 1 undo for `undo`, 1 hint for `hint`) | The first reward of each rewarded ad shown                                                                                                                           |
 | `purchase_started`            | `product`: `'coins_500' \| 'coins_1200' \| 'coins_2500' \| 'coins_6500' \| 'no_ads'`                                                                                                                                                                                                             | Each accepted tap on a Shop price button (Google Play's purchase sheet opens)                                                                                        |
 | `purchase_completed`          | `product`                                                                                                                                                                                                                                                                                        | Once per first-time grant. Not for an acknowledged `no_ads` coming back (RESTORE PURCHASES or the Shop's silent check)                                               |
@@ -165,6 +166,7 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 | ----------------------------- | ---------------------------- | -------------------------------------- | -------------------------------------------------------------- |
 | `free_undos_per_player`       | `freeUndosPerPlayer`         | `FREE_UNDOS_PER_PLAYER` (3)            | 0-10 (in total per player, not per level)                      |
 | `undo_cost_coins`             | `undoCostCoins`              | `UNDO_COST_COINS` (50)                 | 1-1000                                                         |
+| `hint_cost_coins`             | `hintCostCoins`              | `HINT_COST_COINS` (90)                 | 1-1000                                                         |
 | `refill_lives_cost_coins`     | `refillLivesCostCoins`       | `REFILL_LIVES_COST_COINS` (150)        | 1-10000                                                        |
 | `level_reward_easy`           | `levelRewardCoins.easy`      | `LEVEL_REWARD_COINS.easy` (10)         | 0-1000                                                         |
 | `level_reward_medium`         | `levelRewardCoins.medium`    | `LEVEL_REWARD_COINS.medium` (15)       | 0-1000                                                         |
@@ -198,7 +200,7 @@ Crashlytics is part of React Native Firebase and is set up whenever `google-serv
 
 ## 5. Ads (Unity LevelPlay, then AdMob)
 
-The game shows a banner under every screen, paced interstitials after COMPLETED! and six rewarded offers (x2 COINS, FREE HEART, the Shop's FREE COINS, ADD BOTTLE, and UNDO and HINT for a player short of coins, all from one rewarded ad unit; ADD BOTTLE is paid only with an ad, never coins), on Android only.
+The game shows a banner under every screen, paced interstitials after COMPLETED! and six rewarded offers (x2 COINS, FREE HEART, the Shop's FREE COINS, ADD BOTTLE, and UNDO and HINT for a player short of coins, all from one rewarded ad unit; ADD BOTTLE is paid only with an ad, never coins, and is free when the ad network has none), on Android only.
 
 **Network plan.** The AdMob account is not approved yet, so ads are served by **Unity LevelPlay** (a mediation platform that anyone can sign up for, with Unity Ads as the first network). When AdMob is approved it is added as one more network inside LevelPlay (steps below), or the ads layer is switched back to AdMob directly. Google's consent form (UMP, from `react-native-google-mobile-ads`) collects consent in both cases, and the player's choice is passed to LevelPlay: consent only if they agreed to the personalised-ads purposes (IAB TCF 1, 3 and 4), not merely because the form was answered (`src/ads/load-mobile-ads.android.ts`).
 

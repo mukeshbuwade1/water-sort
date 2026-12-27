@@ -2,12 +2,12 @@ import { useIsFocused } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { useIsFullScreenAdShowing } from '@/ads';
+import { useHoldBannerSlot, useIsFullScreenAdShowing } from '@/ads';
 import { FirstLevelHint } from '@/components/game/first-level-hint';
 import { GameBoard } from '@/components/game/game-board';
 import { HelperBar } from '@/components/game/helper-bar';
 import {
-  NoAdReadyPanel,
+  AddBottleAdPanel,
   NoHintPanel,
   NotEnoughCoinsPanel,
   ResetConfirmPanel,
@@ -88,6 +88,8 @@ export function PlayArea({
     onGetCoins,
   });
   useLevelAnalytics({ level, session, outcome });
+  // A banner that loads while the level is played waits for it to end, so the board never moves.
+  useHoldBannerSlot(!outcome.isDecided);
   useResultSounds({
     content: outcome.content,
     isRevealed: outcome.isRevealed,
@@ -98,12 +100,13 @@ export function PlayArea({
   const timer = useLevelTimer({
     limitSeconds: level.timeLimitSeconds,
     isDecided: outcome.isDecided,
-    // Held while a panel is open, while an interstitial or rewarded ad covers the screen, and while
-    // another screen (the Shop) is over the level.
+    // Held while a panel is open (Add bottle's ad panel included), while an interstitial or
+    // rewarded ad covers the screen, and while another screen (the Shop) is over the level.
     isPanelOpen:
       !isFocused ||
       isSettingsOpen ||
       helpers.openPanel !== null ||
+      helpers.addBottleAd.visible ||
       outcome.isLayerOpen ||
       isFullScreenAdShowing,
     onExpire: () => outcome.fail('timeout'),
@@ -152,6 +155,7 @@ export function PlayArea({
         <NotEnoughCoinsPanel
           visible={helpers.openPanel === 'coins'}
           helper={helpers.coinsHelper}
+          onWatch={helpers.watchAdFromCoinsPanel}
           onClose={helpers.closePanel}
         />
         <ResetConfirmPanel
@@ -159,7 +163,13 @@ export function PlayArea({
           onConfirm={helpers.confirmReset}
           onClose={helpers.closePanel}
         />
-        <NoAdReadyPanel visible={helpers.openPanel === 'noAd'} onClose={helpers.closePanel} />
+        <AddBottleAdPanel
+          visible={helpers.addBottleAd.visible}
+          mode={helpers.addBottleAd.mode}
+          onWatch={helpers.addBottleAd.watch}
+          onRetry={helpers.addBottleAd.retry}
+          onClose={helpers.addBottleAd.close}
+        />
         <NoHintPanel visible={helpers.openPanel === 'noHint'} onClose={helpers.closePanel} />
         <OutcomeLayer outcome={outcome} session={session} reduceMotion={reduceMotion} />
       </View>

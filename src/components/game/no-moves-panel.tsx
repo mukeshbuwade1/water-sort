@@ -1,6 +1,7 @@
 import { Button, type ButtonProps, Text } from '@mukeshbuwade1/game-ui';
+import { useEffect } from 'react';
 
-import { useRewardedStatus } from '@/ads';
+import { ensureFullScreenAdsLoaded, useRewardedStatus } from '@/ads';
 import { AddBottleIcon } from '@/components/game/add-bottle-icon';
 import { isUndoViaAd } from '@/game-ui/helper-bar-model';
 import { stuckAddBottleOption, type StuckOption, stuckUndoOption } from '@/game-ui/level-outcome';
@@ -32,6 +33,7 @@ const MESSAGE =
  * against the live balance and the player's free undos, Add bottle always an ad; each says Watch
  * ad while a rewarded ad pays for it; disabled, and saying why to screen readers, when
  * unaffordable or used), the balance, and Give up. It is the outcome layer's content, so it never opens a second popup.
+ * Opening it starts loading a rewarded ad, so one is more likely ready when the player picks.
  */
 export function NoMovesPanel({
   session,
@@ -44,6 +46,11 @@ export function NoMovesPanel({
   const freeUndosUsed = useFreeUndosUsed();
   const rewarded = useRewardedStatus();
   const actOnce = useActOnce();
+
+  useEffect(() => {
+    ensureFullScreenAdsLoaded();
+  }, []);
+
   const undo = stuckUndoOption({
     canUndo: session.canUndo,
     freeUndosUsed,

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { ensureFullScreenAdsLoaded, showRewarded, useRewardedStatus } from '@/ads';
+import { playSound } from '@/audio';
 import { PriceButton } from '@/components/shop/price-button';
 import { ShopBadge } from '@/components/shop/shop-badge';
 import { FREE_COINS_REWARD } from '@/constants/shop';
@@ -43,16 +44,26 @@ export function FreeCoinsCard() {
     return null;
   }
 
+  function confirm() {
+    playSound('coin');
+    if (isMountedRef.current) {
+      AccessibilityInfo.announceForAccessibility(FREE_COINS_ANNOUNCEMENT);
+    }
+  }
+
   function watch() {
     showRewarded({
       placement: 'shop_coins',
       amount: FREE_COINS_REWARD,
-      onEarned() {
+      onEarned(isLate) {
         addCoins(FREE_COINS_REWARD);
+        if (isLate) {
+          confirm();
+        }
       },
       onClosed(earned) {
-        if (earned && isMountedRef.current) {
-          AccessibilityInfo.announceForAccessibility(FREE_COINS_ANNOUNCEMENT);
+        if (earned) {
+          confirm();
         }
       },
     });

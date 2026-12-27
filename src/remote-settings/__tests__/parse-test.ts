@@ -20,6 +20,7 @@ describe('parseRemoteSettings: every key (T9)', () => {
     const { settings, invalidKeys } = parseRemoteSettings({
       free_undos_per_player: remote('0'),
       undo_cost_coins: remote('25'),
+      hint_cost_coins: remote('1000'),
       refill_lives_cost_coins: remote('10000'),
       level_reward_easy: remote('0'),
       level_reward_medium: remote('20'),
@@ -55,6 +56,7 @@ describe('parseRemoteSettings: every key (T9)', () => {
     expect(settings).toEqual({
       freeUndosPerPlayer: 0,
       undoCostCoins: 25,
+      hintCostCoins: 1000,
       refillLivesCostCoins: 10000,
       levelRewardCoins: { easy: 0, medium: 20, hard: 30, pro: 1000 },
       bonusLevelExtraCoins: 5,

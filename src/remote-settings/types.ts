@@ -10,6 +10,8 @@ export type RemoteSettings = Readonly<{
   /** Free undos per player, in total across every level (not per level or attempt). */
   freeUndosPerPlayer: number;
   undoCostCoins: number;
+  /** Price of one hint, for a player who can pay it (else a rewarded ad pays). */
+  hintCostCoins: number;
   refillLivesCostCoins: number;
   levelRewardCoins: Readonly<Record<Tier, number>>;
   bonusLevelExtraCoins: number;

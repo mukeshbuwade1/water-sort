@@ -9,7 +9,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ADS_ENABLED, type AppBannerHandle, useAppBanner } from '@/ads';
+import {
+  ADS_ENABLED,
+  type AppBannerHandle,
+  type BannerSlotOpener,
+  createBannerSlotOpener,
+  useAppBanner,
+} from '@/ads';
 import { GameColors, Motion } from '@/constants/theme';
 
 /** The fixed `BANNER` size, in dp. */
@@ -45,7 +51,10 @@ export function AppBannerLayout({ children }: PropsWithChildren) {
  * edge as it fades in, so the screens shrink gradually instead of jumping. It never draws above the
  * slot, so it never covers the screens, even where Android does not clip it. It stays closed while
  * a banner loads, fails or waits to retry, and closes again when the banner goes (No Ads, or
- * consent withdrawn). Under Reduce Motion it opens and closes at once.
+ * consent withdrawn). While a level is played the slot is held (`useHoldBannerSlot`): a banner that
+ * loads then opens it only once the level ends, so the board never moves under the player's
+ * finger. Until the slot opens, the banner takes no touches. Under Reduce Motion it opens and
+ * closes at once.
  */
 function BannerSlotLayout({ children }: PropsWithChildren) {
   const banner = useAppBanner();
@@ -55,6 +64,18 @@ function BannerSlotLayout({ children }: PropsWithChildren) {
   const reduceMotion = useReducedMotion();
   const reveal = useSharedValue(0);
   const hasBanner = banner !== null;
+  /** The slot is open, or opening: only then may the banner take touches. */
+  const [isOpen, setIsOpen] = useState(false);
+  const [hadBanner, setHadBanner] = useState(hasBanner);
+  const openerRef = useRef<BannerSlotOpener | null>(null);
+
+  // The banner view is gone (No Ads, consent, or a failed load waiting to retry): the slot closes.
+  if (hadBanner !== hasBanner) {
+    setHadBanner(hasBanner);
+    if (!hasBanner) {
+      setIsOpen(false);
+    }
+  }
 
   const setOpen = useCallback(
     (open: boolean) => {
@@ -63,15 +84,30 @@ function BannerSlotLayout({ children }: PropsWithChildren) {
     },
     [reduceMotion, reveal],
   );
+  const setOpenRef = useRef(setOpen);
 
-  // The banner view is gone (No Ads, consent, or a failed load waiting to retry): close the slot.
+  useEffect(() => {
+    setOpenRef.current = setOpen;
+  });
+
+  // Opens on the banner's first load, or once the level that holds the slot ends.
+  useEffect(() => {
+    const opener = createBannerSlotOpener(() => {
+      setIsOpen(true);
+      setOpenRef.current(true);
+    });
+    openerRef.current = opener;
+    return () => opener.dispose();
+  }, []);
+
   useEffect(() => {
     if (!hasBanner) {
+      openerRef.current?.onBannerGone();
       setOpen(false);
     }
   }, [hasBanner, setOpen]);
 
-  const openOnLoad = useCallback(() => setOpen(true), [setOpen]);
+  const openOnLoad = useCallback(() => openerRef.current?.onFirstLoad(), []);
 
   const slotStyle = useAnimatedStyle(() => ({
     height: bottomInset + reveal.get() * BANNER_HEIGHT,
@@ -85,7 +121,9 @@ function BannerSlotLayout({ children }: PropsWithChildren) {
       </View>
       <Animated.View style={[styles.slot, { paddingBottom: bottomInset }, slotStyle]}>
         <Animated.View style={[styles.box, boxStyle]}>
-          {banner === null ? null : <AppBanner banner={banner} onFirstLoad={openOnLoad} />}
+          {banner === null ? null : (
+            <AppBanner banner={banner} isRevealed={isOpen} onFirstLoad={openOnLoad} />
+          )}
         </Animated.View>
       </Animated.View>
     </View>
@@ -94,16 +132,19 @@ function BannerSlotLayout({ children }: PropsWithChildren) {
 
 type AppBannerProps = {
   banner: AppBannerHandle;
-  /** The banner view's first ad arrived: open the slot. */
+  /** The slot is open: a loaded banner may take touches. */
+  isRevealed: boolean;
+  /** The banner view's first ad arrived: open the slot (now, or once a level ends). */
   onFirstLoad: () => void;
 };
 
 /**
  * The banner view in its fixed 320 x 50 box. Each mount is one load attempt: it reports its first
  * load, or a failure before anything loaded, once (a refresh that fails later keeps the ad on
- * screen). Until its first ad arrives it takes no touches, so a transparent banner can't be tapped.
+ * screen). Until its first ad arrives and the slot opens, it takes no touches, so a transparent
+ * banner can't be tapped.
  */
-function AppBanner({ banner, onFirstLoad }: AppBannerProps) {
+function AppBanner({ banner, isRevealed, onFirstLoad }: AppBannerProps) {
   const { Component, unitId, size, onLoadFailed } = banner;
   const statusRef = useRef<'loading' | 'loaded' | 'failed'>('loading');
   const [isLoaded, setIsLoaded] = useState(false);
@@ -125,7 +166,7 @@ function AppBanner({ banner, onFirstLoad }: AppBannerProps) {
   }
 
   return (
-    <View style={isLoaded ? styles.fill : styles.untouchable}>
+    <View style={isLoaded && isRevealed ? styles.fill : styles.untouchable}>
       <Component
         unitId={unitId}
         size={size}

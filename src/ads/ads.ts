@@ -5,6 +5,7 @@ import {
   type AdsState,
   type BannerAdHandle,
   type MobileAdsLoad,
+  type RewardedAvailability,
   type RewardedRequest,
 } from '@/ads/types';
 import { logEvent } from '@/analytics/analytics';
@@ -74,6 +75,15 @@ export function showRewarded(request: RewardedRequest): boolean {
   return controller.showRewarded(request);
 }
 
+/**
+ * For an offer the player asked for whose ad could not show (Add Bottle's Try again): gathers
+ * consent again when there is none, starts the ads SDK again when it failed to start, else loads
+ * the rewarded ad. Never throws.
+ */
+export function retryRewardedAd(): void {
+  controller.retryRewarded();
+}
+
 /** Opens the privacy options (consent) form and applies the new consent. Never rejects. */
 export function showPrivacyOptions(): Promise<void> {
   return controller.showPrivacyOptions();
@@ -81,6 +91,25 @@ export function showPrivacyOptions(): Promise<void> {
 
 export function getAdsState(): AdsState {
   return controller.getState();
+}
+
+/** The rewarded ad's availability now (`RewardedAvailability`). */
+export function getRewardedAvailability(): RewardedAvailability {
+  return controller.getState().rewardedAvailability;
+}
+
+/** Calls `listener` with the rewarded ad's availability each time it changes. Returns unsubscribe. */
+export function subscribeRewardedAvailability(
+  listener: (availability: RewardedAvailability) => void,
+): () => void {
+  let last = getRewardedAvailability();
+  return controller.subscribe(() => {
+    const next = getRewardedAvailability();
+    if (next !== last) {
+      last = next;
+      listener(next);
+    }
+  });
 }
 
 export function subscribeAds(listener: () => void): () => void {

@@ -9,6 +9,7 @@ function decide(
     completedLevel: number;
     completedSinceLast: number;
     lastFullScreenAdAt: number | null;
+    hadRewardedSinceLastBreak: boolean;
     now: number;
     settings: InterstitialSettings;
   }>,
@@ -17,6 +18,7 @@ function decide(
     completedLevel: 50,
     completedSinceLast: 10,
     lastFullScreenAdAt: null,
+    hadRewardedSinceLastBreak: false,
     now: NOW,
     settings: DEFAULT_INTERSTITIAL_SETTINGS,
     ...overrides,
@@ -32,6 +34,13 @@ describe('shouldShowInterstitial (T1, AC-19)', () => {
   it('needs N completed levels since the last interstitial', () => {
     expect(decide({ completedSinceLast: 1 })).toBe(false);
     expect(decide({ completedSinceLast: 2 })).toBe(true);
+  });
+
+  it('skips the break after a level in which the player watched a rewarded ad (T0.3)', () => {
+    expect(decide({ hadRewardedSinceLastBreak: true })).toBe(false);
+    expect(
+      decide({ hadRewardedSinceLastBreak: true, lastFullScreenAdAt: NOW - 600 * SECOND }),
+    ).toBe(false);
   });
 
   it('needs the minimum gap since the last full-screen ad', () => {
@@ -75,6 +84,7 @@ describe('shouldShowInterstitial (T1, AC-19)', () => {
         completedLevel: tap.level,
         completedSinceLast,
         lastFullScreenAdAt,
+        hadRewardedSinceLastBreak: false,
         now,
         settings: DEFAULT_INTERSTITIAL_SETTINGS,
       });

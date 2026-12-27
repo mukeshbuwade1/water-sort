@@ -103,21 +103,27 @@ function useFreeHeartOffer({ refilledRef, actOnce, onContinue }: FreeHeartInput)
     };
   }, []);
 
+  function confirm() {
+    AccessibilityInfo.announceForAccessibility(FREE_HEART_ANNOUNCEMENT);
+    if (isMountedRef.current) {
+      actOnce(onContinue);
+    }
+  }
+
   function watchAd() {
     showRewarded({
       placement: 'free_heart',
       amount: 1,
-      onEarned() {
+      onEarned(isLate) {
         refilledRef.current = true;
         addLife();
+        if (isLate) {
+          confirm();
+        }
       },
       onClosed(earned) {
-        if (!earned) {
-          return;
-        }
-        AccessibilityInfo.announceForAccessibility(FREE_HEART_ANNOUNCEMENT);
-        if (isMountedRef.current) {
-          actOnce(onContinue);
+        if (earned) {
+          confirm();
         }
       },
     });

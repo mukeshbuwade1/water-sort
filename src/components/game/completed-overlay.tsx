@@ -1,7 +1,16 @@
-import { Button, Chip, Icon, Text, type Theme, useThemedStyles } from '@mukeshbuwade1/game-ui';
-import { useRef } from 'react';
-import { StyleSheet, View, type ViewInstance } from 'react-native';
+import {
+  Button,
+  Chip,
+  Icon,
+  Text,
+  type Theme,
+  useTheme,
+  useThemedStyles,
+} from '@mukeshbuwade1/game-ui';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View, type ViewInstance } from 'react-native';
 
+import { useIsFullScreenAdShowing } from '@/ads';
 import { CompletedChest } from '@/components/game/completed-chest';
 import { CompletedReward } from '@/components/game/completed-reward';
 import { ResultButtons, ResultCard } from '@/components/game/result-overlay-parts';
@@ -14,6 +23,7 @@ import {
   levelCompleteTitle,
   movesText,
   nextLevelLabel,
+  OPENING_AD_LABEL,
   REQUEST_LEVELS_LABEL,
   winPraiseText,
 } from '@/game-ui/completed-model';
@@ -65,7 +75,8 @@ const makeStyles = (t: Theme) =>
  * paid when it shows; a replay pays none, so it shows no reward. While a rewarded ad is loaded, a
  * button over the row offers to double the level reward, and once its ad pays the reward shows the
  * new total. Focus moves to the title once the card is in, and its buttons act at most once.
- * Render it inside `DarkKitTheme`.
+ * Between a Next level press and the interstitial that may follow it opening, Next level shows that
+ * an ad is loading. Render it inside `DarkKitTheme`.
  */
 export function CompletedOverlay({
   level,
@@ -83,6 +94,9 @@ export function CompletedOverlay({
   const styles = useThemedStyles(makeStyles);
   const titleRef = useRef<ViewInstance>(null);
   const actOnce = useActOnce();
+  const [hasContinued, setHasContinued] = useState(false);
+  const isAdShowing = useIsFullScreenAdShowing();
+  const isAdOpening = hasContinued && isAdShowing;
   const { shownCoins, offer } = useDoubleCoinsOffer(coins);
   const { open: openWebsite, hasFailed: websiteFailed } = useOpenWebsite('game');
   useResultFocus(titleRef, reduceMotion, onShown);
@@ -148,15 +162,42 @@ export function CompletedOverlay({
         <View style={styles.row}>
           <SquareIconButton icon="home" label="Home" onPress={() => actOnce(onHome)} />
           <View style={styles.next}>
-            <Button
-              label={nextLevelLabel(level)}
-              icon="play"
-              feedback="start"
-              onPress={() => actOnce(onContinue)}
+            <NextLevelButton
+              level={level}
+              isAdOpening={isAdOpening}
+              onPress={() =>
+                actOnce(() => {
+                  setHasContinued(true);
+                  onContinue();
+                })
+              }
             />
           </View>
         </View>
       </ResultButtons>
     </ResultCard>
   );
+}
+
+type NextLevelButtonProps = {
+  level: number;
+  /** The interstitial after this level is on its way: the button shows it loading, and does nothing. */
+  isAdOpening: boolean;
+  onPress: () => void;
+};
+
+/** Next level, or, while the interstitial after the level opens, a spinner and "Loading ad". */
+function NextLevelButton({ level, isAdOpening, onPress }: NextLevelButtonProps) {
+  const theme = useTheme();
+  if (isAdOpening) {
+    return (
+      <Button
+        label={OPENING_AD_LABEL}
+        leading={<ActivityIndicator size="small" color={theme.colors.onAccent} />}
+        feedback={null}
+        onPress={() => undefined}
+      />
+    );
+  }
+  return <Button label={nextLevelLabel(level)} icon="play" feedback="start" onPress={onPress} />;
 }

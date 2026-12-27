@@ -5,6 +5,7 @@ import type * as LevelPlay from 'unity-levelplay-mediation';
 
 import { resolveAppKey } from '@/ads/ad-units';
 import { type AdsEnv } from '@/ads/env';
+import { INVALID_UNIT_REASON } from '@/ads/full-screen-slot';
 import {
   type FullScreenAdEvent,
   type MobileAdsLoad,
@@ -17,17 +18,28 @@ import {
 type Consent = typeof GoogleMobileAds;
 type Lib = typeof LevelPlay;
 
-/** LevelPlay's (ironSource's) error codes the analytics layer tells apart. */
-const ERROR_CODE_NO_ADS_TO_SHOW = 509;
+/**
+ * LevelPlay's error codes the game tells apart (LevelPlay Android error codes reference): no ad from
+ * any network (509 mediation no fill, 1024 rewarded and 1035 interstitial "no available ad to
+ * load"), a missing or invalid ad unit ID (624, 626), and no internet (520).
+ */
+const NO_FILL_ERROR_CODES: ReadonlySet<number> = new Set([509, 1024, 1035]);
+const INVALID_UNIT_ERROR_CODES: ReadonlySet<number> = new Set([624, 626]);
 const ERROR_CODE_NO_INTERNET = 520;
 
-/** `reason` strings the analytics layer understands (`adFailReasonParam`); else the code. */
+/**
+ * `reason` strings the game understands (`adFailReasonParam` for analytics, `loadFailureOf` for
+ * Add Bottle); else the code.
+ */
 function reasonOf(error: { errorCode?: number; errorMessage?: string } | null | undefined) {
   if (error?.errorCode === undefined) {
     return undefined;
   }
-  if (error.errorCode === ERROR_CODE_NO_ADS_TO_SHOW) {
+  if (NO_FILL_ERROR_CODES.has(error.errorCode)) {
     return 'no-fill';
+  }
+  if (INVALID_UNIT_ERROR_CODES.has(error.errorCode)) {
+    return INVALID_UNIT_REASON;
   }
   if (error.errorCode === ERROR_CODE_NO_INTERNET) {
     return 'network-error';
@@ -209,13 +221,23 @@ function createAdapter(lib: Lib, consent: Consent, appKey: string): NativeMobile
     getConsentInfo: async () => passConsentToLevelPlay(await AdsConsent.getConsentInfo()),
     showPrivacyOptionsForm: async () =>
       passConsentToLevelPlay(await AdsConsent.showPrivacyOptionsForm()),
+    // One start at a time. A failed start is forgotten, so a later call (the player's retry)
+    // starts LevelPlay again, as its docs recommend once the connection is back.
     initialize() {
-      initialized ??= new Promise<void>((resolve, reject) => {
-        lib.LevelPlay.init(lib.LevelPlayInitRequest.builder(appKey).build(), {
-          onInitSuccess: () => resolve(),
-          onInitFailed: (error) => reject(new Error(`LevelPlay init failed: ${error.errorCode}`)),
-        }).catch(reject);
-      });
+      if (initialized === null) {
+        const attempt = new Promise<void>((resolve, reject) => {
+          lib.LevelPlay.init(lib.LevelPlayInitRequest.builder(appKey).build(), {
+            onInitSuccess: () => resolve(),
+            onInitFailed: (error) => reject(new Error(`LevelPlay init failed: ${error.errorCode}`)),
+          }).catch(reject);
+        });
+        initialized = attempt;
+        attempt.catch(() => {
+          if (initialized === attempt) {
+            initialized = null;
+          }
+        });
+      }
       return initialized;
     },
     createInterstitial: (unitId) =>

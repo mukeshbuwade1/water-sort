@@ -18,7 +18,7 @@ export const FREE_UNDOS_PER_PLAYER = 3;
 /** Price of each undo after the player's free ones. */
 export const UNDO_COST_COINS = 50;
 
-/** Price of one hint (the next move to make), when the player can pay it; else an ad pays. */
+/** Price of one hint (the next move to make), when the player can pay it; else an ad pays. Remote: `hint_cost_coins`. */
 export const HINT_COST_COINS = 90;
 
 /** Most bottles a player can add to a board, kept through Reset. Each one costs a rewarded ad, never coins. */
@@ -49,7 +49,8 @@ export const TWO_STAR_MAX_HELPER_USES = 2;
 
 /**
  * Levels between two interstitial ads: from the first interstitial level, every other level (6, 8,
- * 10, ...). A level whose ad did not load leaves the count due, so the next level may show one.
+ * 10, ...). A level whose ad did not load, or in which the player watched a rewarded ad, leaves the
+ * count due, so the next level may show one.
  */
 export const INTERSTITIAL_EVERY_N_LEVELS = 2;
 
