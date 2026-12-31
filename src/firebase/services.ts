@@ -11,6 +11,7 @@ import {
 import { readFirebaseEnv } from '@/firebase/env';
 import { getAuthPersistence } from '@/firebase/persistence';
 import { describeAuthError } from '@/firebase/retry-policy';
+import { reportWarning } from '@/monitoring';
 
 export type FirebaseServices = {
   readonly app: FirebaseApp;
@@ -52,7 +53,7 @@ function initialiseServices(config: EnabledConfig): FirebaseServices {
 function resolveServices(): FirebaseServices | null {
   const config = parseFirebaseConfig(readFirebaseEnv(), { isDev: __DEV__ });
   if (config.warning !== null) {
-    console.warn(config.warning);
+    reportWarning(config.warning);
   }
   if (config.mode === 'disabled') {
     return null;
@@ -60,7 +61,7 @@ function resolveServices(): FirebaseServices | null {
   try {
     return initialiseServices(config);
   } catch (error: unknown) {
-    console.warn(STARTUP_FAILED_WARNING, describeAuthError(error));
+    reportWarning(STARTUP_FAILED_WARNING, describeAuthError(error));
     return null;
   }
 }

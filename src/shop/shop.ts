@@ -1,5 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { type ShopProductId } from '@/constants/shop';
+import { reportWarning } from '@/monitoring';
 import { addCoins, setNoAds } from '@/player/actions';
 import { getPlayerSnapshot, savePlayerNow } from '@/player/store';
 import { readGrantedTokens, writeGrantedTokens } from '@/shop/granted-tokens';
@@ -26,7 +27,7 @@ const controller = createShopController({
   isNoAds: () => getPlayerSnapshot().noAds,
   savePlayer: savePlayerNow,
   logEvent,
-  warn: (message, detail) => console.warn(message, detail),
+  warn: reportWarning,
   setTimeout: (callback, ms) => setTimeout(callback, ms),
   clearTimeout: (handle) => clearTimeout(handle),
 });

@@ -1,4 +1,5 @@
 import { type SoundKind } from '@/audio/sources';
+import { reportWarning } from '@/monitoring';
 
 /** Where an audio failure came from: one effect, the music or the audio mode. */
 type FailureSource = SoundKind | 'music' | 'audioMode';
@@ -14,5 +15,5 @@ export function warnOnce(source: FailureSource, message: string, error: unknown)
     return;
   }
   warned.add(source);
-  console.warn(message, error);
+  reportWarning(message, error);
 }

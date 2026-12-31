@@ -196,31 +196,41 @@ JavaScript and asset changes (game logic, screens, texts, images, sounds) can re
 - **Publish** (Claude or you, from this Mac):
 
   ```bash
-  npx eas-cli@latest update --channel production --environment production --message "What changed"
+  npx eas-cli@latest update --channel production --environment production --input-dir dist-update --message "What changed"
+  pnpm sentry:upload-update-maps production
   ```
 
-  `--environment` is required. It bundles the EAS `production` variables, and local `.env` files are not used. Test with `--channel preview --environment preview` on a preview build first.
+  `--environment` is required. It bundles the EAS `production` variables, and local `.env` files are not used. Test with `--channel preview --environment preview` on a preview build first (and `pnpm sentry:upload-update-maps preview`).
+
+  `--input-dir dist-update` keeps the update out of `dist/`: `eas update` empties the folder it bundles into, and `dist/` holds the downloaded Play builds. The second line uploads the update's source maps to Sentry (see "Updates and source maps" below).
 
 - **Roll back** a bad update with `npx eas-cli@latest update:rollback`, or publish a fixed one.
 
 ## Crash and error monitoring (Sentry)
 
-Crashlytics already reports crashes and uncaught errors. Sentry adds the screens' error boundary reports and readable stack traces (source maps). It is off until the build has a DSN, so nothing changes for a build without one.
+Crashlytics already reports crashes and uncaught errors. Sentry adds the screens' error boundary reports, every problem the game handles and keeps running through, and readable stack traces (source maps). It is off until the build has a DSN, so nothing changes for a build without one. **As of 2026-12-31 production has no DSN** (the production bundle and the `production` EAS environment have none), so the owner steps below are still to do.
 
-- **What reports.** Release builds only (a development build never sends). Uncaught JavaScript errors, native crashes, and the errors behind the "Something went wrong" screen (`reportError` in `src/native-firebase/report-error.ts` sends each one to Crashlytics and Sentry). No tracing, screenshots, IP address or user data (`sendDefaultPii` is off); the options are in `src/monitoring/sentry-config.ts`.
+- **What reports.** Release builds only (a development build never sends). Each report carries its environment, the EAS build profile (`preview` or `production`), so testers' issues stay apart from players'.
+  - Native crashes and JavaScript errors from the moment the app starts: the config plugin's `useNativeInit` starts Sentry's native SDK in `MainApplication`, before the JavaScript loads.
+  - Uncaught JavaScript errors and unhandled promise rejections.
+  - The errors behind the "Something went wrong" screen (`reportError` in `src/native-firebase/report-error.ts` sends each one to Crashlytics and Sentry).
+  - Every handled problem, as a **warning**: a save, read or cloud sync that failed, an ads or purchase step that failed, a level that could not be generated, fonts that did not load, and the rest. They go through `reportWarning` in `src/monitoring/report-warning.ts`, which logs the console warning and sends each message once per app session, so a repeating failure is one report, not hundreds. If one turns out to be noise, ignore or filter it in Sentry rather than in the code.
+  - No tracing, screenshots, IP address or user data (`sendDefaultPii` is off); the options are in `src/monitoring/sentry-config.ts`, and `app.config.ts` writes the same ones into the native start-up options (a test keeps them equal).
 - **Owner steps** (the code needs a Sentry account and project, which only you can create):
   1. [ ] Create a free Sentry account at sentry.io and a project of platform **React Native**. Copy its **DSN**, and note the organization slug and project slug.
   2. [ ] Create an **Organization Auth Token** (Settings, Developer Settings, Organization Tokens) for source map upload.
-  3. [ ] In `.env.local` (local builds) and as EAS environment variables for `preview` and `production`, set `EXPO_PUBLIC_SENTRY_DSN` (plain text), `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` (visibility **sensitive**):
+  3. [ ] As EAS environment variables for `preview` and `production` (not in `.env.local`), set `EXPO_PUBLIC_SENTRY_DSN` (plain text), `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` (visibility **sensitive**):
 
      ```bash
      npx eas-cli@latest env:create --name EXPO_PUBLIC_SENTRY_DSN --value "<dsn>" --environment preview --environment production --visibility plaintext
      npx eas-cli@latest env:create --name SENTRY_AUTH_TOKEN --value "<token>" --environment preview --environment production --visibility sensitive
      ```
 
+     Set `SENTRY_ORG` and `SENTRY_PROJECT` the same way (plain text). Leave all four out of the `development` environment and `.env.local`: a development or local build must not have a DSN, because the native start-up has no off switch and would report it as production.
+
   4. [ ] Make a new build (preview first). With a DSN at build time the Sentry config plugin is added, which changes the native fingerprint: **this build can't take updates made before it**, and the first Play build should be made with it.
-  5. [ ] Check it works: temporarily throw in a screen (or use Sentry's "Test event" button for the project) in a preview build, and see the event in Sentry with a readable stack.
-- **Updates and source maps.** A release build uploads its source maps itself. After `eas update`, upload the update's maps too: `npx eas-cli@latest env:exec production 'npx sentry-expo-upload-sourcemaps dist'` after `npx expo export`. Check the command name against the Sentry docs when you first do it (they list both `sentry-expo-upload-sourcemaps` and `@sentry/expo-upload-sourcemaps`).
+  5. [ ] Check it works in a preview build: temporarily throw in a screen (or use Sentry's "Test event" button for the project), and see the event in Sentry under the `preview` environment with a readable stack. Turning on airplane mode and opening the shop should also bring in warnings.
+- **Updates and source maps.** A release build uploads its source maps itself; an update does not, so its errors show minified code until its maps are uploaded. After publishing with `--input-dir dist-update`, run `pnpm sentry:upload-update-maps production` (or `preview`). `scripts/upload-update-sourcemaps.mjs` runs Sentry's `sentry-expo-upload-sourcemaps` on `dist-update/` through `eas env:exec`, so it uses that EAS environment's `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`. Sentry matches each map to its bundle by Debug ID, so no release name is needed. Until the owner steps above are done it stops with a missing Sentry setting, and the update itself is unaffected.
 - **Privacy.** Sentry is a second processor of crash data: add it to the privacy policy and answer the Play Data safety form's "crash logs" and "diagnostics" rows accordingly (collected, not linked to identity, for app functionality and analytics).
 
 ## Store listing text (entered in Play Console on 2026-12-24)

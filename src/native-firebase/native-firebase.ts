@@ -1,3 +1,4 @@
+import { reportWarning } from '@/monitoring';
 import { loadNativeFirebase } from '@/native-firebase/load-native-firebase';
 import {
   type NativeFirebase,
@@ -46,9 +47,7 @@ export function createNativeFirebaseGetter(
  * (Expo Go, no `google-services.json`, iOS or web, or loading failed). Analytics and remote settings
  * share it, and so share the one N1 warning.
  */
-export const getNativeFirebase = createNativeFirebaseGetter(loadNativeFirebase, (message, detail) =>
-  console.warn(message, detail),
-);
+export const getNativeFirebase = createNativeFirebaseGetter(loadNativeFirebase, reportWarning);
 
 /**
  * Loads native Firebase now, at app start, so Crashlytics watches for errors before the first

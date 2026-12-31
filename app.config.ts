@@ -11,6 +11,20 @@ const GOOGLE_SERVICES_FILE = './google-services.json';
 /** Keeps Room databases' constructors through R8; see the expo-build-properties plugin below. */
 export const ROOM_KEEP_RULE = '-keep class * extends androidx.room.RoomDatabase { <init>(); }';
 
+/**
+ * Android build properties that keep the release app small. R8 is on (the template's default, set
+ * here so resource shrinking never runs without it), and `shrinkResources` drops the resources
+ * nothing references. React Native's `<Image>` shows no GIFs or WebP in this game, so Fresco's GIF
+ * and WebP decoders (about 0.8 MB of native code per ABI) stay out; Android 7 and later still
+ * decode still WebP images on their own.
+ */
+export const RELEASE_SIZE_PROPERTIES = {
+  enableMinifyInReleaseBuilds: true,
+  enableShrinkResourcesInReleaseBuilds: true,
+  gifEnabled: false,
+  webpEnabled: false,
+} as const;
+
 /** The game's EAS project (`eas init`), owned by the Expo account below. */
 export const EAS_PROJECT_ID = '0fe26bc4-da12-4361-b4fd-cbf774db9bff';
 export const EXPO_OWNER = 'mukeshbuwade2017s-team';
@@ -79,6 +93,54 @@ export function isSentryBuild(raw: string | undefined): boolean {
   return /^https:\/\/[^@\s/]+@[^\s/]+\/\d+$/.test(raw?.trim() ?? '');
 }
 
+/**
+ * What Sentry may collect. The same values as `SENTRY_COLLECTION_OPTIONS` in
+ * `src/monitoring/sentry-config.ts`, which the app passes to `Sentry.init` (a test keeps the two
+ * equal, since this file can't import from `src`).
+ */
+export const SENTRY_COLLECTION_OPTIONS = {
+  sendDefaultPii: false,
+  tracesSampleRate: 0,
+  attachScreenshot: false,
+  attachViewHierarchy: false,
+  maxBreadcrumbs: 50,
+} as const;
+
+/**
+ * The Sentry environment for a build: its EAS build profile (`preview`, `production`), so issues
+ * from testers' preview builds stay apart from players' ones. A local build counts as production.
+ */
+export function sentryEnvironment(buildProfile: string | undefined): string {
+  return buildProfile?.trim() || 'production';
+}
+
+/** A build's Sentry setup: its DSN and environment. */
+export type SentryBuild = Readonly<{ dsn: string; environment: string }>;
+
+/**
+ * Sentry's config plugin for a build that has it. `useNativeInit` starts Sentry's native SDK in
+ * `MainApplication.onCreate`, from the `sentry.options.json` the plugin writes at prebuild, so a
+ * crash before the JavaScript has loaded is reported too. The JavaScript `Sentry.init` then joins
+ * that SDK and takes its environment from the same file.
+ */
+export function sentryPlugin({ dsn, environment }: SentryBuild): [string, Record<string, unknown>] {
+  return [
+    '@sentry/react-native/expo',
+    { useNativeInit: true, options: { dsn, environment, ...SENTRY_COLLECTION_OPTIONS } },
+  ];
+}
+
+/** The build's Sentry setup from its environment variables, or null when it has no valid DSN. */
+export function resolveSentryBuild(
+  rawDsn: string | undefined,
+  buildProfile: string | undefined,
+): SentryBuild | null {
+  if (!isSentryBuild(rawDsn)) {
+    return null;
+  }
+  return { dsn: rawDsn?.trim() ?? '', environment: sentryEnvironment(buildProfile) };
+}
+
 const INVALID_ADMOB_APP_ID_WARNING =
   "EXPO_PUBLIC_ADMOB_ANDROID_APP_ID is not a valid AdMob app ID (ca-app-pub-<16 digits>~<10 digits>); using Google's sample app ID.";
 
@@ -107,7 +169,7 @@ export function createAppConfig({
   googleServicesFile = GOOGLE_SERVICES_FILE,
   admobAndroidAppId,
   adsEnabled = false,
-  sentryEnabled = false,
+  sentry = null,
 }: {
   hasGoogleServicesFile: boolean;
   /** The file's path, when it is not `./google-services.json` (EAS builds). */
@@ -115,8 +177,8 @@ export function createAppConfig({
   admobAndroidAppId: string;
   /** `EXPO_PUBLIC_ADS_ENABLED` at build time; off by default. */
   adsEnabled?: boolean;
-  /** `EXPO_PUBLIC_SENTRY_DSN` is a valid DSN at build time; off by default. */
-  sentryEnabled?: boolean;
+  /** Set when `EXPO_PUBLIC_SENTRY_DSN` is a valid DSN at build time; off by default. */
+  sentry?: SentryBuild | null;
 }): ExpoConfig {
   return {
     name: 'Water Sort: Liquid Color',
@@ -186,6 +248,7 @@ export function createAppConfig({
             // name. R8 (on in release builds) drops that constructor without this rule, and the
             // release app crashes at launch.
             extraProguardRules: ROOM_KEEP_RULE,
+            ...RELEASE_SIZE_PROPERTIES,
           },
         },
       ],
@@ -194,10 +257,10 @@ export function createAppConfig({
       ...(hasGoogleServicesFile
         ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']
         : []),
-      // Sentry's plugin adds its Gradle plugin, which uploads source maps. It reads the account
-      // from SENTRY_ORG, SENTRY_PROJECT and SENTRY_AUTH_TOKEN, so only a build with a DSN has it
-      // (it is part of the native fingerprint).
-      ...(sentryEnabled ? ['@sentry/react-native/expo'] : []),
+      // Sentry's plugin adds its Gradle plugin, which uploads source maps, and starts the native
+      // SDK at launch. It reads the account from SENTRY_ORG, SENTRY_PROJECT and SENTRY_AUTH_TOKEN,
+      // so only a build with a DSN has it (it is part of the native fingerprint).
+      ...(sentry === null ? [] : [sentryPlugin(sentry)]),
     ],
     experiments: {
       typedRoutes: true,
@@ -223,6 +286,6 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     googleServicesFile: easGoogleServicesFile,
     admobAndroidAppId: resolveAdmobAndroidAppId(rawAdmobAppId),
     adsEnabled: isAdsBuild(process.env.EXPO_PUBLIC_ADS_ENABLED),
-    sentryEnabled: isSentryBuild(process.env.EXPO_PUBLIC_SENTRY_DSN),
+    sentry: resolveSentryBuild(process.env.EXPO_PUBLIC_SENTRY_DSN, process.env.EAS_BUILD_PROFILE),
   });
 };

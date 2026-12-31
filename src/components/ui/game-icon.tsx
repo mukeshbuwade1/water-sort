@@ -1,16 +1,18 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { type ComponentProps } from 'react';
 import Svg, { Path } from 'react-native-svg';
-
-/** Any icon the game can show: the icon-font names, some of which have a Candy Glass glyph. */
-export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 /**
  * One stroke of a glyph on a 24-unit grid. `solid` fills the shape with the glyph colour (with
- * `evenOdd`, inner shapes become holes); `slash` is a crossing line that gets a gap cut around it in
- * the background colour, when one is given.
+ * `evenOdd`, inner shapes become holes); `fillOnly` fills it with no stroke, so small sharp points
+ * stay sharp; `slash` is a crossing line that gets a gap cut around it in the background colour,
+ * when one is given.
  */
-type GlyphPart = Readonly<{ d: string; solid?: boolean; slash?: boolean; evenOdd?: boolean }>;
+type GlyphPart = Readonly<{
+  d: string;
+  solid?: boolean;
+  fillOnly?: boolean;
+  slash?: boolean;
+  evenOdd?: boolean;
+}>;
 
 /** Stroke width on the 24-unit grid; it scales with the icon. */
 const STROKE_WIDTH = 2.4;
@@ -40,6 +42,27 @@ export function gearPath(ro: number, ri: number, teeth: number): string {
   return `${points.join(' ')} Z`;
 }
 
+/** Tips of a star, as drawn by `starPath`. */
+const STAR_POINTS = 5;
+
+/**
+ * A five-pointed star centred at (`cx`, `cy`), pointing up, its tips at radius `outer` and the
+ * notches between them at radius `inner`.
+ */
+export function starPath(cx: number, cy: number, outer: number, inner: number): string {
+  const step = Math.PI / STAR_POINTS;
+  const corners: string[] = [];
+  for (let corner = 0; corner < STAR_POINTS * 2; corner += 1) {
+    const radius = corner % 2 === 0 ? outer : inner;
+    const angle = corner * step - Math.PI / 2;
+    const command = corner === 0 ? 'M' : 'L';
+    const x = (cx + radius * Math.cos(angle)).toFixed(2);
+    const y = (cy + radius * Math.sin(angle)).toFixed(2);
+    corners.push(`${command}${x} ${y}`);
+  }
+  return `${corners.join(' ')} Z`;
+}
+
 const SLASH: GlyphPart = { d: 'M3.5 3.5l17 17', slash: true };
 const SPEAKER: GlyphPart = { d: 'M4 9.4h3.2L12 5.8v12.4l-4.8-3.6H4z', solid: true };
 const NOTE: readonly GlyphPart[] = [
@@ -64,11 +87,14 @@ const CALENDAR_STAR: readonly GlyphPart[] = [
   },
 ];
 
+/** A ring of radius 8.6 around the 24-unit grid's centre, for the circled icons. */
+const RING: GlyphPart = { d: 'M20.6 12a8.6 8.6 0 1 1-17.2 0a8.6 8.6 0 1 1 17.2 0' };
+
 /**
- * The Candy Glass glyphs: rounded strokes in one weight, drawn in place of these icon-font names.
- * Every other name falls back to the icon font.
+ * The Candy Glass glyphs: rounded strokes in one weight. Every icon the game shows is one of these;
+ * the names are the ones the game used when its icons came from an icon font.
  */
-const CANDY_GLYPHS: Partial<Record<IconName, readonly GlyphPart[]>> = {
+const CANDY_GLYPHS = {
   cog: [
     {
       d: `${gearPath(9.4, 7.1, 8)} M15.6 12a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z`,
@@ -125,12 +151,35 @@ const CANDY_GLYPHS: Partial<Record<IconName, readonly GlyphPart[]>> = {
   'plus-thick': PLUS,
   'calendar-star': CALENDAR_STAR,
   'check-bold': [{ d: 'M5.5 12.5l4.2 4.2 8.8-9.4' }],
-};
+  logout: [
+    { d: 'M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10' },
+    { d: 'M10.5 12h9' },
+    { d: 'M16 8.5l3.5 3.5-3.5 3.5' },
+  ],
+  'delete-forever': [
+    { d: 'M4.5 6.5h15' },
+    { d: 'M9.5 6.5V5A1.5 1.5 0 0 1 11 3.5h2A1.5 1.5 0 0 1 14.5 5v1.5' },
+    { d: 'M6.5 6.5l.9 12.1a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12.1' },
+    { d: 'M10 11.2l4 4.6M14 11.2l-4 4.6' },
+  ],
+  'information-outline': [RING, { d: 'M12 11v5.5' }, { d: 'M12 7.6v.2' }],
+  'alert-circle-outline': [RING, { d: 'M12 7.2v5.6' }, { d: 'M12 16.4v.2' }],
+  'star-four-points': [
+    {
+      d: 'M12 2C12.9 8.4 15.6 11.1 22 12C15.6 12.9 12.9 15.6 12 22C11.1 15.6 8.4 12.9 2 12C8.4 11.1 11.1 8.4 12 2Z',
+      fillOnly: true,
+    },
+  ],
+  crown: [{ d: 'M4 8l4 4 4-6 4 6 4-4-1.5 9h-13z', solid: true }, { d: 'M5.5 20.5h13' }],
+  medal: [
+    { d: 'M7.5 3.5h9l-2.8 6h-3.4z', solid: true },
+    { d: 'M17.6 15.2a5.6 5.6 0 1 1-11.2 0a5.6 5.6 0 1 1 11.2 0' },
+    { d: starPath(12, 15.4, 3.3, 1.35), fillOnly: true },
+  ],
+} as const satisfies Record<string, readonly GlyphPart[]>;
 
-/** Whether `name` is drawn with a Candy Glass glyph rather than the icon font. */
-export function hasCandyGlyph(name: IconName): boolean {
-  return CANDY_GLYPHS[name] !== undefined;
-}
+/** Any icon the game draws itself (the kit's `Icon` draws the kit's own set). */
+export type IconName = keyof typeof CANDY_GLYPHS;
 
 type GameIconProps = {
   name: IconName;
@@ -142,14 +191,11 @@ type GameIconProps = {
 };
 
 /**
- * One game icon: its Candy Glass glyph when it has one (rounded strokes, scaled to `size`), and the
- * icon-font glyph otherwise. Decorative: whatever shows it carries the label.
+ * One game icon: its Candy Glass glyph, rounded strokes scaled to `size`. Decorative: whatever
+ * shows it carries the label.
  */
 export function GameIcon({ name, size, color, knockColor }: GameIconProps) {
-  const glyph = CANDY_GLYPHS[name];
-  if (glyph === undefined) {
-    return <MaterialCommunityIcons aria-hidden name={name} size={size} color={color} />;
-  }
+  const glyph: readonly GlyphPart[] = CANDY_GLYPHS[name];
   return (
     <Svg aria-hidden width={size} height={size} viewBox="0 0 24 24">
       {glyph.map((part) => [
@@ -166,9 +212,9 @@ export function GameIcon({ name, size, color, knockColor }: GameIconProps) {
         <Path
           key={part.d}
           d={part.d}
-          fill={part.solid === true ? color : 'none'}
+          fill={part.solid === true || part.fillOnly === true ? color : 'none'}
           fillRule={part.evenOdd === true ? 'evenodd' : 'nonzero'}
-          stroke={color}
+          stroke={part.fillOnly === true ? 'none' : color}
           strokeWidth={STROKE_WIDTH}
           strokeLinecap="round"
           strokeLinejoin="round"

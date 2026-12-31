@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import { reportWarning } from '@/monitoring';
+
 /** The device-local date (YYYY-MM-DD) the DAILY REWARD panel last opened. Kept on the device only. */
 export const DAILY_REWARD_SHOWN_ON_KEY = 'watersort:daily-reward-shown-on';
 
@@ -25,7 +27,7 @@ function setState(next: ShownOnState) {
 export function startDailyRewardSession(): Promise<void> {
   loading ??= AsyncStorage.getItem(DAILY_REWARD_SHOWN_ON_KEY)
     .catch((error: unknown) => {
-      console.warn('Could not read the daily reward date', error);
+      reportWarning('Could not read the daily reward date', error);
       return null;
     })
     .then((stored) => {
@@ -44,7 +46,7 @@ export function getDailyRewardShownOn(): string | null {
 export function markDailyRewardShownOn(date: string): void {
   setState({ isLoaded: state.isLoaded, shownOn: date });
   AsyncStorage.setItem(DAILY_REWARD_SHOWN_ON_KEY, date).catch((error: unknown) =>
-    console.warn('Could not store the daily reward date', error),
+    reportWarning('Could not store the daily reward date', error),
   );
 }
 

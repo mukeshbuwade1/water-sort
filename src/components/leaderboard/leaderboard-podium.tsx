@@ -1,9 +1,8 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { LeaderboardAvatar } from '@/components/leaderboard/leaderboard-avatar';
+import { GameIcon, type IconName } from '@/components/ui/game-icon';
 import { GameText } from '@/components/ui/game-text';
-import { type IconName } from '@/components/ui/round-icon-button';
 import { GameColors, Layout, Radius, Spacing } from '@/constants/theme';
 import { podiumLevelText, rowAccessibilityLabel } from '@/game-ui/leaderboard-model';
 import { type LeaderboardRow } from '@/leaderboard/types';
@@ -88,7 +87,7 @@ function PodiumSpot({ rank, row }: { rank: PodiumRank; row: LeaderboardRow | und
       accessibilityLabel={rowAccessibilityLabel(row)}
       style={styles.spot}>
       <View aria-hidden style={styles.icon}>
-        <MaterialCommunityIcons name={medal.icon} size={medal.iconSize} color={medal.color} />
+        <GameIcon name={medal.icon} size={medal.iconSize} color={medal.color} />
       </View>
       <LeaderboardAvatar
         name={row.name}

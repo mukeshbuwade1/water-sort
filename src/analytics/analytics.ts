@@ -12,6 +12,7 @@ import {
   readMixpanelEnv,
   resolveMixpanelConfig,
 } from '@/analytics/mixpanel';
+import { reportWarning } from '@/monitoring';
 import { getNativeFirebase, type NativeFirebase } from '@/native-firebase';
 
 /** Warning A1, logged at most once per app session; detail: the event name, or `screen_view`. */
@@ -78,11 +79,7 @@ export function createAnalytics({ getNative, mixpanel = null, warn }: AnalyticsD
   };
 }
 
-function consoleWarn(message: string, detail: string) {
-  console.warn(message, detail);
-}
-
-const mixpanelConfig = resolveMixpanelConfig(readMixpanelEnv(), consoleWarn);
+const mixpanelConfig = resolveMixpanelConfig(readMixpanelEnv(), reportWarning);
 
 const analytics = createAnalytics({
   getNative: getNativeFirebase,
@@ -93,9 +90,9 @@ const analytics = createAnalytics({
       createClient: createMixpanelClient,
       // Mixpanel's own name for the app version, so its reports can break events down by it.
       superProperties: { $app_version_string: Constants.expoConfig?.version ?? 'unknown' },
-      warn: consoleWarn,
+      warn: reportWarning,
     }),
-  warn: consoleWarn,
+  warn: reportWarning,
 });
 
 /**

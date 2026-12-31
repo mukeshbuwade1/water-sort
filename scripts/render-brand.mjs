@@ -7,6 +7,7 @@
  *
  *   node scripts/render-brand.mjs              # every app, website and store image
  *   node scripts/render-brand.mjs --home-logo  # only assets/images/home-logo.png
+ *   node scripts/render-brand.mjs --home-icon  # only assets/images/home-icon.png (Home's logo)
  *   node scripts/render-brand.mjs --preview    # previews only, into the folder given by --out
  *
  * App images go to assets/images, website icons to web/assets/img, and the Play Store graphics to
@@ -189,6 +190,11 @@ function icon(options, size, out) {
   render(svgPage(iconSvg({ ...options, size })), size, size, out);
 }
 
+/** The logo at the top of Home: 88 points, rendered for 3x screens. */
+function homeIcon(images) {
+  icon({ fill: FILL.icon }, 264, join(images, 'home-icon.png'));
+}
+
 function renderAll() {
   const images = join(ROOT, 'assets/images');
   icon({ fill: FILL.icon }, 1024, join(images, 'icon.png'));
@@ -201,6 +207,7 @@ function renderAll() {
   );
   icon({ fill: FILL.splash, transparent: true }, 1024, join(images, 'splash-icon.png'));
   icon({ fill: FILL.icon }, 48, join(images, 'favicon.png'));
+  homeIcon(images);
 
   const web = join(ROOT, 'web/assets/img');
   icon({ fill: FILL.icon }, 48, join(web, 'favicon.png'));
@@ -236,6 +243,8 @@ try {
   const outIndex = process.argv.indexOf('--out');
   if (process.argv.includes('--home-logo')) {
     homeLogo(join(ROOT, 'assets/images/home-logo.png'));
+  } else if (process.argv.includes('--home-icon')) {
+    homeIcon(join(ROOT, 'assets/images'));
   } else if (process.argv.includes('--preview')) {
     renderPreviews(resolve(process.argv[outIndex + 1] ?? join(work, 'preview')));
   } else {

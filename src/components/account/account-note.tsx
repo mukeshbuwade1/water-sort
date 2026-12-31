@@ -1,7 +1,7 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { GameIcon } from '@/components/ui/game-icon';
 import { GameText } from '@/components/ui/game-text';
 import { GameColors, Spacing } from '@/constants/theme';
 import { announceAfterCurrentSpeech } from '@/game-ui/accessibility';
@@ -32,12 +32,7 @@ export function AccountNote({ text, announce = false }: AccountNoteProps) {
       accessibilityLabel={text}
       accessibilityLiveRegion="polite"
       style={styles.row}>
-      <MaterialCommunityIcons
-        aria-hidden
-        name="information-outline"
-        size={ICON_SIZE}
-        color={GameColors.violetBottom}
-      />
+      <GameIcon name="information-outline" size={ICON_SIZE} color={GameColors.violetBottom} />
       <GameText variant="label" tone="dark" style={styles.text}>
         {text}
       </GameText>

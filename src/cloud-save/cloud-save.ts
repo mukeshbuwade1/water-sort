@@ -11,6 +11,7 @@ import {
   subscribeAuthUser,
   type FirebaseServices,
 } from '@/firebase';
+import { reportWarning } from '@/monitoring';
 import { getCanSavePlayer, getPlayerSnapshot, subscribePlayer, updatePlayer } from '@/player/store';
 import { getIsAppActive, subscribeAppActive } from '@/utils/app-active';
 
@@ -28,7 +29,7 @@ function createDeps(services: FirebaseServices): CloudSyncDeps {
     isAppActive: getIsAppActive,
     subscribeAppActive,
     now: () => Date.now(),
-    warn: (message, detail) => console.warn(message, detail),
+    warn: reportWarning,
   };
 }
 

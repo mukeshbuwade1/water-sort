@@ -1,12 +1,15 @@
 import { Chip, Icon, Text, useThemedStyles, type Theme } from '@mukeshbuwade1/game-ui';
-import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { isStreakShown, streakCounterLabel, streakValueText } from '@/game-ui/win-streak-model';
 import { useWinStreak } from '@/hooks/use-player';
 
-/** The app icon, the game's logo. */
-const LOGO = require('@/assets/images/icon.png');
+/**
+ * The app icon, the game's logo, rendered at 264 pixels (88 points at 3x) by
+ * scripts/render-brand.mjs. The 1024-pixel icon.png is for the stores and would add 370 KB to the
+ * app for an 88-point picture.
+ */
+const LOGO = require('@/assets/images/home-icon.png');
 /** The kit Home's logo size. */
 const LOGO_SIZE = 88;
 
@@ -37,7 +40,7 @@ export function HomeHero() {
   return (
     <View style={styles.hero}>
       <View style={styles.logo} aria-hidden>
-        <Image source={LOGO} contentFit="cover" style={styles.logoImage} />
+        <Image source={LOGO} resizeMode="cover" style={styles.logoImage} />
       </View>
       <View
         style={styles.title}

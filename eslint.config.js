@@ -38,6 +38,7 @@ const SPREAD_ALLOWED = [
 module.exports = defineConfig([
   globalIgnores([
     'dist/',
+    'dist-update/',
     'web-build/',
     '.expo/',
     // Claude Code tooling (software factory scripts) and its git-ignored run state

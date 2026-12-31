@@ -27,6 +27,7 @@ import {
   subscribeIdToken,
 } from '@/firebase';
 import { announceAfterCurrentSpeech } from '@/game-ui/accessibility';
+import { reportWarning } from '@/monitoring';
 import { getNativeFirebase } from '@/native-firebase';
 import { getCanSavePlayer, resetPlayerData, subscribePlayer } from '@/player/store';
 
@@ -82,7 +83,7 @@ const controller = createAccountController({
   resetPlayerData,
   logEvent,
   announce: announceAfterCurrentSpeech,
-  warn: (message, detail) => console.warn(message, detail),
+  warn: reportWarning,
   setTimeout: (callback, ms) => setTimeout(callback, ms),
   clearTimeout: (handle) => clearTimeout(handle),
 });

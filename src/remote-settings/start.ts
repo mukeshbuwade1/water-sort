@@ -1,3 +1,4 @@
+import { reportWarning } from '@/monitoring';
 import { getNativeFirebase } from '@/native-firebase';
 import { createRemoteSettingsLoader } from '@/remote-settings/loader';
 import { remoteSettingsStore } from '@/remote-settings/store';
@@ -6,7 +7,7 @@ const loader = createRemoteSettingsLoader({
   getNative: getNativeFirebase,
   store: remoteSettingsStore,
   isDev: __DEV__,
-  warn: (message, detail) => console.warn(message, detail),
+  warn: reportWarning,
 });
 
 /**
