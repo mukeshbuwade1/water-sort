@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { generateLevel, type Level } from '@/game';
+import { reportWarning } from '@/monitoring';
 
 export type GeneratedLevel =
   { status: 'loading' } | { status: 'ready'; level: Level } | { status: 'error' };
@@ -22,7 +23,7 @@ export function useGeneratedLevel(levelNumber: number): GeneratedLevel {
       try {
         value = { status: 'ready', level: generateLevel(levelNumber) };
       } catch (error) {
-        console.warn('Could not generate level', levelNumber, error);
+        reportWarning('Could not generate level', levelNumber, error);
         value = { status: 'error' };
       }
       setResult({ levelNumber, value });

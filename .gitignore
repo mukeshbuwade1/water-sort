@@ -6,6 +6,8 @@ node_modules/
 # Expo
 .expo/
 dist/
+# An EAS Update's bundles and source maps (eas update --input-dir dist-update)
+dist-update/
 web-build/
 expo-env.d.ts
 
@@ -44,6 +46,9 @@ example
 
 # software factory run state (specs, reports, backlog)
 .factory/
+
+# Sentry's native start-up options, written by its config plugin at prebuild (they hold the DSN)
+sentry.options.json
 
 # Firebase
 google-services.json

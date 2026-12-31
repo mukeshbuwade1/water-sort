@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { type AuthUserState } from '@/firebase/auth-types';
 import { createGuestAuthController, type GuestAuthDeps } from '@/firebase/guest-auth-controller';
 import { getFirebaseServices, type FirebaseServices } from '@/firebase/services';
+import { reportWarning } from '@/monitoring';
 import { getIsAppActive, subscribeAppActive } from '@/utils/app-active';
 
 function createDeps(services: FirebaseServices): GuestAuthDeps {
@@ -17,7 +18,7 @@ function createDeps(services: FirebaseServices): GuestAuthDeps {
     isAppActive: getIsAppActive,
     subscribeAppActive,
     now: () => Date.now(),
-    warn: (message, detail) => console.warn(message, detail),
+    warn: reportWarning,
   };
 }
 

@@ -9,10 +9,17 @@ import {
   createAppConfig,
   isAdsBuild,
   NO_DEVICE_TRANSFER_PLUGIN,
+  RELEASE_SIZE_PROPERTIES,
   resolveAdmobAndroidAppId,
+  resolveSentryBuild,
   ROOM_KEEP_RULE,
+  SENTRY_COLLECTION_OPTIONS,
+  sentryEnvironment,
 } from '../app.config';
 import { areAdsEnabled } from '../src/ads/env';
+import { SENTRY_COLLECTION_OPTIONS as APP_SENTRY_COLLECTION_OPTIONS } from '../src/monitoring/sentry-config';
+
+const SENTRY_DSN = 'https://abc@o1.ingest.sentry.io/42';
 
 /**
  * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
@@ -80,6 +87,10 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
       {
         android: {
           extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          gifEnabled: false,
+          webpEnabled: false,
         },
       },
     ],
@@ -155,14 +166,23 @@ describe('createAppConfig with google-services.json (AC-4)', () => {
     expect(config.ios).toEqual({ icon: './assets/expo.icon' });
   });
 
-  it('sets build properties for Android only (the R8 keep rule)', () => {
+  it('sets build properties for Android only (the R8 keep rule and the release size settings)', () => {
     const buildProperties = config.plugins?.find(
       (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties',
     );
     expect(buildProperties).toEqual([
       'expo-build-properties',
-      { android: { extraProguardRules: ROOM_KEEP_RULE } },
+      { android: { extraProguardRules: ROOM_KEEP_RULE, ...RELEASE_SIZE_PROPERTIES } },
     ]);
+  });
+
+  it('turns on R8 wherever resource shrinking is on, and leaves out GIF and WebP decoding', () => {
+    expect(RELEASE_SIZE_PROPERTIES).toEqual({
+      enableMinifyInReleaseBuilds: true,
+      enableShrinkResourcesInReleaseBuilds: true,
+      gifEnabled: false,
+      webpEnabled: false,
+    });
   });
 });
 
@@ -304,13 +324,44 @@ describe('createAppConfig and the Sentry switch', () => {
     expect(JSON.stringify(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins)).not.toContain('sentry');
   });
 
-  it('adds the Sentry plugin last when the build has a DSN', () => {
+  it('adds the Sentry plugin last when the build has a DSN, starting the native SDK at launch', () => {
     const config = createAppConfig({
       hasGoogleServicesFile: true,
       admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
-      sentryEnabled: true,
+      sentry: { dsn: SENTRY_DSN, environment: 'preview' },
     });
-    expect(config.plugins?.at(-1)).toBe('@sentry/react-native/expo');
+    expect(config.plugins?.at(-1)).toEqual([
+      '@sentry/react-native/expo',
+      {
+        useNativeInit: true,
+        options: { dsn: SENTRY_DSN, environment: 'preview', ...SENTRY_COLLECTION_OPTIONS },
+      },
+    ]);
+  });
+
+  it('collects exactly what the app asks Sentry to collect', () => {
+    expect(SENTRY_COLLECTION_OPTIONS).toEqual(APP_SENTRY_COLLECTION_OPTIONS);
+  });
+});
+
+describe('resolveSentryBuild', () => {
+  it('is null without a valid DSN, whatever the profile', () => {
+    expect(resolveSentryBuild(undefined, 'production')).toBeNull();
+    expect(resolveSentryBuild('', 'production')).toBeNull();
+    expect(resolveSentryBuild('https://o1.ingest.sentry.io/42', 'production')).toBeNull();
+  });
+
+  it('takes the trimmed DSN and the EAS build profile as the environment', () => {
+    expect(resolveSentryBuild(` ${SENTRY_DSN} `, 'preview')).toEqual({
+      dsn: SENTRY_DSN,
+      environment: 'preview',
+    });
+    expect(resolveSentryBuild(SENTRY_DSN, 'production')?.environment).toBe('production');
+  });
+
+  it('counts a local build, with no EAS build profile, as production', () => {
+    expect(sentryEnvironment(undefined)).toBe('production');
+    expect(sentryEnvironment('  ')).toBe('production');
   });
 });
 

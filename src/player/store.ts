@@ -1,5 +1,6 @@
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { reportWarning } from '@/monitoring';
 import { createDefaultPlayerData } from '@/player/defaults';
 import { parseStoredPlayerData } from '@/player/migrate';
 import { readPlayerJson, writePlayerJson } from '@/player/storage';
@@ -72,7 +73,7 @@ async function writeLatest(): Promise<void> {
     await writePlayerJson(json);
     lastSavedJson = json;
   } catch (error: unknown) {
-    console.warn('Could not save player data; it will be retried on the next change', error);
+    reportWarning('Could not save player data; it will be retried on the next change', error);
   }
 }
 
@@ -135,13 +136,13 @@ function applyStoredJson(json: string | null): void {
   const { data: parsed, status } = parseStoredPlayerData(json, Date.now(), Math.random);
   data = parsed;
   if (status === 'newer') {
-    console.warn(
+    reportWarning(
       'Saved player data comes from a newer version of the game; this session will not be saved',
     );
     return;
   }
   if (status === 'corrupt') {
-    console.warn('Saved player data could not be read; starting with fresh player data');
+    reportWarning('Saved player data could not be read; starting with fresh player data');
   }
   enablePersistence();
   if (status === 'current') {
@@ -156,7 +157,7 @@ async function readStoredJson(): Promise<string | null | undefined> {
   try {
     return await readPlayerJson();
   } catch (error: unknown) {
-    console.warn('Could not read saved player data; this session will not be saved', error);
+    reportWarning('Could not read saved player data; this session will not be saved', error);
     return undefined;
   }
 }
@@ -187,7 +188,7 @@ export function startPlayerHydration(): void {
   }
   hasStartedHydration = true;
   hydrate().catch((error: unknown) => {
-    console.warn('Player data setup failed', error);
+    reportWarning('Player data setup failed', error);
   });
 }
 

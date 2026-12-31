@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -10,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { GameIcon } from '@/components/ui/game-icon';
 import { GlassColors } from '@/constants/theme';
 import { type BottleGeometry } from '@/game-ui/bottle-geometry';
 import { SPARKLE_MS } from '@/game-ui/constants';
@@ -104,7 +104,7 @@ function SparkleStar({ progress, size, travel, origin }: SparkleStarProps) {
 
   return (
     <Animated.View style={[styles.star, position, animatedStyle]}>
-      <MaterialCommunityIcons name="star-four-points" size={size} color={GlassColors.sparkle} />
+      <GameIcon name="star-four-points" size={size} color={GlassColors.sparkle} />
     </Animated.View>
   );
 }

@@ -1,11 +1,10 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
-import {
-  Rubik_400Regular,
-  Rubik_500Medium,
-  Rubik_600SemiBold,
-  Rubik_700Bold,
-} from '@expo-google-fonts/rubik';
+// One import per weight: the package's main entry requires all 14 Rubik files, and Metro would
+// put every one of them in the app.
+import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular';
+import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium';
+import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold';
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, type ErrorBoundaryProps, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -23,7 +22,7 @@ import { startGuestAuth } from '@/firebase';
 import { startDailyRewardSession } from '@/game-ui/daily-reward-session';
 import { useIsPlayerReady } from '@/hooks/use-player';
 import { KitProviders } from '@/kit/kit-providers';
-import { startSentry } from '@/monitoring';
+import { reportWarning, startSentry } from '@/monitoring';
 import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
 import { startRemoteSettings } from '@/remote-settings/start';
@@ -35,7 +34,7 @@ export const unstable_settings = { anchor: 'index' };
 startNativeFirebase();
 startSentry();
 SplashScreen.preventAutoHideAsync().catch((error: unknown) =>
-  console.warn('Could not keep the splash screen visible', error),
+  reportWarning('Could not keep the splash screen visible', error),
 );
 startPlayerHydration();
 // The date the daily reward last opened by itself, so it opens on the first launch of each day only.
@@ -74,7 +73,6 @@ export default function RootLayout() {
     Rubik_500Medium,
     Rubik_600SemiBold,
     Rubik_700Bold,
-    ...MaterialCommunityIcons.font,
   });
   const isPlayerReady = useIsPlayerReady();
   // The splash stays up until the fonts have settled and the stored player document has loaded.
@@ -106,7 +104,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (error) {
-      console.warn('Could not load the game fonts; using the system font', error);
+      reportWarning('Could not load the game fonts; using the system font', error);
     }
   }, [error]);
 

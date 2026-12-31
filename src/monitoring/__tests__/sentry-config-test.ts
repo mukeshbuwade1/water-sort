@@ -31,16 +31,23 @@ describe('buildSentryOptions', () => {
   });
 
   it('reports in a release build, with no personal data and no tracing', () => {
+    // No channel, no environment: Sentry falls back to the native options or `production`.
     expect(buildSentryOptions(DSN, false)).toEqual({
       dsn: DSN,
       enabled: true,
-      environment: 'production',
       sendDefaultPii: false,
       tracesSampleRate: 0,
       attachScreenshot: false,
       attachViewHierarchy: false,
       maxBreadcrumbs: 50,
     });
+  });
+
+  it("names the environment after the build's update channel", () => {
+    expect(buildSentryOptions(DSN, false, 'preview')?.environment).toBe('preview');
+    expect(buildSentryOptions(DSN, false, ' production ')?.environment).toBe('production');
+    expect(buildSentryOptions(DSN, false, '')).not.toHaveProperty('environment');
+    expect(buildSentryOptions(DSN, true, 'development')?.environment).toBe('development');
   });
 
   it('reports nothing in a development build', () => {

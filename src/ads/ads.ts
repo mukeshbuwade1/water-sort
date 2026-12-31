@@ -10,6 +10,7 @@ import {
   type RewardedRequest,
 } from '@/ads/types';
 import { logEvent } from '@/analytics/analytics';
+import { reportWarning } from '@/monitoring';
 import { getPlayerSnapshot } from '@/player/store';
 import { getRemoteSettings } from '@/remote-settings';
 
@@ -38,7 +39,7 @@ const controller = createAdsController({
   savePacing: writePacing,
   now: () => Date.now(),
   logEvent,
-  warn: (message, detail) => console.warn(message, detail),
+  warn: reportWarning,
   setTimeout: (callback, ms) => setTimeout(callback, ms),
   clearTimeout: (handle) => clearTimeout(handle),
 });

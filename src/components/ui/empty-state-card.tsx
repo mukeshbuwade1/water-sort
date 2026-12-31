@@ -1,8 +1,7 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
 
+import { GameIcon, type IconName } from '@/components/ui/game-icon';
 import { GameText } from '@/components/ui/game-text';
-import { type IconName } from '@/components/ui/round-icon-button';
 import { GameColors, Layout, Radius, Shadows, Spacing } from '@/constants/theme';
 
 type EmptyStateCardProps = {
@@ -26,7 +25,7 @@ export function EmptyStateCard({ icon, title, message }: EmptyStateCardProps) {
       accessibilityLabel={`${title}. ${message}`}
       style={styles.frame}>
       <View style={styles.card}>
-        <MaterialCommunityIcons name={icon} size={ICON_SIZE} color={GameColors.violetBottom} />
+        <GameIcon name={icon} size={ICON_SIZE} color={GameColors.violetBottom} />
         <GameText variant="heading" tone="dark" style={styles.centered}>
           {title}
         </GameText>
