@@ -243,6 +243,8 @@ Every step below is needed before the first build with ads goes to testers, exce
 11. [ ] Play Console, App content, Target audience and content: choose age groups of 13 and over only. If children are included, the Families policy needs more work before launch, which this code does not do: child-directed ad requests and Families-certified ad SDKs.
 12. [ ] app-ads.txt: add the developer website to the Play store listing, and publish `https://<your-domain>/app-ads.txt` with the lines the ad networks show for the app.
 
+Step 12 status (2027-01-01): `web/app-ads.txt` is live with the AdMob, Unity and ironSource lines; the Unity dashboard's App-ads URL is still empty (see prod-release-todo.md).
+
 **AdMob (approved 2027-01-01), added inside LevelPlay:** done: three bidding ad units in AdMob, AdMob linked in LevelPlay (Log in with Google; bidder auto-setup left off) with a Google bidder instance per format in each ad unit's All Countries group, `admob-adapter` 5.21.0 in `plugins/with-levelplay.js` (with the Google package on its Next Gen backend; see [ads-playbook.md](ads-playbook.md) §1), Google AdMob in the privacy page, and Google's line in `web/app-ads.txt` (deployed). Still to do: ship a new native build and test it on a phone (consent form and all three formats). After the production release, link the Play listing in AdMob (Apps, Add store) to lift "Limited ad serving".
 
 Testing notes:
