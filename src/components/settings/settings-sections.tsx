@@ -17,12 +17,14 @@ import { ADS_ENABLED, showPrivacyOptions, useIsPrivacyOptionsRequired } from '@/
 import { logEvent, settingValueParam } from '@/analytics';
 import { HowToPlayPanel } from '@/components/settings/how-to-play-panel';
 import { PLAY_STORE_FAILED_TEXT, SIGNED_IN_TEXT } from '@/game-ui/account-model';
+import { REMINDERS_SETTING_LABEL } from '@/game-ui/reminders-model';
 import { useOpenWebsite, WEBSITE_FAILED_TEXT } from '@/hooks/use-open-website';
 import { useNoAds, usePlayerSettings } from '@/hooks/use-player';
 import { useRateUs } from '@/hooks/use-rate-us';
 import { NoteLine } from '@/kit/note-line';
 import { toggleSetting } from '@/player/actions';
 import { type SettingKey } from '@/player/types';
+import { isRemindersOn, setRemindersWanted, useReminders } from '@/reminders';
 
 const TOGGLES: readonly { key: SettingKey; label: string; icon: IconName }[] = [
   { key: 'sound', label: 'Sound', icon: 'sound' },
@@ -38,9 +40,13 @@ const makeStyles = (t: Theme) =>
     link: { minHeight: t.size.touchTarget, justifyContent: 'center' },
   });
 
-/** Sound, Music and Vibration. Each change is stored with the player at once and logged. */
+/**
+ * Sound, Music and Vibration, each stored with the player at once and logged; then Reminders on
+ * Android, kept on this phone, which is on only while Android allows notifications too.
+ */
 export function GameSettingsSection() {
   const settings = usePlayerSettings();
+  const reminders = useReminders();
 
   function change(key: SettingKey, value: boolean) {
     if (settings[key] === value) {
@@ -61,6 +67,14 @@ export function GameSettingsSection() {
           onValueChange={(value) => change(toggle.key, value)}
         />
       ))}
+      {reminders.isAvailable ? (
+        <ToggleRow
+          icon="calendar"
+          label={REMINDERS_SETTING_LABEL}
+          value={isRemindersOn(reminders)}
+          onValueChange={(value) => void setRemindersWanted(value)}
+        />
+      ) : null}
     </ListSection>
   );
 }

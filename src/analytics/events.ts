@@ -55,6 +55,17 @@ export type SignInFailReasonParam =
 
 export type RatePromptResultParam = 'rate' | 'later';
 
+/** Remind me or Not now on the reminders ask. */
+export type ReminderPromptResultParam = 'allow' | 'later';
+
+export type ReminderPermissionResultParam = 'granted' | 'denied';
+
+/** Where Android's notification permission prompt opened from: the ask after a win, or Settings. */
+export type ReminderPlacementParam = 'prompt' | 'settings';
+
+/** A switch in Settings: Sound, Music and Vibration (kept with the player), or Reminders. */
+export type SettingKeyParam = SettingKey | 'reminders';
+
 /** Each event's parameters, all required; `null` for an event that takes none. */
 export type AnalyticsEvents = {
   level_start: { level: number; tier: Tier };
@@ -70,7 +81,7 @@ export type AnalyticsEvents = {
   out_of_hearts: null;
   hearts_refill: null;
   coin_spend: { item: CoinSpendItem; amount: number };
-  setting_changed: { key: SettingKey; value: SettingValueParam };
+  setting_changed: { key: SettingKeyParam; value: SettingValueParam };
   ad_shown: { format: AdFormatParam; placement: AdPlacementParam };
   ad_failed: { format: AdFormatParam; stage: AdStageParam; reason: AdFailReasonParam };
   /** A full-screen ad opened after the game had stopped waiting for it, over whatever came next. */
@@ -94,6 +105,12 @@ export type AnalyticsEvents = {
   account_deleted: null;
   rate_prompt_shown: { level: number };
   rate_prompt_result: { result: RatePromptResultParam };
+  /** `level`: the level whose win brought the reminders ask. */
+  reminder_prompt_shown: { level: number };
+  reminder_prompt_result: { result: ReminderPromptResultParam };
+  reminder_permission: { result: ReminderPermissionResultParam; placement: ReminderPlacementParam };
+  /** `day`: the reminder the player tapped: 1, 3 or 7. */
+  reminder_opened: { day: number };
   play_store_opened: { placement: AccountPlacementParam };
   /** `day`: the claimable day, 1 to 7. */
   daily_reward_shown: { day: number };

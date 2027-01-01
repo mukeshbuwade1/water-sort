@@ -1,6 +1,7 @@
 /**
- * The 33 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
- * sets, its in-code default (always the matching `@/constants/economy` constant) and the inclusive
+ * The 35 remote settings (Table R): each Firebase Remote Config key, the `RemoteSettings` field it
+ * sets, its in-code default (the matching `@/constants/economy` constant, or the reminders' own
+ * constant for the two reminder keys) and the inclusive
  * range of whole numbers it accepts. The last 17, the reward settings, live in
  * `reward-definitions.ts`. Pure: constants and small builders only.
  */
@@ -20,6 +21,7 @@ import {
   UNDO_COST_COINS,
 } from '@/constants/economy';
 import { MAX_FREE_UNDOS } from '@/player/free-undos';
+import { REMINDER_HOUR, REMINDERS_ON } from '@/reminders/reminder-times';
 import {
   freezeDailyRewardCoins,
   REWARD_SETTING_DEFINITIONS,
@@ -33,7 +35,7 @@ export type {
   RemoteSettings,
 } from '@/remote-settings/types';
 
-/** Table R, in order: the 16 game, ad and pop-up keys, then the 17 reward keys. */
+/** Table R, in order: the 18 game, ad, pop-up and reminder keys, then the 17 reward keys. */
 export const REMOTE_SETTING_DEFINITIONS = [
   {
     key: 'free_undos_per_player',
@@ -147,6 +149,20 @@ export const REMOTE_SETTING_DEFINITIONS = [
     min: 0,
     max: 10,
   },
+  {
+    key: 'reminders_on',
+    field: 'remindersOn',
+    defaultValue: REMINDERS_ON,
+    min: 0,
+    max: 1,
+  },
+  {
+    key: 'reminder_hour',
+    field: 'reminderHour',
+    defaultValue: REMINDER_HOUR,
+    min: 0,
+    max: 23,
+  },
   ...REWARD_SETTING_DEFINITIONS,
 ] as const satisfies readonly RemoteSettingDefinition[];
 
@@ -199,6 +215,8 @@ export function toRemoteSettings(values: RemoteSettingValues): RemoteSettings {
     ratePromptDelayWins: values.rate_prompt_delay_wins,
     ratePromptRetryWins: values.rate_prompt_retry_wins,
     ratePromptMaxShows: values.rate_prompt_max_shows,
+    remindersOn: values.reminders_on,
+    reminderHour: values.reminder_hour,
     ...toRewardSettings(values),
   });
 }

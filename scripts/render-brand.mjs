@@ -7,6 +7,7 @@
  *
  *   node scripts/render-brand.mjs              # every app, website and store image
  *   node scripts/render-brand.mjs --home-logo  # only assets/images/home-logo.png
+ *   node scripts/render-brand.mjs --notification-icon  # only assets/images/notification-icon.png
  *   node scripts/render-brand.mjs --preview    # previews only, into the folder given by --out
  *
  * App images go to assets/images, website icons to web/assets/img, and the Play Store graphics to
@@ -28,8 +29,11 @@ import { iconSvg } from '../assets/brand/logo.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-/** Share of the canvas the mark fills (adaptive layers fit the safe zone instead). */
-const FILL = { icon: 0.8, splash: 0.92 };
+/**
+ * Share of the canvas the mark fills (adaptive layers fit the safe zone instead). The notification
+ * icon keeps Android's 2 dp margin around its 20 dp live area.
+ */
+const FILL = { icon: 0.8, splash: 0.92, notification: 20 / 24 };
 
 const work = mkdtempSync(join(tmpdir(), 'water-sort-brand-'));
 
@@ -189,6 +193,11 @@ function icon(options, size, out) {
   render(svgPage(iconSvg({ ...options, size })), size, size, out);
 }
 
+/** The reminder's status bar icon: the mark in white on transparent, 96 px (24 dp at xxxhdpi). */
+function notificationIcon(out) {
+  icon({ fill: FILL.notification, transparent: true, monochrome: true }, 96, out);
+}
+
 function renderAll() {
   const images = join(ROOT, 'assets/images');
   icon({ fill: FILL.icon }, 1024, join(images, 'icon.png'));
@@ -201,6 +210,7 @@ function renderAll() {
   );
   icon({ fill: FILL.splash, transparent: true }, 1024, join(images, 'splash-icon.png'));
   icon({ fill: FILL.icon }, 48, join(images, 'favicon.png'));
+  notificationIcon(join(images, 'notification-icon.png'));
 
   const web = join(ROOT, 'web/assets/img');
   icon({ fill: FILL.icon }, 48, join(web, 'favicon.png'));
@@ -236,6 +246,8 @@ try {
   const outIndex = process.argv.indexOf('--out');
   if (process.argv.includes('--home-logo')) {
     homeLogo(join(ROOT, 'assets/images/home-logo.png'));
+  } else if (process.argv.includes('--notification-icon')) {
+    notificationIcon(join(ROOT, 'assets/images/notification-icon.png'));
   } else if (process.argv.includes('--preview')) {
     renderPreviews(resolve(process.argv[outIndex + 1] ?? join(work, 'preview')));
   } else {

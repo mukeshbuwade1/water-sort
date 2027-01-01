@@ -23,6 +23,10 @@ export type RemoteSettings = Readonly<{
   ratePromptRetryWins: number;
   /** 0 turns the rate pop-up off. */
   ratePromptMaxShows: number;
+  /** 1 sends the comeback reminders; 0 sends none (the next open cancels any scheduled). */
+  remindersOn: number;
+  /** The local hour, 0 to 23, the comeback reminders fire at. */
+  reminderHour: number;
   /** Coins for Day 1 to Day 7 of the daily reward track. */
   dailyRewardCoins: DailyRewardCoins;
   /** 0 pays no bonus at a streak of 3. */

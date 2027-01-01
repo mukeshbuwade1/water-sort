@@ -8,6 +8,7 @@ import {
   isSentryBuild,
   createAppConfig,
   isAdsBuild,
+  LOCAL_NOTIFICATIONS_ONLY_PLUGIN,
   NO_DEVICE_TRANSFER_PLUGIN,
   resolveAdmobAndroidAppId,
   ROOM_KEEP_RULE,
@@ -17,8 +18,8 @@ import { areAdsEnabled } from '../src/ads/env';
 /**
  * Every key and value `app.json` had on `main`, plus the AdMob sample app ID plugin (AC-3), with
  * the game's own icon and splash colours, unused permissions and (without ads) the Advertising ID
- * and the Privacy Sandbox ad permissions blocked, Android backup and device transfer off, and EAS
- * Update set up.
+ * and the Privacy Sandbox ad permissions blocked, Android backup and device transfer off, local
+ * reminders with FCM's push token registration off, and EAS Update set up.
  */
 const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
   name: 'Water Sort: Liquid Color',
@@ -87,6 +88,8 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
         },
       },
     ],
+    ['expo-notifications', { icon: './assets/images/notification-icon.png', color: '#5B2FC4' }],
+    './plugins/with-local-notifications-only',
     './plugins/with-no-device-transfer',
   ],
   experiments: {
@@ -121,6 +124,8 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
       'react-native-google-mobile-ads',
       LEVELPLAY_PLUGIN,
       'expo-build-properties',
+      'expo-notifications',
+      LOCAL_NOTIFICATIONS_ONLY_PLUGIN,
       NO_DEVICE_TRANSFER_PLUGIN,
     ]);
   });
@@ -130,6 +135,20 @@ describe('createAppConfig without google-services.json (AC-3)', () => {
     expect(pluginNames(config).some((name) => name.startsWith('@react-native-firebase/'))).toBe(
       false,
     );
+  });
+});
+
+describe('createAppConfig and the reminders', () => {
+  it('keeps FCM push registration off with or without google-services.json', () => {
+    for (const hasGoogleServicesFile of [false, true]) {
+      const config = createAppConfig({
+        hasGoogleServicesFile,
+        admobAndroidAppId: ADMOB_SAMPLE_ANDROID_APP_ID,
+      });
+      expect(pluginNames(config)).toEqual(
+        expect.arrayContaining(['expo-notifications', LOCAL_NOTIFICATIONS_ONLY_PLUGIN]),
+      );
+    }
   });
 });
 

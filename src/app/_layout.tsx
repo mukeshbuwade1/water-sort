@@ -26,6 +26,7 @@ import { KitProviders } from '@/kit/kit-providers';
 import { startSentry } from '@/monitoring';
 import { startNativeFirebase } from '@/native-firebase';
 import { startPlayerHydration } from '@/player/store';
+import { startReminders } from '@/reminders';
 import { startRemoteSettings } from '@/remote-settings/start';
 
 /** Home sits below every other screen, so a cold deep link into the game can go back to Home. */
@@ -95,12 +96,14 @@ export default function RootLayout() {
   }, [isReady]);
 
   // Guest sign-in, cloud save and the account state run in the background once player data has
-  // loaded; nothing waits on them. There is no sign-in at launch.
+  // loaded; nothing waits on them. There is no sign-in at launch. The comeback reminders start then
+  // too, since they name the player's level (Android only).
   useEffect(() => {
     if (isPlayerReady) {
       startGuestAuth();
       startCloudSave();
       startAccount();
+      startReminders();
     }
   }, [isPlayerReady]);
 

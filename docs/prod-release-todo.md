@@ -57,6 +57,7 @@ Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a ba
 - [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): `web/app-ads.txt` is live at the root of the Play listing's website (2027-01-01) with Google AdMob's line, Unity's full list and ironSource's line and resellers. Left: the Unity dashboard's App-ads URL (Monetization, Settings, Organization) is empty and its crawler reports `badUrlForm`; set it to the website root (an account setting, owner's call), then check it turns green.
 - [ ] **Owner: paste the new full description** from [play-store-release.md](play-store-release.md) into the Play listing and save. Its last paragraph now mentions ads and No Ads; that doc's Play Console answers are updated for ads too (2026-12-24).
 - [x] **Owner: create `hint_cost_coins` in Remote Config** (1–1000, default 90; table in [launch-todo.md §4](launch-todo.md)). The app uses 90 until it exists. Done 2026-12-26: all 33 Remote Config parameters were published with the in-code defaults.
+- [ ] **Owner: Remote Config for the reminders:** create `reminders_on` (1) and `reminder_hour` (19) as in [launch-todo.md §4](launch-todo.md). Without them the app uses the same defaults; `reminders_on` 0 is the kill switch.
 - [ ] **Owner: check the economy with rewarded ads.** Play 20+ levels with ads on and with No Ads, and confirm hearts and coins feel fair both ways; tune with Remote Config ([launch-todo.md §4](launch-todo.md)) rather than a new build if needed.
 
 ## 3. Accounts, keys and EAS (one time)
@@ -235,6 +236,7 @@ Static review of every timer, listener, store subscription, controller, audio pl
   - airplane mode: the game plays offline and syncs when back online;
   - Feedback, Report a bug, Privacy, Terms and Delete my data links open the right pages;
   - the RATE WATER SORT pop-up appears once, after the fifth won level (or at the next break, if an interstitial showed then).
+  - reminders (Android 13 or later, fresh install): GET A REMINDER? appears once, after the level-3 win; REMIND ME opens Android's notification prompt and the next level waits for it; NOT NOW never asks again; Settings shows Reminders, on only once notifications are allowed. To see one without waiting a day, set the phone's clock ahead past 7 pm the next day, or run `adb shell dumpsys alarm | grep water.sort` to check three alarms are set. Tapping a reminder opens the game and clears the others from the shade; a restart of the phone keeps them scheduled.
 - [ ] **Owner:** read the **pre-launch report** (Play Console, Testing) and fix every crash, ANR, security or accessibility warning.
 - [ ] **Owner:** check Crashlytics shows the test sessions and no crashes, and Firebase Analytics (DebugView or the next day's report) shows `level_start` / `level_complete`.
 

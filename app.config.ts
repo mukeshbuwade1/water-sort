@@ -63,6 +63,18 @@ export const NO_DEVICE_TRANSFER_PLUGIN = './plugins/with-no-device-transfer';
 /** Adds the Unity LevelPlay mediation adapters to the Android build (plugins/with-levelplay.js). */
 export const LEVELPLAY_PLUGIN = './plugins/with-levelplay';
 
+/** Turns off FCM's push token registration: the reminders are scheduled on the phone only. */
+export const LOCAL_NOTIFICATIONS_ONLY_PLUGIN = './plugins/with-local-notifications-only';
+
+/**
+ * The comeback reminders' status bar icon and accent colour (the game's violet). The icon is
+ * rendered by scripts/render-brand.mjs.
+ */
+export const NOTIFICATIONS_PLUGIN_OPTIONS = {
+  icon: './assets/images/notification-icon.png',
+  color: '#5B2FC4',
+};
+
 /**
  * Whether the build has ads: `EXPO_PUBLIC_ADS_ENABLED` is `true` (any case). The same rule as
  * `areAdsEnabled` in `src/ads/env.ts`, which the app reads at run time.
@@ -193,6 +205,10 @@ export function createAppConfig({
           },
         },
       ],
+      // Local reminders (src/reminders). No exact-alarm permission: Play restricts it to alarm and
+      // calendar apps, so a reminder can come a few minutes after its time.
+      ['expo-notifications', NOTIFICATIONS_PLUGIN_OPTIONS],
+      LOCAL_NOTIFICATIONS_ONLY_PLUGIN,
       NO_DEVICE_TRANSFER_PLUGIN,
       // Crashlytics' plugin adds its Gradle plugin, which needs the app plugin's google-services setup.
       ...(hasGoogleServicesFile

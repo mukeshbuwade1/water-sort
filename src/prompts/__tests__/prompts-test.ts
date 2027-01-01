@@ -6,8 +6,16 @@ import { type PlayerData } from '@/player/types';
 import { answerRatePrompt, takeBetweenLevelPrompt } from '@/prompts/prompts';
 import { DEFAULT_REMOTE_SETTINGS, type RemoteSettings } from '@/remote-settings/definitions';
 
-/** The in-memory player document, account state and settings behind the mocks. */
-const mock: { prompts: PlayerPrompts; account: AccountState; settings: RemoteSettings } = {
+/**
+ * The in-memory player document, account state and settings behind the mocks, and whether the
+ * reminders ask can still show (it can't by default, as on iOS or once asked).
+ */
+const mock: {
+  prompts: PlayerPrompts;
+  account: AccountState;
+  settings: RemoteSettings;
+  canAskReminders: boolean;
+} = {
   prompts: DEFAULT_PROMPTS,
   account: {
     signIn: 'available',
@@ -18,6 +26,7 @@ const mock: { prompts: PlayerPrompts; account: AccountState; settings: RemoteSet
     notice: null,
   },
   settings: DEFAULT_REMOTE_SETTINGS,
+  canAskReminders: false,
 };
 
 jest.mock('@/player/store', () => ({
@@ -31,14 +40,23 @@ jest.mock('@/player/store', () => ({
 jest.mock('@/account', () => ({ getAccountState: () => mock.account }));
 jest.mock('@/remote-settings', () => ({ getRemoteSettings: () => mock.settings }));
 jest.mock('@/analytics/analytics', () => ({ logEvent: jest.fn() }));
+jest.mock('@/reminders', () => ({
+  canOfferReminderPrompt: (level: number) => mock.canAskReminders && level >= 3,
+  markReminderPromptShown: jest.fn(() => {
+    mock.canAskReminders = false;
+  }),
+}));
 
 const analytics = jest.requireMock<{ logEvent: jest.Mock }>('@/analytics/analytics');
+const reminders = jest.requireMock<{ markReminderPromptShown: jest.Mock }>('@/reminders');
 
 function reset(prompts: Partial<PlayerPrompts> = {}, account: Partial<AccountState> = {}) {
   mock.prompts = { ...DEFAULT_PROMPTS, ...prompts };
   mock.account = { ...mock.account, kind: 'guest', signIn: 'available', busy: null, ...account };
   mock.settings = DEFAULT_REMOTE_SETTINGS;
+  mock.canAskReminders = false;
   analytics.logEvent.mockClear();
+  reminders.markReminderPromptShown.mockClear();
 }
 
 /** One break per level, in order; returns the levels where a pop-up showed. */
@@ -131,5 +149,51 @@ describe('takeBetweenLevelPrompt and the answers (AC-37, AC-39)', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     reset({ wins: 10, rateDueWin: 5 });
     expect(play(11, 50)).toEqual([]);
+  });
+});
+
+describe('the reminders ask between levels', () => {
+  beforeEach(() => {
+    mock.canAskReminders = true;
+  });
+
+  it('shows once, after the level-3 win, and counts as shown at once', () => {
+    expect(play(1, 4)).toEqual([[3, 'reminders']]);
+    expect(reminders.markReminderPromptShown.mock.calls).toEqual([[3]]);
+    expect(play(5, 20)).toEqual([
+      [5, 'rate'],
+      [15, 'rate'],
+    ]);
+  });
+
+  it('keeps the wins count and the rate schedule as they were', () => {
+    play(1, 4);
+    expect(mock.prompts).toMatchObject({ wins: 4, rateDueWin: 5, rateShown: 0 });
+  });
+
+  it('waits for the next break when the rate pop-up is due', () => {
+    reset({ wins: 40 });
+    mock.canAskReminders = true;
+    expect(play(41, 46)).toEqual([
+      [41, 'reminders'],
+      [45, 'rate'],
+    ]);
+    reset({ wins: 4, rateDueWin: 5 });
+    mock.canAskReminders = true;
+    expect(play(5, 6)).toEqual([
+      [5, 'rate'],
+      [6, 'reminders'],
+    ]);
+  });
+
+  it('waits for the next break after an interstitial', () => {
+    expect(play(1, 3, [3])).toEqual([]);
+    expect(play(4, 4)).toEqual([[4, 'reminders']]);
+  });
+
+  it('never shows when the reminders say no', () => {
+    mock.canAskReminders = false;
+    expect(play(1, 4)).toEqual([]);
+    expect(reminders.markReminderPromptShown).not.toHaveBeenCalled();
   });
 });

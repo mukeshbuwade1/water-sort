@@ -1,5 +1,6 @@
 import * as economy from '@/constants/economy';
 import { DAILY_REWARD_DAYS } from '@/player/rewards';
+import { REMINDER_HOUR, REMINDERS_ON } from '@/reminders/reminder-times';
 import {
   DEFAULT_REMOTE_SETTINGS,
   freezeRemoteSettings,
@@ -35,6 +36,8 @@ const TABLE_R = [
   ['rate_prompt_delay_wins', 'ratePromptDelayWins', economy.RATE_PROMPT_DELAY_WINS, 1, 1000],
   ['rate_prompt_retry_wins', 'ratePromptRetryWins', economy.RATE_PROMPT_RETRY_WINS, 1, 1000],
   ['rate_prompt_max_shows', 'ratePromptMaxShows', economy.RATE_PROMPT_MAX_SHOWS, 0, 10],
+  ['reminders_on', 'remindersOn', REMINDERS_ON, 0, 1],
+  ['reminder_hour', 'reminderHour', REMINDER_HOUR, 0, 23],
   ['daily_reward_day_1', 'dailyRewardCoins.0', economy.DAILY_REWARD_COINS[0], 1, 10000],
   ['daily_reward_day_2', 'dailyRewardCoins.1', economy.DAILY_REWARD_COINS[1], 1, 10000],
   ['daily_reward_day_3', 'dailyRewardCoins.2', economy.DAILY_REWARD_COINS[2], 1, 10000],
@@ -100,6 +103,8 @@ describe('remote setting definitions (T8)', () => {
       rate_prompt_delay_wins: 5,
       rate_prompt_retry_wins: 10,
       rate_prompt_max_shows: 2,
+      reminders_on: 1,
+      reminder_hour: 19,
       daily_reward_day_1: 20,
       daily_reward_day_2: 30,
       daily_reward_day_3: 40,
@@ -124,9 +129,9 @@ describe('remote setting definitions (T8)', () => {
     expect(economy.REWARDED_COIN_MULTIPLIER).toBe(2);
   });
 
-  it('have 33 unique keys', () => {
-    expect(REMOTE_SETTING_KEYS).toHaveLength(33);
-    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(33);
+  it('have 35 unique keys', () => {
+    expect(REMOTE_SETTING_KEYS).toHaveLength(35);
+    expect(new Set(REMOTE_SETTING_KEYS).size).toBe(35);
     expect(Object.keys(REMOTE_SETTING_DEFAULTS)).toEqual(REMOTE_SETTING_KEYS);
   });
 
@@ -165,6 +170,8 @@ describe('remote setting defaults (T8)', () => {
       ratePromptDelayWins: economy.RATE_PROMPT_DELAY_WINS,
       ratePromptRetryWins: economy.RATE_PROMPT_RETRY_WINS,
       ratePromptMaxShows: economy.RATE_PROMPT_MAX_SHOWS,
+      remindersOn: REMINDERS_ON,
+      reminderHour: REMINDER_HOUR,
       dailyRewardCoins: economy.DAILY_REWARD_COINS,
       streakBonus3WinsCoins: economy.STREAK_BONUS_3_WINS_COINS,
       streakBonus5WinsCoins: economy.STREAK_BONUS_5_WINS_COINS,

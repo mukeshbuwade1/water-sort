@@ -8,7 +8,8 @@ import { type RemoteSettings } from '@/remote-settings/definitions';
  * unused, because the cloud rules require them.)
  */
 
-export type BetweenLevelPrompt = 'rate';
+/** `reminders`: the ask for comeback reminders, which `@/prompts/prompts` adds after the rate rules. */
+export type BetweenLevelPrompt = 'rate' | 'reminders';
 
 /** The three Remote Config values that time the pop-up. */
 export type PromptSettings = Pick<

@@ -31,6 +31,8 @@ const MOCK_SETTINGS: RemoteSettings = {
   ratePromptDelayWins: 3,
   ratePromptRetryWins: 10,
   ratePromptMaxShows: 2,
+  remindersOn: 1,
+  reminderHour: 18,
   dailyRewardCoins: [20, 30, 40, 50, 60, 80, 150],
   streakBonus3WinsCoins: 20,
   streakBonus5WinsCoins: 50,

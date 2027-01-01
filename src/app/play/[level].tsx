@@ -13,6 +13,7 @@ import { useScreenView } from '@/analytics';
 import { LevelBoard } from '@/components/game/level-board';
 import { LevelFadeContext } from '@/components/game/level-fade';
 import { RatePromptPanel } from '@/components/prompts/rate-prompt-panel';
+import { ReminderPromptPanel } from '@/components/prompts/reminder-prompt-panel';
 import { ScreenBackground } from '@/components/ui/screen-background';
 import { Layout, Motion, Spacing } from '@/constants/theme';
 import { hasLifeToPlay } from '@/game-ui/hearts-model';
@@ -30,6 +31,7 @@ import {
   type RatePromptAnswer,
   takeBetweenLevelPrompt,
 } from '@/prompts';
+import { answerReminderPrompt, type ReminderPromptAnswer } from '@/reminders';
 import { parseLevelParam } from '@/utils/level';
 
 export default function PlayScreen() {
@@ -162,6 +164,15 @@ function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
     moveOn();
   }
 
+  /** Android's permission prompt opens over the game, so the next level waits until it closes. */
+  async function finishReminders(answer: ReminderPromptAnswer) {
+    setPrompt(null);
+    await answerReminderPrompt(answer);
+    if (isMountedRef.current) {
+      moveOn();
+    }
+  }
+
   return (
     <ScreenBackground>
       <LevelFadeContext value={fade}>
@@ -176,6 +187,10 @@ function LevelScreen({ level, fadesIn }: { level: number; fadesIn: boolean }) {
         </Animated.View>
       </LevelFadeContext>
       <RatePromptPanel visible={prompt === 'rate'} onDone={finishRate} />
+      <ReminderPromptPanel
+        visible={prompt === 'reminders'}
+        onDone={(answer) => void finishReminders(answer)}
+      />
     </ScreenBackground>
   );
 }
