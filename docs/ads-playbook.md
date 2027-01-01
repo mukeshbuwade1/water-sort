@@ -11,14 +11,21 @@ file is the reusable part.
 | Piece         | What we use                                                      |
 | ------------- | ---------------------------------------------------------------- |
 | Mediation     | Unity LevelPlay (`unity-levelplay-mediation`)                    |
-| Networks      | Unity Ads and ironSource, both bidding                           |
+| Networks      | Unity Ads, ironSource and Google AdMob, all bidding              |
 | Consent form  | Google UMP, from `react-native-google-mobile-ads` (consent only) |
 | Offline check | `expo-network`                                                   |
 | Native setup  | `plugins/with-levelplay.js` and `app.config.ts`                  |
 
-LevelPlay was chosen because AdMob had not approved the account. When it does, AdMob can be added
-as a third network inside LevelPlay. Native modules need a development or preview build: Expo Go
-shows no ads.
+LevelPlay was chosen because AdMob had not approved the account. AdMob was approved on 2027-01-01
+and joined LevelPlay as a third network, through Google bidding.
+
+**Google's two SDKs.** LevelPlay's AdMob adapter (5.10.0 and later) uses Google's Next Gen Mobile
+Ads SDK (`ads-mobile-sdk`), which must not sit beside the classic one (`play-services-ads`). So
+`react-native-google-mobile-ads` runs its Next Gen backend (`androidSdk: 'nextgen'` in
+`app.config.ts`) and `plugins/with-levelplay.js` excludes the classic modules. The app uses that
+package only for the consent form (UMP), which is the same on both.
+
+Native modules need a development or preview build: Expo Go shows no ads.
 
 ## 2. Ad formats and rules
 
@@ -101,6 +108,20 @@ needs a new build, not an over-the-air update.
 1. Add the app, then in Privacy and messaging publish a GDPR message that lists Unity Ads and
    ironSource as partners. Without it no form shows and ads still load, including in the EEA and UK.
 2. Put the real app ID in EAS. The fallback is Google's sample ID.
+3. To serve AdMob through LevelPlay: create one ad unit per format (banner, interstitial,
+   rewarded) with **Partner bidding** ticked. It can't be changed later, and it hides the other
+   settings. In LevelPlay, Setup, Networks, Google AdMob, link the account with **Log in with
+   Google** (or OAuth client keys), then add a Google bidder instance per format with the AdMob app
+   ID and ad unit ID. Add `admob-adapter` to `plugins/with-levelplay.js` and rebuild.
+4. Until the app is public on Play and linked in AdMob (Apps, Add store), AdMob shows "Limited ad
+   serving".
+5. Add Google's line to `app-ads.txt` (AdMob, Apps, app-ads.txt, How to set up).
+
+Water Sort's AdMob app ID is `ca-app-pub-4656856551599339~9079274353`. Its bidding ad units
+(created 2027-01-01) are banner `/4904238938`, interstitial `/7586242591` and rewarded
+`/5834177226`, each after `ca-app-pub-4656856551599339`. In LevelPlay they are the Google bidder
+instances "AdMob Banner / Interstitial / Rewarded bidding" in each ad unit's All Countries group.
+Bidder auto-setup is off, so LevelPlay doesn't create duplicate apps or units in AdMob.
 
 **Play Console**
 
