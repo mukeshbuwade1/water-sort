@@ -54,7 +54,7 @@ Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a ba
   npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
   ```
 
-- [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): copy the lines from the LevelPlay dashboard. Dev adds `web/app-ads.txt` and it goes live with the website deploy. It must sit at the root of the developer website named in the Play listing.
+- [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): `web/app-ads.txt` is live with Google AdMob's line (2027-01-01), at the root of the Play listing's website. Still to add: the Unity and ironSource lines, from the Unity dashboard (cloud.unity.com, Monetization).
 - [ ] **Owner: paste the new full description** from [play-store-release.md](play-store-release.md) into the Play listing and save. Its last paragraph now mentions ads and No Ads; that doc's Play Console answers are updated for ads too (2026-12-24).
 - [x] **Owner: create `hint_cost_coins` in Remote Config** (1–1000, default 90; table in [launch-todo.md §4](launch-todo.md)). The app uses 90 until it exists. Done 2026-12-26: all 33 Remote Config parameters were published with the in-code defaults.
 - [ ] **Owner: check the economy with rewarded ads.** Play 20+ levels with ads on and with No Ads, and confirm hearts and coins feel fair both ways; tune with Remote Config ([launch-todo.md §4](launch-todo.md)) rather than a new build if needed.
@@ -266,4 +266,4 @@ Static review of every timer, listener, store subscription, controller, audio pl
 - [ ] Server purchase verification ([launch-todo.md §7](launch-todo.md)): purchases are checked only on the phone until then.
 - [ ] Firebase App Check for the website forms and the app, once abuse shows up ([web-pages.md](web-pages.md)).
 - [ ] Rerun the package audit monthly and before each release; take Expo SDK patch releases with `npx expo install --fix`.
-- [ ] When AdMob is approved: add it as a network in LevelPlay ([launch-todo.md §5](launch-todo.md), after step 12), list Google AdMob in the privacy page's ads section and Data safety, update `app-ads.txt`, and ship a new native build (the adapter is native code).
+- [ ] AdMob in LevelPlay ([launch-todo.md §5](launch-todo.md), after step 12). Done 2027-01-01: ad units, AdMob linked in LevelPlay with its three bidder instances, adapter, privacy page, `app-ads.txt` (Google's line, live). Left: a new native build tested on a phone, and Data safety. Data safety already lists the ads SDK's data types, but on 2027-01-01 each was marked shared only (the listing says "No data collection declared"), and fraud prevention was missing; section 8 of launch-todo.md is the plan.

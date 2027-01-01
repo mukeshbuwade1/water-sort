@@ -72,7 +72,11 @@ const CONFIG_WITHOUT_GOOGLE_SERVICES: ExpoConfig = {
     ],
     [
       'react-native-google-mobile-ads',
-      { androidAppId: 'ca-app-pub-3940256099942544~3347511713', delayAppMeasurementInit: true },
+      {
+        androidAppId: 'ca-app-pub-3940256099942544~3347511713',
+        delayAppMeasurementInit: true,
+        androidSdk: 'nextgen',
+      },
     ],
     './plugins/with-levelplay',
     [
@@ -200,7 +204,11 @@ describe('createAppConfig with a custom AdMob app ID (AC-2)', () => {
     });
     expect(config.plugins).toContainEqual([
       'react-native-google-mobile-ads',
-      { androidAppId: 'ca-app-pub-1234567890123456~1234567890', delayAppMeasurementInit: true },
+      {
+        androidAppId: 'ca-app-pub-1234567890123456~1234567890',
+        delayAppMeasurementInit: true,
+        androidSdk: 'nextgen',
+      },
     ]);
     expect(config).toEqual({
       ...CONFIG_WITHOUT_GOOGLE_SERVICES,
@@ -208,7 +216,11 @@ describe('createAppConfig with a custom AdMob app ID (AC-2)', () => {
         ...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []).slice(0, 2),
         [
           'react-native-google-mobile-ads',
-          { androidAppId: 'ca-app-pub-1234567890123456~1234567890', delayAppMeasurementInit: true },
+          {
+            androidAppId: 'ca-app-pub-1234567890123456~1234567890',
+            delayAppMeasurementInit: true,
+            androidSdk: 'nextgen',
+          },
         ],
         ...(CONFIG_WITHOUT_GOOGLE_SERVICES.plugins ?? []).slice(3),
       ],

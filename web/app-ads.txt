@@ -1,0 +1,3 @@
+# Authorized sellers of Water Sort ad inventory (IAB app-ads.txt).
+# Google AdMob, via Unity LevelPlay bidding.
+google.com, pub-4656856551599339, DIRECT, f08c47fec0942fa0

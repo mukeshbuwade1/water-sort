@@ -20,8 +20,9 @@ export const EAS_UPDATE_URL = `https://u.expo.dev/${EAS_PROJECT_ID}`;
 
 /**
  * Google's documented sample AdMob app ID, used until the real app ID is supplied in
- * `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID`. The Google Mobile Ads SDK crashes at launch without an Android
- * app ID, so a missing or malformed value falls back to this one.
+ * `EXPO_PUBLIC_ADMOB_ANDROID_APP_ID`. The consent form is looked up by this ID, and the classic
+ * Google Mobile Ads SDK crashed at launch without one, so a missing or malformed value falls back to
+ * this one.
  */
 export const ADMOB_SAMPLE_ANDROID_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
 
@@ -96,9 +97,9 @@ export function resolveAdmobAndroidAppId(raw: string | undefined): string {
  * exists: its config plugin fails the prebuild without that file, so the development build builds
  * and runs before the file is supplied (with Firebase Analytics, Remote Config and Crashlytics off).
  *
- * The Mobile Ads package (Google's consent form, and AdMob later) and its plugin stay in every build
- * (the SDK needs an app ID in the manifest or it crashes at launch). Ads are served by Unity
- * LevelPlay, whose adapters plugin stays too. `adsEnabled` only decides the Advertising ID permission. It is part of
+ * The Mobile Ads package (Google's consent form) and its plugin stay in every build, with the app ID
+ * in the manifest. Ads are served by Unity LevelPlay, with Unity Ads and Google AdMob, whose
+ * adapters plugin stays too. `adsEnabled` only decides the Advertising ID permission. It is part of
  * the native fingerprint, so an over-the-air update made with ads on never reaches a build without
  * them.
  */
@@ -175,7 +176,10 @@ export function createAppConfig({
       [
         'react-native-google-mobile-ads',
         // App measurement waits for `initialize()`, which the app calls only once consent allows ads.
-        { androidAppId: admobAndroidAppId, delayAppMeasurementInit: true },
+        // Next Gen backend: LevelPlay's AdMob adapter brings Google's Next Gen SDK, which can't sit
+        // beside the classic one (plugins/with-levelplay.js). The app uses this package only for
+        // the consent form, which is the same on both.
+        { androidAppId: admobAndroidAppId, delayAppMeasurementInit: true, androidSdk: 'nextgen' },
       ],
       LEVELPLAY_PLUGIN,
       [
