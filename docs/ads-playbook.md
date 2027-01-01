@@ -133,7 +133,13 @@ Bidder auto-setup is off, so LevelPlay doesn't create duplicate apps or units in
 **Website**
 
 - Privacy policy names the ad SDKs, the Advertising ID and the consent form.
-- `app-ads.txt` at the root of the developer website in the Play listing.
+- `app-ads.txt` at the root of the developer website in the Play listing. Once the file exists,
+  list every network in it: buyers treat a seller that isn't listed as unauthorized, while a
+  missing file allows everyone. The lines come from the AdMob app's app-ads.txt page, the Unity
+  dashboard (Monetization, Settings, Organization, App-ads.txt, Show full list) and Unity's
+  ironSource page (docs.unity.com, ironSource Exchange, App-Ads.txt, with the publisher ID from
+  LevelPlay, Account, API). Add an `OWNERDOMAIN=` line with the website's domain, and recopy the
+  lists now and then, since the networks add resellers.
 
 ## 6. Testing on a phone
 

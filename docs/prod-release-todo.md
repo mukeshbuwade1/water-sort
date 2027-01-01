@@ -54,7 +54,7 @@ Version 1.0.0 shows ads through Unity LevelPlay (Unity Ads as the network): a ba
   npx -y firebase-tools@14.27.0 deploy --only hosting,firestore:rules --project water-sort-517af
   ```
 
-- [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): `web/app-ads.txt` is live with Google AdMob's line (2027-01-01), at the root of the Play listing's website. Still to add: the Unity and ironSource lines, from the Unity dashboard (cloud.unity.com, Monetization).
+- [ ] **Owner: app-ads.txt** ([launch-todo.md §5](launch-todo.md) step 12): `web/app-ads.txt` is live at the root of the Play listing's website (2027-01-01) with Google AdMob's line, Unity's full list and ironSource's line and resellers. Left: the Unity dashboard's App-ads URL (Monetization, Settings, Organization) is empty and its crawler reports `badUrlForm`; set it to the website root (an account setting, owner's call), then check it turns green.
 - [ ] **Owner: paste the new full description** from [play-store-release.md](play-store-release.md) into the Play listing and save. Its last paragraph now mentions ads and No Ads; that doc's Play Console answers are updated for ads too (2026-12-24).
 - [x] **Owner: create `hint_cost_coins` in Remote Config** (1–1000, default 90; table in [launch-todo.md §4](launch-todo.md)). The app uses 90 until it exists. Done 2026-12-26: all 33 Remote Config parameters were published with the in-code defaults.
 - [ ] **Owner: check the economy with rewarded ads.** Play 20+ levels with ads on and with No Ads, and confirm hearts and coins feel fair both ways; tune with Remote Config ([launch-todo.md §4](launch-todo.md)) rather than a new build if needed.
